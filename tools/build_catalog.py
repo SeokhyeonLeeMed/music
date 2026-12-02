@@ -188,7 +188,9 @@ def main() -> None:
                     time.sleep(COMMONS_GAP)  # Commons 파일 서버는 천천히
             srcs.append((m, url, page, dest))
         # 음량 재기(작품 전체에 한 배율)
-        outs = [OUT / slug(w["composer"].split()[-1]) / f"{wslug}-{i + 1:02d}.mp3" for i in range(len(srcs))]
+        nums = [m.get("n", i + 1) for i, m in enumerate(w["movements"])]  # 악장 번호(일부만 넣어도 아이디가 그대로)
+        total = w.get("total", len(srcs))
+        outs = [OUT / slug(w["composer"].split()[-1]) / f"{wslug}-{n:02d}.mp3" for n in nums]
         if selected and not args.no_encode:
             meas = [loudness(d) for _, _, _, d in srcs]
             tot = sum(x[2] for x in meas) or 1
@@ -204,13 +206,13 @@ def main() -> None:
                        "-ac", "1" if mono else "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "96k" if mono else "128k",
                        "-map_metadata", "-1", "-id3v2_version", "3",
                        "-metadata", f"title={title}", "-metadata", f"artist={w['composer']}", "-metadata", f"composer={w['composer']}",
-                       "-metadata", f"album={w['work']}", "-metadata", f"track={i + 1}/{len(srcs)}", "-metadata", "genre=Classical",
+                       "-metadata", f"album={w['work']}", "-metadata", f"track={nums[i]}/{total}", "-metadata", "genre=Classical",
                        "-metadata", f"comment={w['license']} — {page}", str(out)]
                 subprocess.run(cmd, check=True)
         # 목록
         for (m, url, page, dest), out, i in zip(srcs, outs, range(len(srcs))):
             order += 1
-            tid = f"{wslug}-{i + 1:02d}"
+            tid = f"{wslug}-{nums[i]:02d}"
             rel = out.relative_to(OUT).as_posix()
             dur = 0.0
             if out.exists():
@@ -221,7 +223,7 @@ def main() -> None:
             catalog.append({
                 "id": tid, "file": rel, "order": order,
                 "title": w["work"] + (f": {m['t']}" if m.get("t") else ""),
-                "work": w["work"], "movement": i + 1 if len(srcs) > 1 else 0, "movements": len(srcs),
+                "work": w["work"], "movement": nums[i] if m.get("t") else 0, "movements": total,
                 "composer": w["composer"], "performer": w["performer"], "category": w["category"],
                 "duration": dur, "calm": bool(m.get("calm")), "listed": bool(w.get("listed")),
                 "license": w["license"], "license_url": w["license_url"],

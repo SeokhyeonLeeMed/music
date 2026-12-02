@@ -7,7 +7,7 @@ import { player } from './player.js';
 import { timers, PHASE_NAME } from './timer.js';
 import { THEMES } from './stages.js';
 import { ambient } from './ambient.js';
-import { SCENE_NAMES } from './scenes.js';
+import { SCENE_NAMES, seasonOf } from './scenes.js';
 import { app, toast, closeMenu, menuKey, menuOpen, closePopover, popoverOpen } from './ui.js';
 import * as list from './list.js';
 import * as dlg from './dialogs.js';
@@ -59,7 +59,7 @@ darkMQ.addEventListener('change', () => { if (store.s.settings.modern.mode === '
 
 function updateThemeName() {
   const th = store.s.settings.theme;
-  $('#stage-theme-name').textContent = th === 'scene' ? (SCENE_NAMES[ambient.primary() || 'calm'] || '')
+  $('#stage-theme-name').textContent = th === 'scene' ? (SCENE_NAMES[ambient.primary() || seasonOf(store.s.settings.scene.season)] || '')
     : { turntable: 'Turntable', cassette: 'Cassette Deck', modern: '' }[th] || '';
 }
 
@@ -505,7 +505,7 @@ async function main() {
   addEventListener('contextmenu', (e) => { if (!e.target.closest('input, textarea, .row, .nav-item')) e.preventDefault(); });
   if (backend.mode === 'browser') store.seedIfEmpty();
   if (store.firstRun && store.lib.tracks.length) toast('처음 켰습니다. 곡을 두 번 누르면 재생됩니다');
-  window.__sp = { store, player, timers };
+  window.__sp = { store, player, timers, get stage() { return stage; } };
 }
 
 main();

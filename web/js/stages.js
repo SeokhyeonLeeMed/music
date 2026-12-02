@@ -156,7 +156,16 @@ class Turntable {
     this.omega = 0;
     this.dragP = null;
 
-    const svg = (this.svg = s('svg', { class: 'stage-svg', viewBox: '0 0 1100 760', preserveAspectRatio: 'xMidYMid meet' }));
+    // 겹 구조: 고정 바탕 SVG + 돌아가는 라벨 SVG + 고정 반사 SVG + 톤암 SVG.
+    // 라벨·톤암은 CSS 변환으로만 움직여 GPU가 합성한다(매 프레임 다시 그리지 않음 → 큰 화면에서도 부드럽다).
+    this.root = root;
+    this.wrap = document.createElement('div');
+    this.wrap.className = 'tt-wrap';
+    const layer = (cls) => s('svg', { class: `stage-svg tt-layer ${cls}`, viewBox: '0 0 1100 760', preserveAspectRatio: 'xMidYMid meet' });
+    const svg = (this.svg = layer('tt-base'));
+    this.spinLayer = layer('tt-spin');
+    this.topLayer = layer('tt-top');
+    this.armLayer = layer('tt-armlayer');
     const defs = metalDefs(id);
     defs.append(
       s('radialGradient', { id: `${id}-grooves`, cx: this.C.x, cy: this.C.y, r: 5.5, gradientUnits: 'userSpaceOnUse', spreadMethod: 'repeat' },
@@ -198,32 +207,28 @@ class Turntable {
     this.platter.append(dots);
     svg.append(this.platter);
 
-    // 음반(돌아가는 부분)
-    this.rec = s('g', {});
+    // 음반: 홈은 동심원이라 돌려도 같아 보이므로 바탕에 고정하고, 라벨·먼지·트랙 고리만 돌린다
     this.vinyl = s('circle', { cx: C.x, cy: C.y, r: 300, fill: VINYLS.black });
-    this.rec.append(this.vinyl,
+    this.runout = s('circle', { cx: C.x, cy: C.y, r: 124, fill: VINYLS.black });
+    svg.append(this.vinyl,
       s('circle', { cx: C.x, cy: C.y, r: 287, fill: `url(#${id}-grooves)` }),
       s('circle', { cx: C.x, cy: C.y, r: 297, fill: 'none', stroke: 'rgba(255,255,255,.06)', 'stroke-width': 3 }),
-      s('circle', { cx: C.x, cy: C.y, r: 124, fill: this.vinylColor || VINYLS.black }));
-    this.runout = this.rec.lastChild;
+      this.runout);
     this.trackRings = s('g', { fill: 'none', stroke: 'rgba(0,0,0,.55)', 'stroke-width': 2.2 });
-    this.rec.append(this.trackRings);
     this.dust = s('g', { stroke: 'rgba(255,255,255,.09)', 'stroke-width': 1.4, fill: 'none' });
-    this.rec.append(this.dust);
     this.label = s('g', {});
-    this.rec.append(this.label);
-    svg.append(this.rec);
+    this.spinLayer.append(this.trackRings, this.dust, this.label);
 
     // 빛 반사(고정)
     const wedge = (a0, a1, r) => {
       const p = (a) => `${C.x + r * Math.cos(rad(a))} ${C.y + r * Math.sin(rad(a))}`;
       return `M${C.x} ${C.y} L${p(a0)} A${r} ${r} 0 0 1 ${p(a1)} Z`;
     };
-    svg.append(s('g', { 'clip-path': `url(#${id}-rec)`, filter: `url(#${id}-soft)`, 'pointer-events': 'none' },
+    this.topLayer.append(s('g', { 'clip-path': `url(#${id}-rec)`, filter: `url(#${id}-soft)` },
       s('path', { d: wedge(-62, -28, 300), fill: `url(#${id}-sheen)` }),
       s('path', { d: wedge(118, 152, 300), fill: `url(#${id}-sheen)` })));
     // 축
-    svg.append(s('circle', { cx: C.x, cy: C.y, r: 8, fill: `url(#${id}-knob)`, stroke: 'rgba(0,0,0,.5)' }));
+    this.topLayer.append(s('circle', { cx: C.x, cy: C.y, r: 8, fill: `url(#${id}-knob)`, stroke: 'rgba(0,0,0,.5)' }));
     // 음반 위를 누르면 재생/정지
     const hit = s('circle', { cx: C.x, cy: C.y, r: 336, class: 'hit tt-btn' });
     hit.addEventListener('click', () => this.cb.onToggle());
@@ -244,7 +249,7 @@ class Turntable {
       s('rect', { x: restTip.x - 8, y: restTip.y - 4, width: 16, height: 8, fill: '#3b3b3b' }));
 
     // 톤암(돌아가는 부분)
-    const arm = (this.arm = s('g', { class: 'tt-arm', filter: `url(#${id}-shadow)` }));
+    const arm = (this.arm = s('g', { class: 'tt-arm', filter: `url(#${id}-shadow)`, transform: `translate(${this.P.x} ${this.P.y}) rotate(${this.restAng})` }));
     const L = this.L;
     const head = s('g', { transform: `translate(${L} 0) rotate(-24)` },
       s('path', { d: 'M-78 -15 L6 -17 L10 17 L-78 15 Z', fill: '#2b2b2b', stroke: 'rgba(255,255,255,.18)', 'stroke-width': 1.5 }),
@@ -259,7 +264,7 @@ class Turntable {
       s('circle', { cx: 0, cy: 0, r: 26, fill: `url(#${id}-knob)`, stroke: 'rgba(0,0,0,.4)' }),
       s('circle', { cx: 0, cy: 0, r: 8, fill: '#2a2a2a' }),
       s('rect', { x: -10, y: -40, width: L + 30, height: 80, class: 'hit' }));
-    svg.append(arm);
+    this.armLayer.append(arm);
     this.setupArmDrag();
 
     // 시작/정지 단추
@@ -294,9 +299,22 @@ class Turntable {
     this.tip = s('g', { visibility: 'hidden', 'pointer-events': 'none' },
       s('rect', { x: -48, y: -20, width: 96, height: 34, rx: 3, fill: 'rgba(0,0,0,.8)' }),
       s('text', { x: 0, y: 5, 'text-anchor': 'middle', fill: '#fff', class: 'tt-tip' }, ''));
-    svg.append(this.tip);
+    this.topLayer.append(this.tip);
 
-    root.append(svg);
+    this.wrap.append(svg, this.spinLayer, this.topLayer, this.armLayer);
+    root.append(this.wrap);
+    // 라벨 회전은 Web Animations로(합성 스레드에서 돈다). 빠르기는 frame()에서 playbackRate로 조절
+    this.spin = this.spinLayer.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 1800, iterations: Infinity });
+    this.spin.pause();
+    // 감싸는 상자를 1100:760 비율로 꼭 맞춘다(겹들의 회전 중심이 그림과 어긋나지 않게)
+    this.ro = new ResizeObserver(() => {
+      const W = root.clientWidth, H = root.clientHeight;
+      if (!W || !H) return;
+      const w = Math.min(W, (H * 1100) / 760);
+      this.wrap.style.width = `${w}px`;
+      this.wrap.style.height = `${(w * 760) / 1100}px`;
+    });
+    this.ro.observe(root);
   }
 
   angForR(r) {
@@ -423,15 +441,21 @@ class Turntable {
       const target = st.playing ? this.angForProgress(st.progress) : this.restAng;
       this.armAng += (target - this.armAng) * Math.min(1, dt * 3.2);
     }
-    this.arm.setAttribute('transform', `translate(${this.P.x} ${this.P.y}) rotate(${this.armAng})`);
-    // 회전: 33⅓rpm = 200°/s, 켤 때 천천히 빨라지고 끌 때 천천히 멈춘다
+    const delta = this.armAng - this.restAng;
+    if (Math.abs(delta - (this.lastArm ?? 1e9)) > 0.005) {
+      this.lastArm = delta;
+      this.armLayer.style.transform = `rotate(${delta.toFixed(3)}deg)`;
+    }
+    // 회전: 33⅓rpm = 200°/s, 켤 때 천천히 빨라지고 끌 때 천천히 멈춘다(빠르기만 바꾸고 도는 건 합성 스레드가)
     const want = st.playing && !st.reduceMotion ? 200 : 0;
     this.omega += (want - this.omega) * Math.min(1, dt * (want ? 2.6 : 1.4));
     if (this.omega < 0.5 && !want) this.omega = 0;
-    this.recAng = (this.recAng + this.omega * dt) % 360;
-    const rot = `rotate(${this.recAng} ${this.C.x} ${this.C.y})`;
-    this.rec.setAttribute('transform', rot);
-    this.platter.setAttribute('transform', rot);
+    const rate = this.omega / 200;
+    if (rate <= 0) { if (this.spin.playState === 'running') this.spin.pause(); }
+    else {
+      if (Math.abs(rate - this.spin.playbackRate) > 0.004 || (rate === 1 && this.spin.playbackRate !== 1)) this.spin.playbackRate = rate;
+      if (this.spin.playState !== 'running') this.spin.play();
+    }
     const on = st.playing;
     if (on !== this.lastOn) {
       this.lastOn = on;
@@ -447,7 +471,7 @@ class Turntable {
     }
   }
 
-  destroy() { this.svg.remove(); }
+  destroy() { this.ro.disconnect(); this.spin.cancel(); this.wrap.remove(); }
 }
 
 // ═════════════════════════ 카세트 데크 ═════════════════════════

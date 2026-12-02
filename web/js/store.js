@@ -23,6 +23,7 @@ export const DEFAULT_STATE = {
     eq: { on: false, preset: 'flat', gains: [0, 0, 0, 0, 0] },
     pomodoro: { focus: 25, short: 5, long: 15, every: 4, breakMusic: 'pause', autoNext: true, chime: true, chimeVolume: 0.6 },
     ambient: { vol: {}, master: 0.8, autoScene: true },
+    scene: { season: 'auto' },
   },
   ui: { focus: false, pomoVisible: false, sideOpen: false, themeBeforeScene: null },
   volume: 0.8,

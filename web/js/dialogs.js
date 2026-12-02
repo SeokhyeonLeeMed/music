@@ -6,6 +6,7 @@ import { store, CATEGORIES, CATEGORY_NAME } from './store.js';
 import { player, EQ_FREQS, EQ_PRESETS } from './player.js';
 import { timers, PHASE_NAME } from './timer.js';
 import { ambient, SOUNDS } from './ambient.js';
+import { seasonOf, SEASON_NAMES } from './scenes.js';
 import { THEMES, themePreview, WOOD_OPTIONS, VINYL_OPTIONS, SHELL_OPTIONS, VFD_OPTIONS } from './stages.js';
 import { app, toast, openDialog, closeDialog, seg, switchBtn, togglePopover, placePop, popoverOpen } from './ui.js';
 
@@ -50,7 +51,9 @@ function themeTab() {
   } else if (st.theme === 'scene') {
     opts.push(row('배경 소리와 함께', switchBtn(st.ambient.autoScene, (v) => { st.ambient.autoScene = v; store.save(); }),
       h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '배경 소리를 켜면 풍경으로 바꾸고, 다 끄면 원래 테마로 돌아갑니다')),
-    hint('풍경은 가장 나중에 켠 배경 소리를 따릅니다(빗소리 → 비 오는 밤, 파도 → 해 질 녘 바다, 장작불, 바람 부는 들판, 숲속 시냇물, 반딧불 여름밤, 소음 세 가지). 아무것도 켜지 않으면 여름밤 하늘입니다.'));
+    row('계절', seg([['auto', `자동(지금 ${SEASON_NAMES[seasonOf('auto')]})`], ['spring', '봄'], ['summer', '여름'], ['autumn', '가을'], ['winter', '겨울']],
+      st.scene.season, (v) => { st.scene.season = v; saveTheme(); })),
+    hint('풍경은 가장 나중에 켠 배경 소리를 따릅니다(빗소리 → 비 오는 밤, 파도 → 해 질 녘 바다, 장작불, 바람 부는 들판, 숲속 시냇물, 여름밤 풀벌레 → 반딧불 여름밤, 소음 세 가지). 아무 소리도 켜지 않으면 계절 풍경(봄 벚꽃, 여름밤, 가을 낙엽, 겨울 눈)이 나옵니다. 자동은 날짜를 따릅니다.'));
   } else {
     const sw = h('div.swatches');
     const pick = h('input', { type: 'color', class: 'swatch-color', value: st.modern.accent, title: '직접 고르기' });

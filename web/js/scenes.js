@@ -142,59 +142,104 @@ class Rain {
 }
 
 // ───────── 파도(해 질 녘 바다) ─────────
+// 물결 줄은 수평선에서 해변 쪽으로 다가오며(원근) 커지고, 해변에서는 밀려온 물이 소리 세기를 부드럽게 따라
+// 모래 위로 쓸려 올라왔다 빠진다. 옆으로 미끄러지는 움직임은 없다.
 class Waves {
   init(w, h) {
-    this.sparks = Array.from({ length: 50 }, () => ({ y: R(), x: rr(-1, 1), ph: R() * TAU }));
-    this.sun = sprite('rgba(255,196,140,1)', 128);
+    this.w = w; this.h = h;
+    this.hz = h * 0.46; this.shore = h * 0.72;
+    this.swells = Array.from({ length: 8 }, (_, i) => ({ z: i / 8, ph: R() * TAU, k: rr(0.8, 1.25) }));
+    this.sparks = Array.from({ length: 46 }, () => ({ y: R(), x: rr(-1, 1), ph: R() * TAU, sp: rr(0.6, 1.6) }));
+    this.foam = Array.from({ length: 90 }, () => ({ x: R(), r: rr(0.6, 2.2), ph: R() * TAU }));
+    this.wash = 0.35; this.wet = 0.35; this.prevWash = 0.35;
+    // 하늘·해·바다 바탕은 한 번만 그린다
+    const bg = (this.bg = document.createElement('canvas'));
+    bg.width = w; bg.height = h;
+    const g = bg.getContext('2d');
+    const hz = this.hz;
+    g.fillStyle = vgrad(g, hz, [[0, '#18203a'], [0.55, '#4a3b63'], [1, '#e3906f']]);
+    g.fillRect(0, 0, w, hz);
+    const sx = w * 0.66, sy = hz - h * 0.035, sr = h * 0.055, sun = sprite('rgba(255,196,140,1)', 128);
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.7;
+    g.drawImage(sun, sx - sr * 4, sy - sr * 4, sr * 8, sr * 8);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.fillStyle = '#ffd9a8';
+    g.beginPath(); g.arc(sx, sy, sr, Math.PI, 0); g.fill();
+    const sea = g.createLinearGradient(0, hz, 0, this.shore);
+    sea.addColorStop(0, '#3a4466'); sea.addColorStop(0.35, '#283656'); sea.addColorStop(1, '#16243c');
+    g.fillStyle = sea;
+    g.fillRect(0, hz, w, this.shore - hz + 2);
+    this.sx = sx;
   }
   draw(g, w, h, dt, info) {
     const t = (this.t = (this.t || 0) + dt);
-    const hz = h * 0.5, shore = h * 0.8;
-    g.fillStyle = vgrad(g, hz, [[0, '#18203a'], [0.55, '#4a3b63'], [1, '#e3906f']]);
-    g.fillRect(0, 0, w, hz);
-    const sx = w * 0.66, sy = hz - h * 0.035, sr = h * 0.055;
-    g.globalCompositeOperation = 'lighter';
-    g.globalAlpha = 0.7;
-    g.drawImage(this.sun, sx - sr * 4, sy - sr * 4, sr * 8, sr * 8);
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = 'source-over';
-    g.fillStyle = '#ffd9a8';
-    g.beginPath(); g.arc(sx, sy, sr, Math.PI, 0); g.fill();
-    // 바다
-    g.fillStyle = vgrad(g, h, [[0, '#2c3a5a'], [0.5, '#2c3a5a'], [0.8, '#13233a'], [1, '#0b1626']]);
-    g.fillRect(0, hz, w, h - hz);
-    // 해 그림자 반짝임
+    const hz = this.hz, shore = this.shore;
+    g.drawImage(this.bg, 0, 0);
+    // 해 그림자 반짝임: 제자리에서 반짝이기만
     for (const s of this.sparks) {
-      s.ph += dt * rr(1, 3);
-      const y = hz + 4 + s.y * (shore - hz) * 0.9, spread = 10 + s.y * w * 0.08;
-      g.fillStyle = `rgba(255,205,160,${0.25 * (0.5 + 0.5 * Math.sin(s.ph)) * (1 - s.y * 0.6)})`;
-      g.fillRect(sx + s.x * spread, y, 6 + s.y * 22, 1.6);
+      s.ph += dt * s.sp * 2.2;
+      const y = hz + 3 + s.y * (shore - hz) * 0.85, spread = 8 + s.y * w * 0.07;
+      g.fillStyle = `rgba(255,205,160,${(0.22 * Math.max(0, Math.sin(s.ph)) * (1 - s.y * 0.7)).toFixed(3)})`;
+      g.fillRect(this.sx + s.x * spread, y, 5 + s.y * 20, 1.5);
     }
-    // 물결 줄
-    for (let i = 0; i < 9; i++) {
-      const k = i / 9, y = hz + Math.pow(k, 1.7) * (shore - hz), amp = 0.6 + k * 4.5, len = 40 + k * 160;
-      g.strokeStyle = `rgba(190,205,235,${0.06 + k * 0.12})`;
-      g.lineWidth = 1 + k;
+    // 다가오는 물결
+    for (const s of this.swells) {
+      s.z += dt / 10;
+      if (s.z >= 1) { s.z -= 1; s.ph = R() * TAU; s.k = rr(0.8, 1.25); }
+      const z = s.z, y = hz + (shore - hz) * z * z, amp = (0.4 + 6 * z * z) * (h / 800);
+      const fade = z > 0.9 ? (1 - z) / 0.1 : 1;
+      const len = (40 + 260 * z) * s.k;
       g.beginPath();
-      for (let x = 0; x <= w; x += 10) {
-        const yy = y + Math.sin(x / len + t * (0.4 + k * 0.6) + i) * amp;
-        x ? g.lineTo(x, yy) : g.moveTo(x, yy);
+      for (let x = -10; x <= w + 10; x += 12) {
+        const yy = y + Math.sin(x / len + s.ph + t * 0.12) * amp;
+        x < 0 ? g.moveTo(x, yy) : g.lineTo(x, yy);
       }
+      g.strokeStyle = `rgba(205,218,240,${((0.05 + 0.3 * z) * fade).toFixed(3)})`;
+      g.lineWidth = 0.6 + 2.4 * z;
       g.stroke();
     }
-    // 모래사장 + 밀려드는 거품(소리 세기에 맞춰)
-    const lv = info.on ? info.level : 0.4 + 0.3 * Math.sin(t * 0.7);
-    const reach = shore + (h - shore) * (0.12 + 0.55 * (1 - lv));
-    g.fillStyle = '#2b2530';
+    // 해변으로 쓸려 오는 물(소리를 늦게, 부드럽게 따라감)
+    const target = info.on ? info.level : 0.45 + 0.3 * Math.sin(t * 0.7);
+    this.wash += (target - this.wash) * Math.min(1, dt * 1.1);
+    const rising = this.wash > this.prevWash;
+    this.prevWash = this.wash;
+    this.wet = Math.max(this.wash, this.wet - dt * 0.03);
+    const span = h - shore, front = shore + span * (0.08 + 0.62 * this.wash), wetY = shore + span * (0.08 + 0.62 * this.wet);
+    const edge = (x, base) => base + Math.sin(x / 85 + t * 0.35) * 5 + Math.sin(x / 31 + 1.7) * 2.5;
+    // 모래
+    const sand = g.createLinearGradient(0, shore, 0, h);
+    sand.addColorStop(0, '#3a3140'); sand.addColorStop(1, '#2a2330');
+    g.fillStyle = sand;
+    g.fillRect(0, shore, w, h - shore);
+    // 젖은 모래(물이 빠진 자리)
+    g.fillStyle = 'rgba(20,24,40,0.35)';
+    g.beginPath(); g.moveTo(0, shore);
+    for (let x = 0; x <= w; x += 16) g.lineTo(x, edge(x, wetY) + 6);
+    g.lineTo(w, shore); g.fill();
+    // 물
+    const sheet = g.createLinearGradient(0, shore, 0, front);
+    sheet.addColorStop(0, 'rgba(40,62,98,0.95)'); sheet.addColorStop(1, 'rgba(120,150,190,0.55)');
+    g.fillStyle = sheet;
+    g.beginPath(); g.moveTo(0, shore - 2);
+    for (let x = 0; x <= w; x += 12) g.lineTo(x, edge(x, front));
+    g.lineTo(w, shore - 2); g.fill();
+    // 거품 줄과 거품 알갱이
+    g.strokeStyle = `rgba(238,243,250,${rising ? 0.85 : 0.55})`;
+    g.lineWidth = rising ? 3 : 2;
     g.beginPath();
-    g.moveTo(0, h);
-    for (let x = 0; x <= w; x += 12) g.lineTo(x, reach + Math.sin(x / 90 + t * 0.5) * 6 + Math.sin(x / 37) * 3);
-    g.lineTo(w, h);
-    g.fill();
-    g.strokeStyle = `rgba(235,240,250,${0.35 + 0.4 * lv})`;
-    g.lineWidth = 2.5;
+    for (let x = 0; x <= w; x += 12) { const y = edge(x, front); x ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+    g.fillStyle = 'rgba(240,245,252,0.6)';
+    for (const f of this.foam) {
+      f.ph += dt * 1.5;
+      const x = f.x * w, y = edge(x, front) - 3 - Math.abs(Math.sin(f.ph)) * 6;
+      g.beginPath(); g.arc(x, y, f.r * (h / 800), 0, TAU); g.fill();
+    }
+    // 부서지는 물결 띠(해변선)
+    g.strokeStyle = 'rgba(225,235,248,0.5)';
+    g.lineWidth = 2;
     g.beginPath();
-    for (let x = 0; x <= w; x += 12) { const yy = reach + Math.sin(x / 90 + t * 0.5) * 6 + Math.sin(x / 37) * 3; x ? g.lineTo(x, yy) : g.moveTo(x, yy); }
+    for (let x = 0; x <= w; x += 12) { const y = shore - 2 + Math.sin(x / 60 + t * 0.5) * 2; x ? g.lineTo(x, y) : g.moveTo(x, y); }
     g.stroke();
     vignette(g, w, h, 0.45);
   }
@@ -441,9 +486,131 @@ class Noise {
   }
 }
 
+// ───────── 사계절(배경 소리를 켜지 않았을 때의 기본 풍경) ─────────
+/** 정해진 바탕(하늘·언덕·나무)은 init에서 한 번 그리고, 매 프레임엔 떨어지는 것만 그린다 */
+class Season {
+  constructor(kind) { this.kind = kind; }
+  init(w, h) {
+    this.w = w; this.h = h;
+    const s = Math.min(w, h) / 800;
+    const bg = (this.bg = document.createElement('canvas'));
+    bg.width = w; bg.height = h;
+    const g = bg.getContext('2d');
+    const K = this.kind;
+    const sky = {
+      spring: [[0, '#251f3f'], [0.55, '#6a4d7c'], [0.82, '#d996ab'], [1, '#f0bfc2']],
+      autumn: [[0, '#1f1528'], [0.5, '#6d3341'], [0.8, '#c8603f'], [1, '#e9a25a']],
+      winter: [[0, '#060b18'], [0.55, '#12213f'], [1, '#2c4168']],
+    }[K];
+    g.fillStyle = vgrad(g, h, sky);
+    g.fillRect(0, 0, w, h);
+    if (K === 'winter') {
+      for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(225,235,255,${rr(0.15, 0.6).toFixed(2)})`; const r = rr(0.4, 1.3); g.fillRect(R() * w, Math.pow(R(), 1.5) * h * 0.55, r, r); }
+      const mx = w * 0.78, my = h * 0.17, mr = Math.min(w, h) * 0.04;
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35;
+      g.drawImage(sprite('rgba(200,215,255,1)', 128), mx - mr * 6, my - mr * 6, mr * 12, mr * 12);
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      g.fillStyle = '#eef2fb'; g.beginPath(); g.arc(mx, my, mr, 0, TAU); g.fill();
+      hills(g, w, h, h * 0.66, h * 0.06, 0.9, '#7d8eab');
+      hills(g, w, h, h * 0.76, h * 0.05, 2.6, '#aebbd1');
+      // 전나무(눈 덮임)
+      const trees = Array.from({ length: 14 }, () => ({ x: R() * w, hh: rr(0.12, 0.24) * h, b: rr(0.74, 0.86) * h })).sort((a, b) => a.b - b.b);
+      for (const tr of trees) this.pine(g, tr.x, tr.b, tr.hh);
+      // 불 켜진 오두막
+      const cx = w * 0.3, cy = h * 0.82, cw = 110 * s, ch = 60 * s;
+      g.fillStyle = '#16131a'; g.fillRect(cx - cw / 2, cy - ch, cw, ch);
+      g.fillStyle = '#e9eef8';
+      g.beginPath(); g.moveTo(cx - cw * 0.62, cy - ch); g.lineTo(cx, cy - ch - 48 * s); g.lineTo(cx + cw * 0.62, cy - ch); g.closePath(); g.fill();
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(sprite('rgba(255,190,100,1)', 64), cx - 60 * s, cy - ch * 0.75 - 40 * s, 120 * s, 100 * s);
+      g.globalCompositeOperation = 'source-over';
+      g.fillStyle = '#ffcf7d'; g.fillRect(cx - 16 * s, cy - ch * 0.7, 32 * s, 24 * s);
+      hills(g, w, h, h * 0.9, h * 0.03, 4.4, '#dfe6f2');
+    } else {
+      const sun = K === 'autumn';
+      const mx = w * (sun ? 0.7 : 0.22), my = h * (sun ? 0.6 : 0.2), mr = Math.min(w, h) * (sun ? 0.06 : 0.035);
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = sun ? 0.7 : 0.3;
+      g.drawImage(sprite(sun ? 'rgba(255,170,90,1)' : 'rgba(255,230,240,1)', 128), mx - mr * 5, my - mr * 5, mr * 10, mr * 10);
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      g.fillStyle = sun ? '#ffd29a' : '#fbeff3'; g.beginPath(); g.arc(mx, my, mr, 0, TAU); g.fill();
+      hills(g, w, h, h * 0.68, h * 0.05, 1.7, sun ? '#5a2a33' : '#4a3d5e');
+      hills(g, w, h, h * 0.8, h * 0.05, 3.9, sun ? '#2e1820' : '#2a2338');
+      const cols = K === 'spring' ? ['#f6c1d1', '#ee9fbb', '#fbd9e4', '#e88aa9'] : ['#d9542b', '#e8892f', '#f2b544', '#a8382a'];
+      const trees = Array.from({ length: 7 }, (_, i) => ({ x: (i + 0.5 + rr(-0.3, 0.3)) * w / 7, b: rr(0.8, 0.92) * h, hh: rr(0.22, 0.36) * h })).sort((a, b) => a.b - b.b);
+      for (const tr of trees) this.tree(g, tr.x, tr.b, tr.hh, cols, s);
+      hills(g, w, h, h * 0.93, h * 0.02, 5.2, sun ? '#1c1014' : '#1b1726');
+    }
+    vignette(g, w, h, 0.45);
+    // 떨어지는 것: 겨울 눈, 봄 꽃잎, 가을 낙엽
+    const n = K === 'winter' ? 260 : K === 'spring' ? 80 : 55;
+    this.bits = Array.from({ length: n }, () => this.spawn(true));
+    this.cols = K === 'spring' ? ['#f9c9d6', '#f2a7c0', '#fde3ea'] : ['#d9542b', '#e8892f', '#f2b544', '#b8442c'];
+  }
+  spawn(any) {
+    const { w, h } = this, s = Math.min(w, h) / 800;
+    const b = { x: R() * w * 1.2 - w * 0.1, y: any ? R() * h : -20, ph: R() * TAU, rot: R() * TAU };
+    if (this.kind === 'winter') Object.assign(b, { r: rr(0.8, 3.2) * s * 1.4, vy: rr(25, 70) * s, sway: rr(8, 26) * s, a: rr(0.45, 0.95) });
+    else Object.assign(b, { r: rr(4, 8) * s, vy: rr(30, 65) * s, vx: rr(10, 35) * s, sway: rr(14, 40) * s, vr: rr(-2.5, 2.5), c: Math.floor(R() * 4) });
+    return b;
+  }
+  pine(g, x, base, hh) {
+    for (let i = 0; i < 3; i++) {
+      const top = base - hh * (0.45 + i * 0.27), wd = hh * (0.36 - i * 0.08);
+      g.fillStyle = '#0f1a2a';
+      g.beginPath(); g.moveTo(x, top); g.lineTo(x - wd, top + hh * 0.42); g.lineTo(x + wd, top + hh * 0.42); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(235,242,252,0.85)';
+      g.beginPath(); g.moveTo(x, top); g.lineTo(x - wd * 0.45, top + hh * 0.17); g.lineTo(x + wd * 0.45, top + hh * 0.17); g.closePath(); g.fill();
+    }
+    g.fillStyle = '#0c1420'; g.fillRect(x - hh * 0.03, base - hh * 0.05, hh * 0.06, hh * 0.08);
+  }
+  tree(g, x, base, hh, cols, s) {
+    g.strokeStyle = '#1a1015'; g.lineWidth = hh * 0.045; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x, base); g.quadraticCurveTo(x - hh * 0.05, base - hh * 0.5, x + hh * 0.04, base - hh * 0.72); g.stroke();
+    g.lineWidth = hh * 0.02;
+    for (const [dx, dy] of [[-0.25, -0.6], [0.22, -0.66], [-0.12, -0.85], [0.15, -0.88]]) {
+      g.beginPath(); g.moveTo(x, base - hh * 0.55); g.lineTo(x + dx * hh, base + dy * hh); g.stroke();
+    }
+    for (let i = 0; i < 70; i++) {
+      const a = R() * TAU, d = Math.sqrt(R());
+      const px = x + Math.cos(a) * d * hh * 0.42, py = base - hh * 0.78 + Math.sin(a) * d * hh * 0.26;
+      g.fillStyle = cols[Math.floor(R() * cols.length)];
+      g.globalAlpha = rr(0.55, 0.95);
+      g.beginPath(); g.arc(px, py, rr(6, 15) * s * (hh / (0.3 * this.h)), 0, TAU); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  draw(g, w, h, dt) {
+    g.drawImage(this.bg, 0, 0);
+    const winter = this.kind === 'winter';
+    for (let i = 0; i < this.bits.length; i++) {
+      const b = this.bits[i];
+      b.ph += dt * (winter ? 0.9 : 1.6);
+      b.y += b.vy * dt;
+      b.x += (winter ? 0 : b.vx * dt) + Math.cos(b.ph) * b.sway * dt;
+      if (b.y > h + 20 || b.x > w + 40) { this.bits[i] = this.spawn(false); continue; }
+      if (winter) {
+        g.fillStyle = `rgba(245,248,255,${b.a.toFixed(2)})`;
+        g.beginPath(); g.arc(b.x, b.y, b.r, 0, TAU); g.fill();
+      } else {
+        b.rot += b.vr * dt;
+        g.save();
+        g.translate(b.x, b.y); g.rotate(b.rot);
+        g.scale(1, 0.45 + 0.4 * Math.abs(Math.sin(b.ph)));
+        g.fillStyle = this.cols[b.c % this.cols.length];
+        g.beginPath();
+        if (this.kind === 'spring') g.ellipse(0, 0, b.r, b.r * 0.62, 0, 0, TAU);
+        else { g.moveTo(0, -b.r); g.lineTo(b.r * 0.7, 0); g.lineTo(0, b.r); g.lineTo(-b.r * 0.7, 0); g.closePath(); }
+        g.fill();
+        g.restore();
+      }
+    }
+  }
+}
+
 const MAKERS = {
   rain: () => new Rain(false), storm: () => new Rain(true), waves: () => new Waves(), fire: () => new Fire(),
   wind: () => new Wind(), stream: () => new Stream(), night: () => new Night(true), calm: () => new Night(false),
+  spring: () => new Season('spring'), summer: () => new Night(true), autumn: () => new Season('autumn'), winter: () => new Season('winter'),
   white: () => new Noise('white'), pink: () => new Noise('pink'), brown: () => new Noise('brown'),
 };
 
@@ -469,8 +636,10 @@ export class SceneStage {
     this.resize();
   }
   resize() {
-    const dpr = Math.min(2, devicePixelRatio || 1);
-    const w = Math.max(1, Math.round(this.root.clientWidth * dpr)), h = Math.max(1, Math.round(this.root.clientHeight * dpr));
+    const cw = this.root.clientWidth, ch = this.root.clientHeight;
+    // 화소 수 상한(약 240만): 큰 화면·고배율에서도 매 프레임 그리는 양을 묶어 둔다
+    const dpr = Math.min(2, devicePixelRatio || 1, Math.sqrt(2.4e6 / Math.max(1, cw * ch)));
+    const w = Math.max(1, Math.round(cw * dpr)), h = Math.max(1, Math.round(ch * dpr));
     if (w === this.canvas.width && h === this.canvas.height) return;
     this.canvas.width = this.off.width = w;
     this.canvas.height = this.off.height = h;
@@ -484,11 +653,11 @@ export class SceneStage {
     }
     return this.scenes.get(id);
   }
-  setOptions() {}
+  setOptions(o) { this.season = seasonOf(o?.season); }
   setTrack() {}
   frame(dt, st) {
     const a = st.ambient;
-    const want = a?.primary || 'calm';
+    const want = a?.primary || this.season || seasonOf('auto');
     if (want !== this.cur) { this.prev = this.cur; this.cur = want; this.mix = this.prev ? 0 : 1; }
     const w = this.canvas.width, h = this.canvas.height;
     const step = st.reduceMotion ? 0 : dt;
@@ -507,4 +676,11 @@ export class SceneStage {
   destroy() { this.ro.disconnect(); this.canvas.remove(); this.shade.remove(); }
 }
 
-export const SCENE_NAMES = { calm: '여름밤', rain: '비 오는 밤', storm: '폭풍우', waves: '해 질 녘 바다', fire: '장작불', wind: '바람 부는 들판', stream: '숲속 시냇물', night: '반딧불 여름밤', white: '백색 소음', pink: '분홍 소음', brown: '갈색 소음' };
+/** 'auto'면 날짜로: 3~5월 봄, 6~8월 여름, 9~11월 가을, 12~2월 겨울 */
+export function seasonOf(setting = 'auto', d = new Date()) {
+  if (setting && setting !== 'auto') return setting;
+  const m = d.getMonth() + 1;
+  return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter';
+}
+export const SEASON_NAMES = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' };
+export const SCENE_NAMES = { spring: '벚꽃 지는 봄 저녁', summer: '여름밤', autumn: '낙엽 지는 가을 저녁', winter: '눈 내리는 겨울밤', calm: '여름밤', rain: '비 오는 밤', storm: '폭풍우', waves: '해 질 녘 바다', fire: '장작불', wind: '바람 부는 들판', stream: '숲속 시냇물', night: '반딧불 여름밤', white: '백색 소음', pink: '분홍 소음', brown: '갈색 소음' };
