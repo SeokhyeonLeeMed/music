@@ -1,5 +1,5 @@
 // 시작점: 불러오기, 테마, 아래 재생 막대, 무대 그림 루프, 단축키, 파일 가져오기
-import { $, h, fmtTime, clamp, drag, surname } from './util.js';
+import { $, h, fmtTime, clamp, drag, surname, IS_IOS } from './util.js';
 import { backend, detectBackend } from './backend.js';
 import { hydrateIcons, setIcon } from './icons.js';
 import { store, CATEGORY_NAME } from './store.js';
@@ -449,6 +449,7 @@ async function main() {
     .map((f) => document.fonts.load(f, 'Aa가').catch(() => null)));
   await detectBackend();
   document.documentElement.dataset.backend = backend.mode;
+  document.documentElement.dataset.ios = IS_IOS ? '1' : '';
   if (backend.mode === 'browser') $('#btn-import span').textContent = '음악 폴더 열기';
   try {
     await store.load();

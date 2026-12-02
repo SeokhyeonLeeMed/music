@@ -51,6 +51,7 @@ class Timers extends EventTarget {
   }
 
   start() {
+    player.unlockChime(); // 직접 재생(iOS): 누른 순간 알림음 재생 허락을 받아 둔다
     const p = this.p;
     if (p.phase === 'idle') { this.enter('focus', true); return; }
     if (p.running) return;

@@ -239,6 +239,7 @@ svg.i .fill { fill: currentColor; stroke: none; }
                 left: 0; opacity: 0; }
 .slider:hover .slider-thumb, .slider.drag .slider-thumb { opacity: 1; }
 .vol-slider { width: 104px; margin-left: 4px; }
+:root[data-ios="1"] .vol-slider { display: none; } /* iOS는 기기 버튼으로만 소리 크기 */
 .seek-tip { position: absolute; bottom: 20px; transform: translateX(-50%); background: var(--fg); color: var(--bg);
             font-family: var(--font-num); font-size: 11px; padding: 2px 6px; border-radius: var(--radius); pointer-events: none; white-space: nowrap; }
 

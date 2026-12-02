@@ -270,9 +270,12 @@ class Turntable {
     // 시작/정지 단추
     this.btn = s('g', { class: 'tt-btn' });
     this.btnFace = s('rect', { x: 936, y: 652, width: 128, height: 58, rx: 4, fill: `url(#${id}-mv)`, stroke: 'rgba(0,0,0,.5)', 'stroke-width': 2 });
-    this.btnLed = s('rect', { x: 950, y: 676, width: 14, height: 8, fill: '#3a1c0c' });
+    // 불빛은 단추 위쪽 가운데, 글자는 그 아래(서로 겹치지 않게, 글자는 단추 폭 안에 맞춘다)
+    this.btnLed = s('rect', { x: 988, y: 661, width: 24, height: 6, rx: 1, fill: '#3a1c0c' });
+    let bfs = 14;
+    while (bfs > 9 && measure('START·STOP', `700 ${bfs}px "SP Cond"`) + 9 * 1.5 > 100) bfs -= 0.5;
     this.btn.append(this.btnFace, this.btnLed,
-      s('text', { x: 1012, y: 687, 'text-anchor': 'middle', 'font-family': 'SP Cond', 'font-weight': 700, 'font-size': 15, 'letter-spacing': 2, fill: '#2a2a2a' }, 'START·STOP'));
+      s('text', { x: 1000, y: 696, 'text-anchor': 'middle', 'font-family': 'SP Cond', 'font-weight': 700, 'font-size': bfs, 'letter-spacing': 1.5, fill: '#2a2a2a' }, 'START·STOP'));
     this.btn.addEventListener('click', () => this.cb.onToggle());
     svg.append(this.btn, s('text', { x: 1000, y: 738, 'text-anchor': 'middle', 'font-family': 'SP Cond', 'font-size': 13, 'letter-spacing': 3, fill: 'rgba(255,255,255,.55)' }, '33⅓ RPM'));
 

@@ -3,10 +3,12 @@
 사이트에 함께 올라가는 녹음은 모두 퍼블릭 도메인이거나 자유 이용 라이선스(CC0·CC BY·CC BY-SA)다.
 CC BY·CC BY-SA 녹음은 아래처럼 연주자와 라이선스를 밝히고, 변환(mp3·음량 조정)한 파일도 같은 라이선스로 둔다.
 
-- **Johann Sebastian Bach — Cello Suite No. 1 in G major, BWV 1007** ★ · 기악 독주 · 연주 John Michel · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:JOHN_MICHEL_CELLO-J_S_BACH_CELLO_SUITE_1_in_G_Prelude.ogg)
-- **Johann Sebastian Bach — Goldberg Variations, BWV 988** ★ · 피아노 독주 · 연주 Kimiko Ishizaka · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · 출처: [Internet Archive](https://archive.org/details/OpenGoldbergVariations)
-  - 변주곡 전체(31곡) 대신 Listening List가 가리킨 아리아만 넣었다(사용자 요청: 이런 긴 모음은 하나만).
-- **Johann Sebastian Bach — Toccata and Fugue in D minor, BWV 565** ★ · 기악 독주 · 연주 Norbert Schenk (organ) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Bach,_Toccata_und_Fuge_d-moll_BWV_565,_Norbert_Schenk.mp3)
+- **Johann Sebastian Bach — Cello Suite No. 1 in G major, BWV 1007** ★ · 기악 독주 · 연주 Chris · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Bach_Cello_Suite_1_Prelude_(BWV_1007)_Played_by_Chris.ogg)
+  - 연주자가 퍼블릭 도메인으로 공개(2024). 처음 넣었던 John Michel 녹음은 좌우 위상이 뒤집혀 있어(상관 −0.89) 바꿨다.
+- **Johann Sebastian Bach — Goldberg Variations, BWV 988** ★ · 피아노 독주 · 연주 Shelley Katz · [Public domain (Musopen)](https://creativecommons.org/publicdomain/mark/1.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Bach,_J_S_-_Goldberg_Variations,_BWV988_-_01._Aria_(Shelley_Katz).flac)
+  - Musopen Kickstarter(2012). 변주곡 전체 대신 아리아만.
+- **Johann Sebastian Bach — Toccata and Fugue in D minor, BWV 565** ★ · 기악 독주 · 연주 Ashtar Moïra (organ) · [Public domain (released by the performer)](https://creativecommons.org/publicdomain/mark/1.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Toccata_et_Fugue_BWV565.ogg)
+  - 타무리니 오르간, 연주자 녹음(2006)
 - **Joseph Haydn — Trumpet Concerto in E-flat major, Hob. VIIe:1** ★ · 협주곡 · 연주 Real Filharmonía de Galicia · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Real_Filharmon%C3%ADa_de_Galicia_-_Haydn%27s_Trumpet_Concerto_in_E-flat_major,_Hob.VIIe-1_-_III._Finale_allegro.ogg)
 - **Joseph Haydn — String Quartet in D major, Op. 64 No. 5, Hob. III:63 "Lark"** · 실내악 · 연주 Musopen · [Public domain (Musopen)](https://creativecommons.org/publicdomain/mark/1.0/) · 출처: [Internet Archive](https://archive.org/details/MusopenCollectionAsFlac)
 - **Wolfgang Amadeus Mozart — Serenade No. 13 in G major, K. 525 "Eine kleine Nachtmusik"** ★ · 관현악 · 연주 Musopen · [Public domain (Musopen)](https://creativecommons.org/publicdomain/mark/1.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Mozart_K525_Serenade_in_G_Major_1_-_Allegro.ogg)
@@ -51,6 +53,8 @@ CC BY·CC BY-SA 녹음은 아래처럼 연주자와 라이선스를 밝히고, �
 - **Frédéric Chopin — Nocturnes, Op. 55: No. 2 in E-flat major** · 피아노 독주 · 연주 Musopen · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · 출처: [Internet Archive](https://archive.org/details/musopen-chopin)
 - **Frédéric Chopin — Nocturne in E minor, Op. 72 No. 1** · 피아노 독주 · 연주 Musopen · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · 출처: [Internet Archive](https://archive.org/details/musopen-chopin)
 - **Frédéric Chopin — Nocturne in C-sharp minor, B. 49 "Lento con gran espressione"** · 피아노 독주 · 연주 Musopen · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · 출처: [Internet Archive](https://archive.org/details/musopen-chopin)
+- **Frédéric Chopin — Tarantelle in A-flat major, Op. 43** · 피아노 독주 · 연주 Musopen · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · 출처: [Internet Archive](https://archive.org/details/musopen-chopin)
+  - 사용자 요청 '타란텔라'. 자유 이용 녹음이 있는 타란텔라는 쇼팽의 것뿐이었다(리스트 「베네치아와 나폴리」의 타란텔라 등은 없음).
 - **Franz Liszt — Grandes études de Paganini, S. 141: No. 3 in G-sharp minor "La campanella"** ★ · 피아노 독주 · 연주 Romuald Greiss · [Public domain (released by the performer)](https://creativecommons.org/publicdomain/mark/1.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Liszt-La_Campanella-Greiss.ogg)
   - 1850년 부디노비치 피아노, 자브제 필하모닉 실황
 - **Franz Liszt — Piano Concerto No. 1 in E-flat major, S. 124** ★ · 협주곡 · 연주 Djordjević (Piano Society) · [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Liszt_Piano_Concerto_1_-_mvt_1.ogg), [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Liszt_Piano_Concerto_1_-_mvt_2.ogg), [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Liszt_Piano_Concerto_1_-_mvt_3.ogg), [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Liszt_Piano_Concerto_1_-_mvt_4.ogg)
@@ -64,6 +68,8 @@ CC BY·CC BY-SA 녹음은 아래처럼 연주자와 라이선스를 밝히고, �
 - **Edvard Grieg — Peer Gynt Suite No. 1, Op. 46** · 관현악 · 연주 Musopen · [Public domain (Musopen)](https://creativecommons.org/publicdomain/mark/1.0/) · 출처: [Internet Archive](https://archive.org/details/MusopenCollectionAsFlac)
 - **Claude Debussy — Suite bergamasque, L. 75: III. Clair de lune** · 피아노 독주 · 연주 Laurens Goedhart · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Clair_de_lune_(Claude_Debussy)_Suite_bergamasque.ogg)
 - **Sergei Rachmaninoff — Piano Concerto No. 2 in C minor, Op. 18** ★ · 협주곡 · 연주 Musopen · [Public domain (Musopen)](https://creativecommons.org/publicdomain/mark/1.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sergei_Rachmaninoff_-_piano_concerto_no._2_in_c_minor,_op._18_-_i._moderato.ogg)
+- **George Gershwin — Rhapsody in Blue (1924 jazz band version, orch. Ferde Grofé)** · 협주곡 · 연주 Bramwell Tovey (piano), United States Marine Band · [Public domain (US government work)](https://creativecommons.org/publicdomain/mark/1.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:US_Marine_Band_Rhapsody_in_Blue.oga)
+  - 사용자 요청. 작품은 1924년 발표라 미국에서 2020년부터 퍼블릭 도메인. 2018년 해병대 군악대 220주년 연주회 실황
 
 ★ = Listening List(Fall 2026)에 있는 작품(목록의 발췌 대신 작품 전체를 넣었다).
 

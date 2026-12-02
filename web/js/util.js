@@ -125,3 +125,28 @@ export function drag(el, { start, move, end }) {
 export function todayKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+
+/** iPhone·iPad(iPadOS는 데스크톱처럼 보고하므로 터치로 가린다) */
+export const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+/** 16비트 스테레오 WAV(Blob). 배경 소리·알림음을 <audio>로 틀 때 쓴다 */
+export function wavBlob(left, right, sr) {
+  const n = left.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); str(8, 'WAVE'); str(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 4, true);
+  const out = new Int16Array(buf, 44);
+  for (let i = 0; i < n; i++) {
+    out[2 * i] = Math.max(-1, Math.min(1, left[i])) * 32767;
+    out[2 * i + 1] = Math.max(-1, Math.min(1, right[i])) * 32767;
+  }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+let silent = null;
+/** 아주 짧은 무음(사용자 동작 안에서 <audio>를 한 번 틀어 iOS 재생 허락을 받아 둘 때) */
+export function silentUrl() {
+  if (!silent) silent = URL.createObjectURL(wavBlob(new Float32Array(2205), new Float32Array(2205), 22050));
+  return silent;
+}

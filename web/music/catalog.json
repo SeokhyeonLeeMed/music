@@ -10,16 +10,16 @@
    "movement": 1,
    "movements": 6,
    "composer": "Johann Sebastian Bach",
-   "performer": "John Michel",
+   "performer": "Chris",
    "category": "solo",
-   "duration": 130.3,
+   "duration": 154.75,
    "calm": true,
    "listed": true,
-   "license": "CC BY-SA 3.0",
-   "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
-   "source_url": "https://commons.wikimedia.org/wiki/File:JOHN_MICHEL_CELLO-J_S_BACH_CELLO_SUITE_1_in_G_Prelude.ogg",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Bach_Cello_Suite_1_Prelude_(BWV_1007)_Played_by_Chris.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 2085765
+   "size": 2476965
   },
   {
    "id": "bach-goldberg-variations-bwv-988-01",
@@ -30,16 +30,16 @@
    "movement": 1,
    "movements": 32,
    "composer": "Johann Sebastian Bach",
-   "performer": "Kimiko Ishizaka",
+   "performer": "Shelley Katz",
    "category": "piano",
-   "duration": 299.55,
+   "duration": 292.47,
    "calm": true,
    "listed": true,
-   "license": "CC0 1.0",
-   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source_url": "https://archive.org/details/OpenGoldbergVariations",
-   "source_name": "Internet Archive",
-   "size": 4793540
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Bach,_J_S_-_Goldberg_Variations,_BWV988_-_01._Aria_(Shelley_Katz).flac",
+   "source_name": "Wikimedia Commons",
+   "size": 4680426
   },
   {
    "id": "bach-toccata-and-fugue-in-d-minor-bwv-565-01",
@@ -50,16 +50,16 @@
    "movement": 0,
    "movements": 1,
    "composer": "Johann Sebastian Bach",
-   "performer": "Norbert Schenk (organ)",
+   "performer": "Ashtar Moïra (organ)",
    "category": "solo",
-   "duration": 463.99,
+   "duration": 513.59,
    "calm": false,
    "listed": true,
-   "license": "CC BY 4.0",
-   "license_url": "https://creativecommons.org/licenses/by/4.0/",
-   "source_url": "https://commons.wikimedia.org/wiki/File:Bach,_Toccata_und_Fuge_d-moll_BWV_565,_Norbert_Schenk.mp3",
+   "license": "Public domain (released by the performer)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Toccata_et_Fugue_BWV565.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 7424703
+   "size": 8218411
   },
   {
    "id": "haydn-trumpet-concerto-in-e-flat-major-hob-viie-1-03",
@@ -1042,9 +1042,29 @@
    "size": 3824360
   },
   {
+   "id": "chopin-tarantelle-in-a-flat-major-op-43-01",
+   "file": "chopin/chopin-tarantelle-in-a-flat-major-op-43-01.mp3",
+   "order": 53,
+   "title": "Tarantelle in A-flat major, Op. 43",
+   "work": "Tarantelle in A-flat major, Op. 43",
+   "movement": 0,
+   "movements": 1,
+   "composer": "Frédéric Chopin",
+   "performer": "Musopen",
+   "category": "piano",
+   "duration": 197.22,
+   "calm": false,
+   "listed": false,
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_url": "https://archive.org/details/musopen-chopin",
+   "source_name": "Internet Archive",
+   "size": 3156407
+  },
+  {
    "id": "liszt-grandes-etudes-de-paganini-s-141-no-3-in-g-sharp-minor-01",
    "file": "liszt/liszt-grandes-etudes-de-paganini-s-141-no-3-in-g-sharp-minor-01.mp3",
-   "order": 53,
+   "order": 54,
    "title": "Grandes études de Paganini, S. 141: No. 3 in G-sharp minor \"La campanella\"",
    "work": "Grandes études de Paganini, S. 141: No. 3 in G-sharp minor \"La campanella\"",
    "movement": 0,
@@ -1064,7 +1084,7 @@
   {
    "id": "liszt-piano-concerto-no-1-in-e-flat-major-s-124-01",
    "file": "liszt/liszt-piano-concerto-no-1-in-e-flat-major-s-124-01.mp3",
-   "order": 54,
+   "order": 55,
    "title": "Piano Concerto No. 1 in E-flat major, S. 124: I. Allegro maestoso",
    "work": "Piano Concerto No. 1 in E-flat major, S. 124",
    "movement": 1,
@@ -1084,7 +1104,7 @@
   {
    "id": "liszt-piano-concerto-no-1-in-e-flat-major-s-124-02",
    "file": "liszt/liszt-piano-concerto-no-1-in-e-flat-major-s-124-02.mp3",
-   "order": 55,
+   "order": 56,
    "title": "Piano Concerto No. 1 in E-flat major, S. 124: II. Quasi adagio",
    "work": "Piano Concerto No. 1 in E-flat major, S. 124",
    "movement": 2,
@@ -1104,7 +1124,7 @@
   {
    "id": "liszt-piano-concerto-no-1-in-e-flat-major-s-124-03",
    "file": "liszt/liszt-piano-concerto-no-1-in-e-flat-major-s-124-03.mp3",
-   "order": 56,
+   "order": 57,
    "title": "Piano Concerto No. 1 in E-flat major, S. 124: III. Allegretto vivace",
    "work": "Piano Concerto No. 1 in E-flat major, S. 124",
    "movement": 3,
@@ -1124,7 +1144,7 @@
   {
    "id": "liszt-piano-concerto-no-1-in-e-flat-major-s-124-04",
    "file": "liszt/liszt-piano-concerto-no-1-in-e-flat-major-s-124-04.mp3",
-   "order": 57,
+   "order": 58,
    "title": "Piano Concerto No. 1 in E-flat major, S. 124: IV. Allegro marziale animato",
    "work": "Piano Concerto No. 1 in E-flat major, S. 124",
    "movement": 4,
@@ -1144,7 +1164,7 @@
   {
    "id": "mendelssohn-the-hebrides-op-26-fingal-s-cave-01",
    "file": "mendelssohn/mendelssohn-the-hebrides-op-26-fingal-s-cave-01.mp3",
-   "order": 58,
+   "order": 59,
    "title": "The Hebrides, Op. 26 \"Fingal's Cave\"",
    "work": "The Hebrides, Op. 26 \"Fingal's Cave\"",
    "movement": 0,
@@ -1164,7 +1184,7 @@
   {
    "id": "brahms-hungarian-dances-woo-1-no-5-orchestral-version-01",
    "file": "brahms/brahms-hungarian-dances-woo-1-no-5-orchestral-version-01.mp3",
-   "order": 59,
+   "order": 60,
    "title": "Hungarian Dances, WoO 1: No. 5 (orchestral version)",
    "work": "Hungarian Dances, WoO 1: No. 5 (orchestral version)",
    "movement": 0,
@@ -1184,7 +1204,7 @@
   {
    "id": "brahms-academic-festival-overture-op-80-01",
    "file": "brahms/brahms-academic-festival-overture-op-80-01.mp3",
-   "order": 60,
+   "order": 61,
    "title": "Academic Festival Overture, Op. 80",
    "work": "Academic Festival Overture, Op. 80",
    "movement": 0,
@@ -1204,7 +1224,7 @@
   {
    "id": "brahms-symphony-no-3-in-f-major-op-90-01",
    "file": "brahms/brahms-symphony-no-3-in-f-major-op-90-01.mp3",
-   "order": 61,
+   "order": 62,
    "title": "Symphony No. 3 in F major, Op. 90: I. Allegro con brio",
    "work": "Symphony No. 3 in F major, Op. 90",
    "movement": 1,
@@ -1224,7 +1244,7 @@
   {
    "id": "brahms-symphony-no-3-in-f-major-op-90-02",
    "file": "brahms/brahms-symphony-no-3-in-f-major-op-90-02.mp3",
-   "order": 62,
+   "order": 63,
    "title": "Symphony No. 3 in F major, Op. 90: II. Andante",
    "work": "Symphony No. 3 in F major, Op. 90",
    "movement": 2,
@@ -1244,7 +1264,7 @@
   {
    "id": "brahms-symphony-no-3-in-f-major-op-90-03",
    "file": "brahms/brahms-symphony-no-3-in-f-major-op-90-03.mp3",
-   "order": 63,
+   "order": 64,
    "title": "Symphony No. 3 in F major, Op. 90: III. Poco allegretto",
    "work": "Symphony No. 3 in F major, Op. 90",
    "movement": 3,
@@ -1264,7 +1284,7 @@
   {
    "id": "brahms-symphony-no-3-in-f-major-op-90-04",
    "file": "brahms/brahms-symphony-no-3-in-f-major-op-90-04.mp3",
-   "order": 64,
+   "order": 65,
    "title": "Symphony No. 3 in F major, Op. 90: IV. Allegro",
    "work": "Symphony No. 3 in F major, Op. 90",
    "movement": 4,
@@ -1284,7 +1304,7 @@
   {
    "id": "tchaikovsky-the-year-1812-festival-overture-in-e-flat-major--01",
    "file": "tchaikovsky/tchaikovsky-the-year-1812-festival-overture-in-e-flat-major--01.mp3",
-   "order": 65,
+   "order": 66,
    "title": "The Year 1812, Festival Overture in E-flat major, Op. 49",
    "work": "The Year 1812, Festival Overture in E-flat major, Op. 49",
    "movement": 0,
@@ -1304,7 +1324,7 @@
   {
    "id": "dvorak-string-quartet-no-12-in-f-major-op-96-american-01",
    "file": "dvorak/dvorak-string-quartet-no-12-in-f-major-op-96-american-01.mp3",
-   "order": 66,
+   "order": 67,
    "title": "String Quartet No. 12 in F major, Op. 96 \"American\": I. Allegro ma non troppo",
    "work": "String Quartet No. 12 in F major, Op. 96 \"American\"",
    "movement": 1,
@@ -1324,7 +1344,7 @@
   {
    "id": "dvorak-string-quartet-no-12-in-f-major-op-96-american-02",
    "file": "dvorak/dvorak-string-quartet-no-12-in-f-major-op-96-american-02.mp3",
-   "order": 67,
+   "order": 68,
    "title": "String Quartet No. 12 in F major, Op. 96 \"American\": II. Lento",
    "work": "String Quartet No. 12 in F major, Op. 96 \"American\"",
    "movement": 2,
@@ -1344,7 +1364,7 @@
   {
    "id": "dvorak-string-quartet-no-12-in-f-major-op-96-american-03",
    "file": "dvorak/dvorak-string-quartet-no-12-in-f-major-op-96-american-03.mp3",
-   "order": 68,
+   "order": 69,
    "title": "String Quartet No. 12 in F major, Op. 96 \"American\": III. Molto vivace",
    "work": "String Quartet No. 12 in F major, Op. 96 \"American\"",
    "movement": 3,
@@ -1364,7 +1384,7 @@
   {
    "id": "dvorak-string-quartet-no-12-in-f-major-op-96-american-04",
    "file": "dvorak/dvorak-string-quartet-no-12-in-f-major-op-96-american-04.mp3",
-   "order": 69,
+   "order": 70,
    "title": "String Quartet No. 12 in F major, Op. 96 \"American\": IV. Finale. Vivace ma non troppo",
    "work": "String Quartet No. 12 in F major, Op. 96 \"American\"",
    "movement": 4,
@@ -1384,7 +1404,7 @@
   {
    "id": "grieg-peer-gynt-suite-no-1-op-46-01",
    "file": "grieg/grieg-peer-gynt-suite-no-1-op-46-01.mp3",
-   "order": 70,
+   "order": 71,
    "title": "Peer Gynt Suite No. 1, Op. 46: I. Morning Mood",
    "work": "Peer Gynt Suite No. 1, Op. 46",
    "movement": 1,
@@ -1404,7 +1424,7 @@
   {
    "id": "grieg-peer-gynt-suite-no-1-op-46-02",
    "file": "grieg/grieg-peer-gynt-suite-no-1-op-46-02.mp3",
-   "order": 71,
+   "order": 72,
    "title": "Peer Gynt Suite No. 1, Op. 46: II. The Death of Åse",
    "work": "Peer Gynt Suite No. 1, Op. 46",
    "movement": 2,
@@ -1424,7 +1444,7 @@
   {
    "id": "grieg-peer-gynt-suite-no-1-op-46-03",
    "file": "grieg/grieg-peer-gynt-suite-no-1-op-46-03.mp3",
-   "order": 72,
+   "order": 73,
    "title": "Peer Gynt Suite No. 1, Op. 46: III. Anitra's Dance",
    "work": "Peer Gynt Suite No. 1, Op. 46",
    "movement": 3,
@@ -1444,7 +1464,7 @@
   {
    "id": "grieg-peer-gynt-suite-no-1-op-46-04",
    "file": "grieg/grieg-peer-gynt-suite-no-1-op-46-04.mp3",
-   "order": 73,
+   "order": 74,
    "title": "Peer Gynt Suite No. 1, Op. 46: IV. In the Hall of the Mountain King",
    "work": "Peer Gynt Suite No. 1, Op. 46",
    "movement": 4,
@@ -1464,7 +1484,7 @@
   {
    "id": "debussy-suite-bergamasque-l-75-iii-clair-de-lune-01",
    "file": "debussy/debussy-suite-bergamasque-l-75-iii-clair-de-lune-01.mp3",
-   "order": 74,
+   "order": 75,
    "title": "Suite bergamasque, L. 75: III. Clair de lune",
    "work": "Suite bergamasque, L. 75: III. Clair de lune",
    "movement": 0,
@@ -1484,7 +1504,7 @@
   {
    "id": "rachmaninoff-piano-concerto-no-2-in-c-minor-op-18-01",
    "file": "rachmaninoff/rachmaninoff-piano-concerto-no-2-in-c-minor-op-18-01.mp3",
-   "order": 75,
+   "order": 76,
    "title": "Piano Concerto No. 2 in C minor, Op. 18: I. Moderato",
    "work": "Piano Concerto No. 2 in C minor, Op. 18",
    "movement": 1,
@@ -1500,6 +1520,26 @@
    "source_url": "https://commons.wikimedia.org/wiki/File:Sergei_Rachmaninoff_-_piano_concerto_no._2_in_c_minor,_op._18_-_i._moderato.ogg",
    "source_name": "Wikimedia Commons",
    "size": 10472128
+  },
+  {
+   "id": "gershwin-rhapsody-in-blue-1924-jazz-band-version-orch-ferde--01",
+   "file": "gershwin/gershwin-rhapsody-in-blue-1924-jazz-band-version-orch-ferde--01.mp3",
+   "order": 77,
+   "title": "Rhapsody in Blue (1924 jazz band version, orch. Ferde Grofé)",
+   "work": "Rhapsody in Blue (1924 jazz band version, orch. Ferde Grofé)",
+   "movement": 0,
+   "movements": 1,
+   "composer": "George Gershwin",
+   "performer": "Bramwell Tovey (piano), United States Marine Band",
+   "category": "concerto",
+   "duration": 1089.75,
+   "calm": false,
+   "listed": false,
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:US_Marine_Band_Rhapsody_in_Blue.oga",
+   "source_name": "Wikimedia Commons",
+   "size": 17437081
   }
  ]
 }

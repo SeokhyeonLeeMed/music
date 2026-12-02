@@ -19,6 +19,7 @@ export const DEFAULT_STATE = {
     font: 'plex',
     reduceMotion: false,
     fadeOnPause: true,
+    audioMode: 'auto',
     resumeOnStart: false,
     eq: { on: false, preset: 'flat', gains: [0, 0, 0, 0, 0] },
     pomodoro: { focus: 25, short: 5, long: 15, every: 4, breakMusic: 'pause', autoNext: true, chime: true, chimeVolume: 0.6 },

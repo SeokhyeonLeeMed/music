@@ -5,58 +5,60 @@
    "composer": "Johann Sebastian Bach",
    "work": "Cello Suite No. 1 in G major, BWV 1007",
    "category": "solo",
-   "performer": "John Michel",
-   "license": "CC BY-SA 3.0",
-   "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+   "performer": "Chris",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "movements": [
     {
      "t": "I. Prélude",
-     "commons": "JOHN MICHEL CELLO-J S BACH CELLO SUITE 1 in G Prelude.ogg",
-     "calm": true,
-     "n": 1
+     "commons": "Bach Cello Suite 1 Prelude (BWV 1007) Played by Chris.ogg",
+     "n": 1,
+     "calm": true
     }
    ],
    "listed": true,
    "total": 6,
    "listed_parts": [
     1
-   ]
+   ],
+   "note": "연주자가 퍼블릭 도메인으로 공개(2024). 처음 넣었던 John Michel 녹음은 좌우 위상이 뒤집혀 있어(상관 −0.89) 바꿨다."
   },
   {
    "composer": "Johann Sebastian Bach",
    "work": "Goldberg Variations, BWV 988",
    "category": "piano",
-   "performer": "Kimiko Ishizaka",
-   "license": "CC0 1.0",
-   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "performer": "Shelley Katz",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "movements": [
     {
      "t": "Aria",
-     "calm": true,
-     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 01 Aria.mp3",
-     "n": 1
+     "commons": "Bach, J S - Goldberg Variations, BWV988 - 01. Aria (Shelley Katz).flac",
+     "n": 1,
+     "calm": true
     }
    ],
    "listed": true,
-   "note": "변주곡 전체(31곡) 대신 Listening List가 가리킨 아리아만 넣었다(사용자 요청: 이런 긴 모음은 하나만).",
+   "note": "Musopen Kickstarter(2012). 변주곡 전체 대신 아리아만.",
    "total": 32
   },
   {
    "composer": "Johann Sebastian Bach",
    "work": "Toccata and Fugue in D minor, BWV 565",
    "category": "solo",
-   "performer": "Norbert Schenk (organ)",
-   "license": "CC BY 4.0",
-   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "performer": "Ashtar Moïra (organ)",
+   "license": "Public domain (released by the performer)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "movements": [
     {
      "t": null,
-     "commons": "Bach, Toccata und Fuge d-moll BWV 565, Norbert Schenk.mp3",
+     "commons": "Toccata et Fugue BWV565.ogg",
      "n": 1
     }
    ],
    "listed": true,
-   "total": 1
+   "total": 1,
+   "note": "타무리니 오르간, 연주자 녹음(2006)"
   },
   {
    "composer": "Joseph Haydn",
@@ -786,6 +788,23 @@
    "total": 1
   },
   {
+   "composer": "Frédéric Chopin",
+   "work": "Tarantelle in A-flat major, Op. 43",
+   "category": "piano",
+   "performer": "Musopen",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "ia": "musopen-chopin/TarantelleOp.43.mp3",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청 '타란텔라'. 자유 이용 녹음이 있는 타란텔라는 쇼팽의 것뿐이었다(리스트 「베네치아와 나폴리」의 타란텔라 등은 없음)."
+  },
+  {
    "composer": "Franz Liszt",
    "work": "Grandes études de Paganini, S. 141: No. 3 in G-sharp minor \"La campanella\"",
    "category": "piano",
@@ -1037,6 +1056,23 @@
    "listed_parts": [
     1
    ]
+  },
+  {
+   "composer": "George Gershwin",
+   "work": "Rhapsody in Blue (1924 jazz band version, orch. Ferde Grofé)",
+   "category": "concerto",
+   "performer": "Bramwell Tovey (piano), United States Marine Band",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "US Marine Band Rhapsody in Blue.oga",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청. 작품은 1924년 발표라 미국에서 2020년부터 퍼블릭 도메인. 2018년 해병대 군악대 220주년 연주회 실황"
   }
  ],
  "missing": [

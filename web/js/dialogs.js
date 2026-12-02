@@ -1,9 +1,9 @@
 // 설정 창, 곡 추가 창, 곡 정보 창, 타이머·이퀄라이저 팝오버
-import { $, h, fmtTime, clamp, drag } from './util.js';
+import { $, h, fmtTime, clamp, drag, IS_IOS } from './util.js';
 import { backend } from './backend.js';
 import { icon, hydrateIcons } from './icons.js';
 import { store, CATEGORIES, CATEGORY_NAME } from './store.js';
-import { player, EQ_FREQS, EQ_PRESETS } from './player.js';
+import { player, EQ_FREQS, EQ_PRESETS, directMode } from './player.js';
 import { timers, PHASE_NAME } from './timer.js';
 import { ambient, SOUNDS } from './ambient.js';
 import { seasonOf, SEASON_NAMES } from './scenes.js';
@@ -80,6 +80,12 @@ function playTab() {
     row('부드럽게 멈추기', switchBtn(st.fadeOnPause, (v) => { st.fadeOnPause = v; store.save(); }), h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '일시정지·재생 때 소리를 잠깐 줄였다 키웁니다')),
     row('켤 때 이어서 재생', switchBtn(st.resumeOnStart, (v) => { st.resumeOnStart = v; store.save(); }), h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '끄면 지난 위치에 멈춘 채로 켜집니다')),
     row('이퀄라이저', h('button.btn', { onclick: () => { closeDialog(); setTimeout(() => $('#btn-eq').click(), 50); } }, '이퀄라이저 열기')),
+    row('화면이 꺼져도 재생', seg([['auto', `자동(이 기기: ${IS_IOS ? '켬' : '끔'})`], ['element', '켬'], ['webaudio', '끔']], st.audioMode || 'auto', (v) => {
+      st.audioMode = v;
+      store.save();
+      if (directMode() !== player.direct) toast('새로 고침하면 적용됩니다', { label: '새로 고침', run: () => { store.save.flush?.(); setTimeout(() => location.reload(), 300); } });
+    })),
+    hint('켜면 음악과 배경 소리를 브라우저의 기본 재생기로 틀어, iPhone·iPad 홈 화면 앱에서 화면을 꺼도 계속 나옵니다(잠금 화면에서 재생·다음 곡도 됨). 대신 이퀄라이저, 부드러운 멈춤, 실제 레벨미터, 휴식 때 소리 줄이기가 빠지고, iPhone·iPad에서는 소리 크기를 기기 버튼으로 조절합니다. 자동은 iPhone·iPad에서만 켭니다.'),
   ];
 }
 
@@ -319,6 +325,11 @@ export function renderTimerPop(pop) {
 // ═════════ 이퀄라이저 팝오버 ═════════
 export function renderEqPop(pop) {
   const eq = S().eq;
+  if (player.direct) {
+    pop.replaceChildren(h('div.pop-h', h('span', '이퀄라이저')),
+      h('div.pop-note', '지금은 "화면이 꺼져도 재생" 방식이라 이퀄라이저를 쓸 수 없습니다(설정 → 재생에서 끄면 쓸 수 있음).'));
+    return;
+  }
   const presetSel = h('select.select', { style: { width: '100%' } });
   const fill = () => {
     presetSel.replaceChildren(...Object.entries(EQ_PRESETS).map(([k, p]) => h('option', { value: k, selected: eq.preset === k || null }, p.name)),

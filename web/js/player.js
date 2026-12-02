@@ -1,9 +1,16 @@
 // 재생 엔진: <audio> 하나 + Web Audio(이퀄라이저·페이드·볼륨·레벨 측정) + 재생 순서(셔플·반복·대기열)
 import { store } from './store.js';
-import { clamp, shuffle as shuffled } from './util.js';
+import { clamp, shuffle as shuffled, IS_IOS, wavBlob, silentUrl } from './util.js';
 import { backend } from './backend.js';
 
 export const EQ_FREQS = [80, 250, 1000, 4000, 12000];
+
+/** 직접 재생(화면이 꺼져도 재생): iOS는 화면이 꺼지면 Web Audio를 멈추므로, 음악을 <audio>로 바로 내고
+ *  배경 소리·알림음도 <audio>로 튼다. 설정 audioMode: auto(iOS면 켬) / element(켬) / webaudio(끔). 바꾸면 새로 고침해야 적용 */
+export function directMode() {
+  const m = store.s.settings.audioMode || 'auto';
+  return m === 'element' || (m === 'auto' && IS_IOS);
+}
 export const EQ_PRESETS = {
   flat: { name: '평탄', gains: [0, 0, 0, 0, 0] },
   warm: { name: '따뜻하게', gains: [3, 1.5, 0, -1.5, -3] },
@@ -52,7 +59,13 @@ class Player extends EventTarget {
   track() { return this.cur ? store.tracks.get(this.cur) : null; }
 
   // ── Web Audio 그래프 ──
+  get direct() {
+    if (this._direct === undefined) this._direct = directMode();
+    return this._direct;
+  }
+
   ensureGraph() {
+    if (this.direct) return;
     if (this.ctx) {
       if (this.ctx.state === 'suspended') this.ctx.resume();
       return;
@@ -95,7 +108,7 @@ class Player extends EventTarget {
   }
 
   applyEq() {
-    if (!this.ctx) return;
+    if (this.direct || !this.ctx) return;
     const eq = store.s.settings.eq;
     const gains = eq.on ? eq.gains : [0, 0, 0, 0, 0];
     const now = this.ctx.currentTime;
@@ -106,6 +119,11 @@ class Player extends EventTarget {
 
   applyVolume(instant = false) {
     const v = store.s.muted ? 0 : Math.pow(store.s.volume, 2);
+    if (this.direct) {
+      this.audio.muted = !!store.s.muted;
+      try { this.audio.volume = Math.pow(store.s.volume, 2); } catch { /* iOS는 기기 버튼으로만 */ }
+      return;
+    }
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     if (instant) this.master.gain.setValueAtTime(v, now);
@@ -129,7 +147,7 @@ class Player extends EventTarget {
 
   /** 타이머용: 0~1로 소리를 줄이거나 되돌린다(seconds 동안) */
   duckTo(v, seconds = 1) {
-    if (!this.ctx) return;
+    if (this.direct || !this.ctx) return;
     const g = this.duck.gain, now = this.ctx.currentTime;
     g.cancelScheduledValues(now);
     g.setValueAtTime(g.value, now);
@@ -138,7 +156,7 @@ class Player extends EventTarget {
 
   /** 수면 타이머용: 음악과 배경 소리를 함께 줄이거나 되돌린다 */
   postTo(v, seconds = 1) {
-    if (!this.ctx) return;
+    if (this.direct || !this.ctx) return;
     const g = this.post.gain, now = this.ctx.currentTime;
     g.cancelScheduledValues(now);
     g.setValueAtTime(g.value, now);
@@ -146,6 +164,11 @@ class Player extends EventTarget {
   }
 
   levels() {
+    if (this.direct) {  // 직접 재생에서는 소리를 잴 수 없어, 재생 중이면 잔잔히 움직이는 값만
+      if (!this.playing) return { l: 0, r: 0 };
+      const t = performance.now() / 1000;
+      return { l: 0.05 + 0.03 * Math.sin(t * 2.3) + 0.02 * Math.sin(t * 7.1), r: 0.05 + 0.03 * Math.sin(t * 2.9 + 1) + 0.02 * Math.sin(t * 6.3) };
+    }
     if (!this.ctx || !this.playing) return { l: 0, r: 0 };
     const rms = (a) => {
       a.getFloatTimeDomainData(this.buf);
@@ -160,7 +183,7 @@ class Player extends EventTarget {
   }
 
   spectrum() {
-    if (!this.ctx) return null;
+    if (this.direct || !this.ctx) return null;
     this.aS.getByteFrequencyData(this.spec);
     return this.spec;
   }
@@ -176,6 +199,15 @@ class Player extends EventTarget {
     if (!this.cur) {
       const ids = store.libraryIds;
       if (ids.length) this.playList({ type: 'library', id: null }, ids, 0);
+      return;
+    }
+    if (this.direct) {
+      this.setPlaying(true);
+      this.applyVolume();
+      this.audio.play().catch((err) => {
+        if (err.name === 'NotAllowedError') { this.setPlaying(false); this.emit('needs-gesture'); }
+        else if (err.name !== 'AbortError') console.warn(err);
+      });
       return;
     }
     this.ensureGraph();
@@ -477,13 +509,38 @@ class Player extends EventTarget {
   }
 
   // ── 알림음(뽀모도로) ──
+  /** 직접 재생용 알림음 <audio>: 사용자 동작 안에서 한 번 틀어 두면(iOS 허락) 나중에 저절로 울릴 수 있다 */
+  unlockChime() {
+    if (!this.direct || this.chimeEl) return;
+    this.chimeEl = new Audio(silentUrl());
+    this.chimeEl.play().catch(() => {});
+  }
+
+  async chimeDirect(kind, volume) {
+    this.chimeUrls = this.chimeUrls || {};
+    if (!this.chimeUrls[kind]) {
+      const sr = 44100, oc = new OfflineAudioContext(2, sr * 3, sr);
+      this.renderChime(oc, oc.destination, 0.02, kind, 1);
+      const buf = await oc.startRendering();
+      this.chimeUrls[kind] = URL.createObjectURL(wavBlob(buf.getChannelData(0), buf.getChannelData(1), sr));
+    }
+    const el = this.chimeEl || (this.chimeEl = new Audio());
+    el.src = this.chimeUrls[kind];
+    try { el.volume = volume; } catch { /* iOS */ }
+    el.play().catch(() => {});
+  }
+
   chime(kind = 'up', volume = 0.6) {
+    if (this.direct) { this.chimeDirect(kind, volume); return; }
     this.ensureGraph();
-    const ctx = this.ctx, t0 = ctx.currentTime + 0.02;
+    this.renderChime(this.ctx, this.ctx.destination, this.ctx.currentTime + 0.02, kind, volume);
+  }
+
+  renderChime(ctx, dest, t0, kind, volume) {
     const notes = kind === 'up' ? [783.99, 1174.66] : kind === 'down' ? [1174.66, 783.99] : [987.77, 987.77];
     const out = ctx.createGain();
     out.gain.value = volume * 0.5;
-    out.connect(ctx.destination);
+    out.connect(dest);
     notes.forEach((f, i) => {
       const st = t0 + i * 0.32;
       for (const [mult, amp] of [[1, 1], [2.76, 0.28], [5.4, 0.12]]) {

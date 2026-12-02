@@ -147,6 +147,17 @@ def loudness(path: Path) -> tuple[float, float, float]:
     return i, peak, dur
 
 
+def stereo_corr(path: Path) -> float | None:
+    """좌우 채널 상관(1 = 같음, −1 = 위상이 뒤집힘). 모노면 None"""
+    import numpy as np
+    raw = subprocess.run([ffmpeg(), "-v", "error", "-i", str(path), "-ac", "2", "-ar", "8000", "-f", "s16le", "-"],
+                         capture_output=True, check=True).stdout
+    a = np.frombuffer(raw, dtype=np.int16).reshape(-1, 2).astype(np.float32)
+    if not len(a) or np.allclose(a[:, 0], a[:, 1]):
+        return None
+    return float(np.corrcoef(a[:, 0], a[:, 1])[0, 1])
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", help="작품 이름에 이 글자가 든 것만")
@@ -192,6 +203,10 @@ def main() -> None:
         total = w.get("total", len(srcs))
         outs = [OUT / slug(w["composer"].split()[-1]) / f"{wslug}-{n:02d}.mp3" for n in nums]
         if selected and not args.no_encode:
+            for _, _, _, d in srcs:  # 위상이 뒤집힌 녹음은 텅 빈 소리가 나고 휴대폰 스피커(모노)에서 지워진다
+                c = stereo_corr(d)
+                if c is not None and c < -0.3:
+                    raise SystemExit(f"좌우 위상이 뒤집힌 녹음(상관 {c:+.2f}): {w['work']} — 다른 녹음을 쓰거나 mono=true")
             meas = [loudness(d) for _, _, _, d in srcs]
             tot = sum(x[2] for x in meas) or 1
             integ = 10 * __import__("math").log10(sum(x[2] * 10 ** (x[0] / 10) for x in meas) / tot)
