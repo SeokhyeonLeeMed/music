@@ -1,0 +1,358 @@
+// 설정 창, 곡 추가 창, 곡 정보 창, 타이머·이퀄라이저 팝오버
+import { $, h, fmtTime, clamp, drag } from './util.js';
+import { backend } from './backend.js';
+import { icon, hydrateIcons } from './icons.js';
+import { store } from './store.js';
+import { player, EQ_FREQS, EQ_PRESETS } from './player.js';
+import { timers, PHASE_NAME } from './timer.js';
+import { THEMES, themePreview, WOOD_OPTIONS, VINYL_OPTIONS, SHELL_OPTIONS, VFD_OPTIONS } from './stages.js';
+import { app, toast, openDialog, closeDialog, seg, switchBtn, togglePopover, placePop, popoverOpen } from './ui.js';
+
+const ACCENTS = ['#2f5bea', '#0f766e', '#c2410c', '#be123c', '#7c3aed', '#15803d', '#111214'];
+
+// ═════════ 설정 ═════════
+export function openSettings(tab = 'theme') {
+  const body = h('div.dlg-body');
+  const tabs = h('div.tabs');
+  const TABS = [['theme', '테마'], ['play', '재생'], ['timer', '타이머'], ['library', '보관함'], ['keys', '단축키']];
+  const show = (k) => {
+    for (const b of tabs.children) b.classList.toggle('on', b.dataset.k === k);
+    body.replaceChildren(...{ theme: themeTab, play: playTab, timer: timerTab, library: libraryTab, keys: keysTab }[k]());
+    hydrateIcons(body);
+  };
+  for (const [k, l] of TABS) tabs.append(h('button', { dataset: { k }, onclick: () => show(k) }, l));
+  openDialog({ title: '설정', body: h('div', tabs, body), wide: true });
+  show(tab);
+}
+
+const row = (label, ...ctl) => h('div.form-row', h('label', label), h('div.ctl', ...ctl));
+const hint = (text) => h('p.form-hint', text);
+const S = () => store.s.settings;
+const saveTheme = () => { store.save(); app.applyTheme(); };
+
+function themeTab() {
+  const st = S();
+  const cards = h('div.theme-cards');
+  for (const [k, th] of Object.entries(THEMES)) {
+    const c = h('button', { class: `theme-card${st.theme === k ? ' on' : ''}`, type: 'button', html: themePreview(k) },
+      h('span.nm', th.name), h('span.ds', th.desc));
+    c.addEventListener('click', () => { st.theme = k; saveTheme(); openSettings('theme'); });
+    cards.append(c);
+  }
+  const opts = [];
+  if (st.theme === 'turntable') {
+    opts.push(row('받침 나무', seg(WOOD_OPTIONS, st.turntable.wood, (v) => { st.turntable.wood = v; saveTheme(); })),
+      row('음반 색', seg(VINYL_OPTIONS, st.turntable.vinyl, (v) => { st.turntable.vinyl = v; saveTheme(); })));
+  } else if (st.theme === 'cassette') {
+    opts.push(row('카세트 껍데기', seg(SHELL_OPTIONS, st.cassette.shell, (v) => { st.cassette.shell = v; saveTheme(); })),
+      row('표시창 색', seg(VFD_OPTIONS, st.cassette.display, (v) => { st.cassette.display = v; saveTheme(); })));
+  } else {
+    const sw = h('div.swatches');
+    const pick = h('input', { type: 'color', class: 'swatch-color', value: st.modern.accent, title: '직접 고르기' });
+    const mark = () => { for (const b of sw.querySelectorAll('.swatch')) b.classList.toggle('on', b.dataset.c === st.modern.accent); };
+    for (const c of ACCENTS) {
+      sw.append(h('button', { class: 'swatch', type: 'button', dataset: { c }, style: { background: c }, title: c,
+        onclick: () => { st.modern.accent = c; pick.value = c; mark(); saveTheme(); } }));
+    }
+    pick.addEventListener('input', () => { st.modern.accent = pick.value; mark(); saveTheme(); });
+    sw.append(pick);
+    mark();
+    opts.push(row('밝기', seg([['system', '시스템 따라'], ['light', '밝게'], ['dark', '어둡게']], st.modern.mode, (v) => { st.modern.mode = v; saveTheme(); })),
+      row('강조색', sw),
+      row('스펙트럼 막대', switchBtn(st.modern.spectrum, (v) => { st.modern.spectrum = v; saveTheme(); })));
+  }
+  return [cards, ...opts,
+    row('한글 글꼴', seg([['plex', 'IBM Plex Sans KR'], ['nanum', '나눔스퀘어 네오']], st.font, (v) => { st.font = v; saveTheme(); })),
+    row('움직임 줄이기', switchBtn(st.reduceMotion, (v) => { st.reduceMotion = v; saveTheme(); }), h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '음반·테이프가 돌지 않습니다'))];
+}
+
+function playTab() {
+  const st = S();
+  return [
+    row('부드럽게 멈추기', switchBtn(st.fadeOnPause, (v) => { st.fadeOnPause = v; store.save(); }), h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '일시정지·재생 때 소리를 잠깐 줄였다 키웁니다')),
+    row('켤 때 이어서 재생', switchBtn(st.resumeOnStart, (v) => { st.resumeOnStart = v; store.save(); }), h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '끄면 지난 위치에 멈춘 채로 켜집니다')),
+    row('이퀄라이저', h('button.btn', { onclick: () => { closeDialog(); setTimeout(() => $('#btn-eq').click(), 50); } }, '이퀄라이저 열기')),
+  ];
+}
+
+function timerTab() {
+  const p = S().pomodoro;
+  const num = (key, min, max) => {
+    const inp = h('input', { type: 'number', min, max, value: p[key] });
+    inp.addEventListener('change', () => { p[key] = clamp(Math.round(Number(inp.value) || min), min, max); inp.value = p[key]; store.save(); timers.emit('change'); });
+    return inp;
+  };
+  const vol = h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: p.chimeVolume, style: { width: '160px', accentColor: 'var(--accent)' } });
+  vol.addEventListener('input', () => { p.chimeVolume = Number(vol.value); store.save(); });
+  return [
+    row('집중', num('focus', 1, 180), '분'),
+    row('짧은 휴식', num('short', 1, 60), '분'),
+    row('긴 휴식', num('long', 1, 90), '분'),
+    row('긴 휴식 간격', num('every', 2, 12), '번 집중마다'),
+    row('휴식 때 음악', seg([['continue', '계속 재생'], ['quiet', '작게'], ['pause', '일시정지']], p.breakMusic, (v) => { p.breakMusic = v; store.save(); })),
+    row('휴식 뒤 바로 집중', switchBtn(p.autoNext, (v) => { p.autoNext = v; store.save(); }), h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '끄면 휴식이 끝난 뒤 시작을 눌러야 합니다')),
+    row('알림음', switchBtn(p.chime, (v) => { p.chime = v; store.save(); }), vol,
+      h('button.text-btn', { onclick: () => player.chime('up', p.chimeVolume) }, '들어 보기')),
+    hint('집중을 시작하면 음악도 재생됩니다. 타이머는 아래 막대의 시계 단추나 P 키로 시작합니다.'),
+  ];
+}
+
+function libraryTab() {
+  const box = h('div');
+  const browserMode = backend.mode === 'browser';
+  const apply = (res) => { if (res) { store.setLibrary(res); app.afterLibrary(); } };
+  const draw = () => {
+    const lib = store.lib;
+    const list = h('div.folder-list');
+    for (const f of lib.configFolders || []) {
+      const pend = (lib.pending || []).includes(f);
+      list.append(h('div', h('span', `${f}${pend ? '  (다시 허락 필요)' : ''}`), h('button.text-btn', { onclick: async () => {
+        apply(await backend.removeFolder(f));
+        draw();
+      } }, '빼기')));
+    }
+    if (!(lib.configFolders || []).length) list.append(h('div', h('span', '폴더 없음')));
+    const addPath = async (p) => {
+      if (!p) return;
+      try {
+        const res = await backend.addFolder(p);
+        apply(res);
+        toast(`보관함: ${res.tracks.length}곡`);
+        draw();
+      } catch (e) { toast(e.message); }
+    };
+    const pickBtn = h('button.btn', { 'data-icon': 'folder', onclick: async () => {
+      try { const res = await backend.pickFolder(); if (res) { apply(res); toast(`보관함: ${res.tracks.length}곡`); draw(); } }
+      catch (e) { toast(e.message); }
+    } }, h('span', browserMode ? '음악 폴더 열기' : '폴더 고르기'));
+    const manual = h('input', { type: 'text', placeholder: '폴더 경로를 붙여 넣고 추가', style: { flex: 1 } });
+    manual.addEventListener('keydown', (e) => e.stopPropagation());
+    const controls = browserMode
+      ? h('div', { style: { display: 'flex', gap: '6px', marginTop: '8px', flexWrap: 'wrap' } },
+        backend.supported ? pickBtn : null,
+        h('button.btn', { 'data-icon': 'import', onclick: () => $('#dir-input').click() }, h('span', '폴더 고르기(이번 방문만)')),
+        (lib.pending || []).length ? h('button.btn.primary', { onclick: async () => { apply(await backend.grant()); draw(); } }, '다시 허락') : null)
+      : h('div', { style: { display: 'flex', gap: '6px', marginTop: '8px' } }, pickBtn, manual,
+        h('button.btn', { onclick: () => addPath(manual.value.trim()) }, '추가'));
+    box.replaceChildren(
+      row('보관함 폴더', h('div', { style: { width: '100%' } }, list, controls)),
+      browserMode
+        ? hint(`사이트 판은 고른 폴더를 이 브라우저가 직접 읽습니다. 음악 파일은 어디에도 올라가지 않고, 플레이리스트·설정은 이 브라우저에만 저장됩니다. ${backend.supported ? '다음에 열 때 브라우저가 폴더를 다시 읽어도 되는지 한 번 묻습니다.' : '이 브라우저는 폴더를 기억하지 못해 방문할 때마다 다시 골라야 합니다(Chrome·Edge 데스크톱은 기억합니다).'}`)
+        : hint('하위 폴더까지 읽습니다. 이름이 _ 또는 . 으로 시작하는 폴더와, 곡별로 나눈 원본 믹스(_source.json에 적힌 파일)는 건너뜁니다.'),
+      browserMode ? null : row('가져온 파일 위치', h('span', { style: { fontFamily: 'var(--font-num)', fontSize: '12px', wordBreak: 'break-all' } }, lib.importFolder || '')),
+      browserMode ? null : hint('창에 끌어 놓거나 "파일 가져오기"로 넣은 파일은 이 폴더에 복사됩니다.'),
+      row('지금 보관함', h('span', `${lib.tracks.length}곡`), h('button.btn', { 'data-icon': 'refresh', onclick: async () => { await app.rescan(); draw(); } }, h('span', '다시 읽기'))),
+    );
+    hydrateIcons(box);
+  };
+  draw();
+  return [box];
+}
+
+function keysTab() {
+  // 배열 = 누르는 글쇠(차례로), 문자열 '+'·'/'는 글쇠 사이 표시
+  const K = [
+    [['Space'], '재생 / 일시정지'], [['Ctrl', '+', '→'], '다음 곡'], [['Ctrl', '+', '←'], '이전 곡 (3초가 지났으면 처음으로)'],
+    [['→', '/', '←'], '5초 앞으로 / 뒤로 (Shift를 함께: 30초)'], [['Ctrl', '+', '↑', '/', '↓'], '소리 크게 / 작게'],
+    [['M'], '음소거'], [['S'], '셔플'], [['R'], '반복 (전체 → 한 곡 → 끔)'], [['L'], '지금 곡 즐겨찾기'],
+    [['Q'], '재생 대기열'], [['F'], '집중 화면'], [['P'], '뽀모도로 시작 / 일시정지'], [['T'], '테마 바꾸기'],
+    [['Ctrl', '+', 'F'], '검색 (/ 글쇠도 됩니다)'], [['↑', '/', '↓'], '목록에서 곡 고르기'], [['Enter'], '고른 곡 재생'],
+    [['Delete'], '고른 곡을 플레이리스트에서 빼기'], [['Ctrl', '+', 'A'], '모두 고르기'], [['Esc'], '닫기 / 집중 화면 끝내기'],
+    [['미디어 키'], '재생·다음·이전 (창이 뒤에 있어도)'],
+  ];
+  return [h('table.keys', ...K.map(([ks, d]) => h('tr', h('td', ...ks.map((x) => (x === '+' || x === '/' ? ` ${x} ` : h('kbd', x)))), h('td', d))))];
+}
+
+// ═════════ 곡 추가(플레이리스트) ═════════
+export function openPicker(pid) {
+  const p = store.playlist(pid);
+  if (!p) return;
+  const have = new Set(p.trackIds);
+  const chosen = new Set();
+  const search = h('input', { type: 'text', placeholder: '검색', style: { width: '100%' } });
+  const list = h('div.picker-list');
+  const count = h('span', { style: { marginRight: 'auto', color: 'var(--fg-2)', fontSize: '13px', alignSelf: 'center' } });
+  const addBtn = h('button.btn.primary', { disabled: true }, '추가');
+  const norm = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const draw = () => {
+    const q = norm(search.value.trim());
+    list.replaceChildren();
+    for (const t of store.lib.tracks) {
+      if (q && !q.split(/\s+/).every((w) => norm(`${t.title} ${t.composer} ${t.performer} ${t.album}`).includes(w))) continue;
+      const already = have.has(t.id);
+      const cb = h('input', { type: 'checkbox', checked: already || chosen.has(t.id) || null, disabled: already || null });
+      const r = h('label', { class: `picker-row${already ? ' in' : ''}` }, cb,
+        h('div', h('div.t1', t.title), h('div.t2', already ? '이미 있음' : [t.composer, t.performer].filter(Boolean).join(' · '))),
+        h('div.d', fmtTime(t.duration)));
+      cb.addEventListener('change', () => { cb.checked ? chosen.add(t.id) : chosen.delete(t.id); upd(); });
+      list.append(r);
+    }
+  };
+  const upd = () => { count.textContent = chosen.size ? `${chosen.size}곡 고름` : ''; addBtn.disabled = !chosen.size; addBtn.textContent = chosen.size ? `${chosen.size}곡 추가` : '추가'; };
+  search.addEventListener('input', draw);
+  search.addEventListener('keydown', (e) => e.stopPropagation());
+  addBtn.addEventListener('click', () => {
+    const ids = store.lib.tracks.filter((t) => chosen.has(t.id)).map((t) => t.id);
+    store.addToPlaylist(pid, ids);
+    player.syncContext({ type: 'playlist', id: pid }, p.trackIds);
+    closeDialog();
+    app.afterPlaylistChange();
+    toast(`'${p.name}'에 ${ids.length}곡 추가`);
+  });
+  openDialog({ title: `'${p.name}'에 곡 추가`, body: h('div.dlg-body', search, list), foot: [count, h('button.btn', { onclick: closeDialog }, '닫기'), addBtn] });
+  draw();
+  upd();
+  search.focus();
+}
+
+// ═════════ 곡 정보 ═════════
+export function openTrackEditor(id) {
+  const t = store.tracks.get(id);
+  if (!t) return;
+  const f = {};
+  const field = (key, label) => {
+    f[key] = h('input', { type: 'text', value: t[key] || '' });
+    f[key].addEventListener('keydown', (e) => e.stopPropagation());
+    return row(label, f[key]);
+  };
+  const size = t.size ? `${(t.size / 1048576).toFixed(1)} MB` : '';
+  const body = h('div.dlg-body',
+    field('title', '제목'), field('composer', '작곡가'), field('performer', '연주자'), field('album', '앨범'),
+    h('dl.info-grid', h('dt', '길이'), h('dd', fmtTime(t.duration)), h('dt', '형식·크기'), h('dd', `${t.ext.toUpperCase()} · ${size}`),
+      h('dt', '파일'), h('dd', t.path)),
+    hint(backend.caps.tags ? '저장하면 파일 안의 태그(ID3 등)도 바뀝니다. 파일 이름은 그대로입니다.'
+      : '사이트 판은 파일을 고칠 수 없어, 바꾼 정보는 이 브라우저에서만 보입니다.'));
+  const save = h('button.btn.primary', '저장');
+  save.addEventListener('click', async () => {
+    const changes = {};
+    for (const k of Object.keys(f)) if ((f[k].value || '') !== (t[k] || '')) changes[k] = f[k].value;
+    if (!Object.keys(changes).length) { closeDialog(); return; }
+    save.disabled = true;
+    try {
+      const nt = await backend.updateTags(id, changes);
+      store.upsertTrack(nt);
+      closeDialog();
+      app.afterTrackEdit(nt);
+      toast('곡 정보를 저장했습니다');
+    } catch (e) {
+      save.disabled = false;
+      toast(e.message);
+    }
+  });
+  openDialog({ title: '곡 정보', body, foot: [
+    backend.caps.reveal ? h('button.btn', { style: { marginRight: 'auto' }, 'data-icon': 'folder', onclick: () => backend.reveal(id) }, h('span', '탐색기에서 보기')) : h('span', { style: { marginRight: 'auto' } }),
+    h('button.btn', { onclick: closeDialog }, '취소'), save] });
+  f.title.focus();
+}
+
+// ═════════ 타이머 팝오버 ═════════
+export function renderTimerPop(pop) {
+  const p = store.s.pomodoro;
+  const big = h('div.pop-big', '');
+  const phase = h('span', '');
+  const toggle = h('button.btn.primary', '');
+  const draw = () => {
+    const rem = timers.remaining();
+    big.textContent = fmtTime(rem / 1000);
+    phase.textContent = p.phase === 'idle' ? '집중 준비' : `${PHASE_NAME[p.phase]}${p.running ? '' : ' (멈춤)'}`;
+    toggle.textContent = p.running ? '일시정지' : p.phase === 'idle' ? '집중 시작' : '계속';
+  };
+  toggle.addEventListener('click', () => { timers.toggle(); store.s.ui.pomoVisible = true; app.renderPomo(); draw(); });
+  const showSw = switchBtn(store.s.ui.pomoVisible, (v) => { store.s.ui.pomoVisible = v; store.save(); app.renderPomo(); });
+  const sleepStatus = h('div.pop-note', '');
+  const drawSleep = () => {
+    const sl = timers.sleep;
+    sleepStatus.textContent = sl.mode === 'time' ? `${fmtTime(timers.sleepRemaining() / 1000)} 뒤에 멈춥니다(마지막 8초는 서서히 작아짐)`
+      : sl.mode === 'track' ? '지금 곡이 끝나면 멈춥니다' : '꺼져 있음';
+  };
+  const cur = timers.sleep.mode === 'time' ? `t${timers.sleep.minutes}` : timers.sleep.mode === 'track' ? 'track' : 'off';
+  const sleepSeg = seg([['off', '끔'], ['t15', '15분'], ['t30', '30분'], ['t60', '60분'], ['t90', '90분'], ['track', '곡 끝']], cur, (v) => {
+    if (v === 'off') timers.setSleep('off');
+    else if (v === 'track') timers.setSleep('track');
+    else timers.setSleep('time', Number(v.slice(1)));
+    drawSleep();
+  });
+  pop.replaceChildren(
+    h('div.pop-sec',
+      h('div.pop-h', h('span', '뽀모도로'), phase),
+      big,
+      h('div.pop-row', toggle, h('button.btn', { onclick: () => { timers.skip(); draw(); } }, '건너뛰기'), h('button.btn', { onclick: () => { timers.reset(); draw(); } }, '처음으로')),
+      h('div.pop-row', showSw, h('span', '무대에 타이머 보이기')),
+      h('div.pop-note', `집중 ${S().pomodoro.focus}분 · 휴식 ${S().pomodoro.short}분 · 오늘 ${p.today || 0}번 끝냄`),
+      h('div.pop-row', h('button.text-btn', { onclick: () => { app.openSettings('timer'); } }, '시간·휴식 방식 바꾸기'))),
+    h('div.pop-sec', h('div.pop-h', h('span', '수면 타이머')), sleepSeg, sleepStatus));
+  draw();
+  drawSleep();
+  pop._tick = () => { draw(); drawSleep(); };
+}
+
+// ═════════ 이퀄라이저 팝오버 ═════════
+export function renderEqPop(pop) {
+  const eq = S().eq;
+  const presetSel = h('select.select', { style: { width: '100%' } });
+  const fill = () => {
+    presetSel.replaceChildren(...Object.entries(EQ_PRESETS).map(([k, p]) => h('option', { value: k, selected: eq.preset === k || null }, p.name)),
+      h('option', { value: 'custom', selected: eq.preset === 'custom' || null }, '직접 조정'));
+  };
+  fill();
+  const bands = h('div.eq-bands');
+  const labels = ['80', '250', '1k', '4k', '12k'];
+  const knobs = [];
+  const vals = [];
+  EQ_FREQS.forEach((_, i) => {
+    const v = h('div.v', '');
+    const sl = h('div', { class: `vslider${eq.on ? '' : ' off'}` }, h('div.mid'), h('div.knob'));
+    const set = (g) => {
+      eq.gains[i] = Math.round(clamp(g, -12, 12) * 2) / 2;
+      eq.preset = 'custom';
+      eq.on = true;
+      sync();
+      player.applyEq();
+      store.save();
+    };
+    drag(sl, {
+      start: (e) => { const r = sl.getBoundingClientRect(); set(12 - ((e.clientY - r.top) / r.height) * 24); },
+      move: (e) => { const r = sl.getBoundingClientRect(); set(12 - ((e.clientY - r.top) / r.height) * 24); },
+    });
+    sl.addEventListener('dblclick', () => set(0));
+    knobs.push(sl);
+    vals.push(v);
+    bands.append(h('div.eq-band', v, sl, h('div.f', labels[i])));
+  });
+  const onSw = switchBtn(eq.on, (v) => { eq.on = v; sync(); player.applyEq(); store.save(); });
+  const sync = () => {
+    knobs.forEach((k, i) => {
+      k.classList.toggle('off', !eq.on);
+      k.querySelector('.knob').style.top = `${((12 - eq.gains[i]) / 24) * 100}%`;
+      vals[i].textContent = `${eq.gains[i] > 0 ? '+' : ''}${eq.gains[i]}`;
+    });
+    onSw.classList.toggle('on', eq.on);
+    if (presetSel.value !== eq.preset) fill();
+  };
+  presetSel.addEventListener('change', () => {
+    const k = presetSel.value;
+    if (k === 'custom') return;
+    eq.preset = k;
+    eq.gains = [...EQ_PRESETS[k].gains];
+    eq.on = k !== 'flat' || eq.on;
+    sync();
+    player.applyEq();
+    store.save();
+  });
+  pop.replaceChildren(h('div.pop-h', h('span', '이퀄라이저'), onSw), presetSel, bands,
+    h('div.pop-note', '막대를 끌어 dB를 바꿉니다(두 번 누르면 0). 소리가 찢어지지 않게 올린 만큼 전체를 조금 낮춥니다.'));
+  sync();
+}
+
+export function bindPopovers() {
+  $('#btn-timer').addEventListener('click', (e) => togglePopover($('#pop-timer'), e.currentTarget, renderTimerPop));
+  $('#btn-eq').addEventListener('click', (e) => togglePopover($('#pop-eq'), e.currentTarget, renderEqPop));
+  const tick = () => { const p = popoverOpen(); if (p?._tick) p._tick(); };
+  timers.on('tick', tick);
+  timers.on('change', tick);
+  timers.on('sleep-tick', tick);
+  timers.on('sleep', tick);
+  addEventListener('resize', () => { const p = popoverOpen(); if (p) placePop(p, p._anchor); });
+}
+
+export { icon };

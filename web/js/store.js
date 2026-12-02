@@ -1,0 +1,228 @@
+// 상태: 보관함(서버가 준 곡 목록) + 사용자 상태(플레이리스트·설정 등, data/state.json에 저장)
+import { debounce, uid } from './util.js';
+import { backend } from './backend.js';
+
+export const DEFAULT_STATE = {
+  v: 1,
+  settings: {
+    theme: 'turntable',
+    turntable: { wood: 'walnut', vinyl: 'black' },
+    cassette: { shell: 'smoke', display: 'cyan' },
+    modern: { mode: 'system', accent: '#2f5bea', spectrum: true },
+    font: 'plex',
+    reduceMotion: false,
+    fadeOnPause: true,
+    resumeOnStart: false,
+    eq: { on: false, preset: 'flat', gains: [0, 0, 0, 0, 0] },
+    pomodoro: { focus: 25, short: 5, long: 15, every: 4, breakMusic: 'pause', autoNext: true, chime: true, chimeVolume: 0.6 },
+  },
+  ui: { focus: false, pomoVisible: false, sideOpen: false },
+  volume: 0.8,
+  muted: false,
+  shuffle: false,
+  repeat: 'all',
+  playlists: [],
+  favorites: [],
+  recent: [],
+  view: { type: 'library', id: null },
+  sort: { library: 'album' },
+  playback: { ctx: null, list: [], order: [], pos: -1, queue: [], current: null, fromQueue: false, time: 0 },
+  pomodoro: { phase: 'idle', running: false, endsAt: 0, remaining: 0, done: 0, day: '', today: 0 },
+};
+
+function merge(def, val) {
+  if (Array.isArray(def)) return Array.isArray(val) ? val : def.slice();
+  if (def && typeof def === 'object') {
+    const out = {};
+    for (const k of Object.keys(def)) out[k] = merge(def[k], val?.[k]);
+    for (const k of Object.keys(val || {})) if (!(k in out)) out[k] = val[k];
+    return out;
+  }
+  return val === undefined || val === null ? def : val;
+}
+
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+class Store extends EventTarget {
+  constructor() {
+    super();
+    this.s = clone(DEFAULT_STATE);
+    this.tracks = new Map();
+    this.libraryIds = [];
+    this.lib = { tracks: [], folders: [] };
+    this.firstRun = false;
+    this.save = debounce(() => backend.saveState(this.s).catch((e) => console.warn('저장 실패', e)), 700);
+  }
+
+  emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
+  on(type, fn) { this.addEventListener(type, (e) => fn(e.detail)); }
+
+  async load() {
+    const [lib, st] = await Promise.all([backend.loadLibrary(), backend.loadState()]);
+    this.setLibrary(lib);
+    this.firstRun = !st || !st.v;
+    this.s = merge(DEFAULT_STATE, st || {});
+    if (this.firstRun) this.seed();
+  }
+
+  /** 브라우저 판: 처음엔 폴더가 없어 곡이 없다가 나중에 생기므로 그때 기본 플레이리스트를 만든다 */
+  seedIfEmpty() {
+    if (!this.s.seeded && !this.s.playlists.length && this.lib.tracks.length) { this.seed(); }
+  }
+
+  setLibrary(lib) {
+    this.lib = lib;
+    this.tracks = new Map(lib.tracks.map((t) => [t.id, t]));
+    this.libraryIds = lib.tracks.map((t) => t.id);
+    this.emit('library');
+  }
+
+  upsertTrack(t) {
+    const isNew = !this.tracks.has(t.id);
+    this.tracks.set(t.id, t);
+    if (isNew) this.libraryIds.push(t.id);
+    else {
+      const i = this.lib.tracks.findIndex((x) => x.id === t.id);
+      if (i >= 0) this.lib.tracks[i] = t;
+    }
+    if (isNew) this.lib.tracks.push(t);
+    this.emit('library');
+  }
+
+  /** 처음 켰을 때: 기본 앨범에서 잔잔한 곡만 모은 플레이리스트를 하나 만들어 둔다 */
+  seed() {
+    const calm = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 13, 15, 16, 24];
+    const ids = this.lib.tracks
+      .filter((t) => t.album === 'The Best of Classical Piano' && calm.includes(t.trackNo))
+      .sort((a, b) => a.trackNo - b.trackNo)
+      .map((t) => t.id);
+    if (ids.length) { this.createPlaylist('잔잔한 곡', ids); this.s.seeded = true; }
+    this.save();
+  }
+
+  // ── 플레이리스트 ──
+  playlist(id) { return this.s.playlists.find((p) => p.id === id); }
+
+  createPlaylist(name, ids = []) {
+    const base = name || '새 플레이리스트';
+    let nm = base, k = 2;
+    while (this.s.playlists.some((p) => p.name === nm)) nm = `${base} ${k++}`;
+    const p = { id: uid(), name: nm, trackIds: [...ids], created: Date.now(), updated: Date.now() };
+    this.s.playlists.push(p);
+    this.changed('playlists', p.id);
+    return p;
+  }
+
+  renamePlaylist(id, name) {
+    const p = this.playlist(id);
+    if (!p || !name.trim()) return;
+    p.name = name.trim();
+    p.updated = Date.now();
+    this.changed('playlists', id);
+  }
+
+  deletePlaylist(id) {
+    this.s.playlists = this.s.playlists.filter((p) => p.id !== id);
+    if (this.s.view.type === 'playlist' && this.s.view.id === id) this.s.view = { type: 'library', id: null };
+    this.changed('playlists', id);
+  }
+
+  duplicatePlaylist(id) {
+    const p = this.playlist(id);
+    return p ? this.createPlaylist(`${p.name} 사본`, p.trackIds) : null;
+  }
+
+  addToPlaylist(id, ids) {
+    const p = this.playlist(id);
+    if (!p) return { added: 0, skipped: 0 };
+    const have = new Set(p.trackIds);
+    let added = 0, skipped = 0;
+    for (const t of ids) {
+      if (have.has(t)) { skipped++; continue; }
+      p.trackIds.push(t);
+      have.add(t);
+      added++;
+    }
+    p.updated = Date.now();
+    this.changed('playlist-items', id);
+    return { added, skipped };
+  }
+
+  removeFromPlaylist(id, indices) {
+    const p = this.playlist(id);
+    if (!p) return;
+    const drop = new Set(indices);
+    p.trackIds = p.trackIds.filter((_, i) => !drop.has(i));
+    p.updated = Date.now();
+    this.changed('playlist-items', id);
+  }
+
+  /** 여러 줄을 한꺼번에 to 위치(원래 목록 기준 인덱스) 앞으로 옮긴다 */
+  moveInPlaylist(id, indices, to) {
+    const p = this.playlist(id);
+    if (!p) return;
+    const pick = new Set(indices);
+    const moving = p.trackIds.filter((_, i) => pick.has(i));
+    const before = indices.filter((i) => i < to).length;
+    const rest = p.trackIds.filter((_, i) => !pick.has(i));
+    rest.splice(to - before, 0, ...moving);
+    p.trackIds = rest;
+    p.updated = Date.now();
+    this.changed('playlist-items', id);
+    return { start: to - before, count: moving.length };
+  }
+
+  sortPlaylist(id, key) {
+    const p = this.playlist(id);
+    if (!p) return;
+    const cmp = sorter(key, this.tracks);
+    p.trackIds = [...p.trackIds].sort((a, b) => cmp(a, b));
+    p.updated = Date.now();
+    this.changed('playlist-items', id);
+  }
+
+  // ── 즐겨찾기·최근 ──
+  isFav(id) { return this.s.favorites.includes(id); }
+
+  toggleFav(id) {
+    const f = this.s.favorites;
+    const i = f.indexOf(id);
+    if (i >= 0) f.splice(i, 1); else f.push(id);
+    this.changed('favorites', id);
+    return i < 0;
+  }
+
+  pushRecent(id) {
+    this.s.recent = [{ id, t: Date.now() }, ...this.s.recent.filter((r) => r.id !== id)].slice(0, 100);
+    this.changed('recent');
+  }
+
+  // ── 되돌리기용 ──
+  snapshot() { return clone({ playlists: this.s.playlists, favorites: this.s.favorites, view: this.s.view }); }
+  restore(snap) {
+    Object.assign(this.s, clone(snap));
+    this.changed('playlists');
+    this.changed('playlist-items');
+    this.changed('favorites');
+  }
+
+  changed(what, id) {
+    this.save();
+    this.emit('change', { what, id });
+  }
+}
+
+export function sorter(key, tracks) {
+  const g = (id) => tracks.get(id) || { title: '', composer: '', duration: 0, album: '', trackNo: 0, added: 0 };
+  const s = (a, b) => a.localeCompare(b, 'ko', { sensitivity: 'base', numeric: true });
+  switch (key) {
+    case 'title': return (a, b) => s(g(a).title, g(b).title);
+    case 'composer': return (a, b) => s(g(a).composer, g(b).composer) || s(g(a).title, g(b).title);
+    case 'duration': return (a, b) => g(a).duration - g(b).duration;
+    case 'duration-desc': return (a, b) => g(b).duration - g(a).duration;
+    case 'added': return (a, b) => g(b).added - g(a).added;
+    default: return (a, b) => s(g(a).album, g(b).album) || (g(a).trackNo || 9999) - (g(b).trackNo || 9999) || s(g(a).title, g(b).title);
+  }
+}
+
+export const store = new Store();

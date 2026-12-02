@@ -1,0 +1,493 @@
+// 재생 엔진: <audio> 하나 + Web Audio(이퀄라이저·페이드·볼륨·레벨 측정) + 재생 순서(셔플·반복·대기열)
+import { store } from './store.js';
+import { clamp, shuffle as shuffled } from './util.js';
+import { backend } from './backend.js';
+
+export const EQ_FREQS = [80, 250, 1000, 4000, 12000];
+export const EQ_PRESETS = {
+  flat: { name: '평탄', gains: [0, 0, 0, 0, 0] },
+  warm: { name: '따뜻하게', gains: [3, 1.5, 0, -1.5, -3] },
+  bright: { name: '선명하게', gains: [-1, 0, 0.5, 2.5, 4] },
+  bass: { name: '저음 보강', gains: [5, 2.5, 0, 0, 0] },
+  night: { name: '작게 들을 때', gains: [6, 2, 0, 1.5, 4] },
+  piano: { name: '피아노', gains: [-0.5, 1, 1.5, 0.5, -1] },
+};
+
+class Player extends EventTarget {
+  constructor() {
+    super();
+    this.audio = new Audio();
+    this.audio.preload = 'auto';
+    this.ctx = null;
+    this.playing = false;
+    this.cur = null;
+    this.errors = 0;
+    this.fadeTok = 0;
+    this.lastSave = 0;
+    const a = this.audio;
+    a.addEventListener('ended', () => this.onEnded());
+    a.addEventListener('error', () => this.onError());
+    a.addEventListener('playing', () => { this.errors = 0; });
+    a.addEventListener('loadedmetadata', () => {
+      if (this.pendingSeek != null) {
+        a.currentTime = clamp(this.pendingSeek, 0, Math.max(0, a.duration - 0.5));
+        this.pendingSeek = null;
+      }
+      this.emit('time');
+    });
+    a.addEventListener('timeupdate', () => this.onTime());
+    a.addEventListener('pause', () => { if (this.playing && !a.ended && !this.pausingByFade) this.setPlaying(false); });
+    a.addEventListener('play', () => { if (!this.playing) this.setPlaying(true); });
+    this.mediaSession();
+  }
+
+  emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
+  on(type, fn) { this.addEventListener(type, (e) => fn(e.detail)); }
+  get pb() { return store.s.playback; }
+  get time() { return this.audio.currentTime || 0; }
+  get duration() {
+    const d = this.audio.duration;
+    return isFinite(d) && d > 0 ? d : store.tracks.get(this.cur)?.duration || 0;
+  }
+  track() { return this.cur ? store.tracks.get(this.cur) : null; }
+
+  // ── Web Audio 그래프 ──
+  ensureGraph() {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      return;
+    }
+    const ctx = (this.ctx = new AudioContext());
+    const src = ctx.createMediaElementSource(this.audio);
+    this.pre = ctx.createGain();
+    this.filters = EQ_FREQS.map((f, i) => {
+      const b = ctx.createBiquadFilter();
+      b.type = i === 0 ? 'lowshelf' : i === EQ_FREQS.length - 1 ? 'highshelf' : 'peaking';
+      b.frequency.value = f;
+      b.Q.value = 0.9;
+      b.gain.value = 0;
+      return b;
+    });
+    this.fade = ctx.createGain();
+    this.duck = ctx.createGain();
+    this.master = ctx.createGain();
+    let node = src.connect(this.pre);
+    for (const f of this.filters) node = node.connect(f);
+    node.connect(this.fade).connect(this.duck).connect(this.master).connect(ctx.destination);
+    const split = ctx.createChannelSplitter(2);
+    this.master.connect(split);
+    this.aL = ctx.createAnalyser();
+    this.aR = ctx.createAnalyser();
+    for (const a of [this.aL, this.aR]) { a.fftSize = 2048; a.smoothingTimeConstant = 0.5; }
+    split.connect(this.aL, 0);
+    split.connect(this.aR, 1);
+    this.aS = ctx.createAnalyser();
+    this.aS.fftSize = 1024;
+    this.aS.smoothingTimeConstant = 0.78;
+    this.master.connect(this.aS);
+    this.buf = new Float32Array(2048);
+    this.spec = new Uint8Array(this.aS.frequencyBinCount);
+    this.applyEq();
+    this.applyVolume(true);
+    if (ctx.state === 'suspended') ctx.resume();
+  }
+
+  applyEq() {
+    if (!this.ctx) return;
+    const eq = store.s.settings.eq;
+    const gains = eq.on ? eq.gains : [0, 0, 0, 0, 0];
+    const now = this.ctx.currentTime;
+    gains.forEach((g, i) => this.filters[i].gain.setTargetAtTime(g, now, 0.04));
+    const boost = Math.max(0, ...gains);
+    this.pre.gain.setTargetAtTime(Math.pow(10, (-0.7 * boost) / 20), now, 0.04);
+  }
+
+  applyVolume(instant = false) {
+    const v = store.s.muted ? 0 : Math.pow(store.s.volume, 2);
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (instant) this.master.gain.setValueAtTime(v, now);
+    else this.master.gain.setTargetAtTime(v, now, 0.03);
+  }
+
+  setVolume(v) {
+    store.s.volume = clamp(v, 0, 1);
+    if (store.s.volume > 0) store.s.muted = false;
+    this.applyVolume();
+    store.save();
+    this.emit('volume');
+  }
+
+  toggleMute() {
+    store.s.muted = !store.s.muted;
+    this.applyVolume();
+    store.save();
+    this.emit('volume');
+  }
+
+  /** 타이머용: 0~1로 소리를 줄이거나 되돌린다(seconds 동안) */
+  duckTo(v, seconds = 1) {
+    if (!this.ctx) return;
+    const g = this.duck.gain, now = this.ctx.currentTime;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(v, now + Math.max(0.02, seconds));
+  }
+
+  levels() {
+    if (!this.ctx || !this.playing) return { l: 0, r: 0 };
+    const rms = (a) => {
+      a.getFloatTimeDomainData(this.buf);
+      let s = 0;
+      for (let i = 0; i < this.buf.length; i++) s += this.buf[i] * this.buf[i];
+      return Math.sqrt(s / this.buf.length);
+    };
+    const l = rms(this.aL);
+    let r = rms(this.aR);
+    if (r < 1e-6 && l > 1e-4) r = l; // 모노 파일
+    return { l, r };
+  }
+
+  spectrum() {
+    if (!this.ctx) return null;
+    this.aS.getByteFrequencyData(this.spec);
+    return this.spec;
+  }
+
+  // ── 재생·일시정지 ──
+  setPlaying(v) {
+    this.playing = v;
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = v ? 'playing' : 'paused';
+    this.emit('state');
+  }
+
+  play() {
+    if (!this.cur) {
+      const ids = store.libraryIds;
+      if (ids.length) this.playList({ type: 'library', id: null }, ids, 0);
+      return;
+    }
+    this.ensureGraph();
+    this.setPlaying(true);
+    const tok = ++this.fadeTok;
+    const g = this.fade.gain, now = this.ctx.currentTime;
+    g.cancelScheduledValues(now);
+    if (store.s.settings.fadeOnPause) g.setValueAtTime(0.0001, now);
+    else g.setValueAtTime(1, now);
+    this.pausingByFade = false;
+    this.audio.play().then(() => {
+      if (tok !== this.fadeTok) return;
+      g.setTargetAtTime(1, this.ctx.currentTime, 0.09);
+      if (this.ctx.state === 'suspended') this.emit('needs-gesture');
+    }).catch((err) => {
+      if (err.name === 'NotAllowedError') { this.setPlaying(false); this.emit('needs-gesture'); }
+      else if (err.name !== 'AbortError') console.warn(err);
+    });
+  }
+
+  pause() {
+    this.setPlaying(false);
+    const tok = ++this.fadeTok;
+    this.savePos();
+    if (this.ctx && store.s.settings.fadeOnPause && !this.audio.paused) {
+      this.pausingByFade = true;
+      this.fade.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06);
+      setTimeout(() => {
+        if (tok === this.fadeTok) this.audio.pause();
+        this.pausingByFade = false;
+      }, 280);
+    } else this.audio.pause();
+  }
+
+  toggle() { this.playing ? this.pause() : this.play(); }
+
+  seek(t) {
+    if (!this.cur) return;
+    const d = this.duration;
+    this.audio.currentTime = clamp(t, 0, d ? d - 0.05 : 0);
+    this.emit('time');
+    this.savePos();
+  }
+
+  seekBy(dt) { this.seek(this.time + dt); }
+
+  // ── 곡 불러오기 ──
+  load(id, { autoplay = false, startAt = 0 } = {}) {
+    const t = store.tracks.get(id);
+    this.cur = id;
+    this.pb.current = id;
+    this.pb.time = startAt;
+    this.pendingSeek = startAt > 0 ? startAt : null;
+    if (!t) { this.emit('track', null); this.onError(); return; }
+    const tok = (this.loadTok = (this.loadTok || 0) + 1);
+    const go = (url) => {
+      if (tok !== this.loadTok) return;
+      this.audio.src = url;
+      if (autoplay) this.play();
+    };
+    const u = backend.audioUrl(id);
+    if (typeof u === 'string') go(u);
+    else u.then(go, () => { if (tok === this.loadTok) this.onError(); });
+    this.emit('track', t);
+    this.updateMeta(t);
+    if (autoplay) {
+      store.pushRecent(id);
+      this.setPlaying(true);
+    } else this.setPlaying(false);
+    store.save();
+  }
+
+  /** ids 목록(보관함 보기, 플레이리스트 등)을 startIdx번째부터 재생 */
+  playList(ctxDesc, ids, startIdx = 0, { shuffle = store.s.shuffle } = {}) {
+    const pb = this.pb;
+    pb.ctx = ctxDesc;
+    pb.list = ids.slice();
+    pb.fromQueue = false;
+    if (!ids.length) return;
+    if (shuffle && !store.s.shuffle) { store.s.shuffle = true; this.emit('modes'); }
+    const start = startIdx < 0 ? Math.floor(Math.random() * ids.length) : startIdx;
+    pb.order = this.buildOrder(ids.length, start, store.s.shuffle);
+    pb.pos = store.s.shuffle ? 0 : start;
+    this.load(this.ctxTrack(), { autoplay: true });
+  }
+
+  buildOrder(n, start, shuf) {
+    const idx = [...Array(n).keys()];
+    if (!shuf) return idx;
+    const rest = shuffled(idx.filter((i) => i !== start));
+    return start >= 0 && start < n ? [start, ...rest] : rest;
+  }
+
+  ctxTrack() {
+    const pb = this.pb;
+    return pb.list[pb.order[pb.pos]];
+  }
+
+  next({ auto = false } = {}) {
+    const pb = this.pb;
+    const keepPlaying = auto || this.playing;
+    if (pb.queue.length) {
+      const id = pb.queue.shift();
+      pb.fromQueue = true;
+      this.load(id, { autoplay: keepPlaying });
+      this.emit('queue');
+      return;
+    }
+    if (!pb.list.length) { this.stop(); return; }
+    let p = pb.pos + 1;
+    if (p >= pb.order.length) {
+      if (store.s.repeat === 'all') {
+        if (store.s.shuffle) {
+          const last = pb.order[pb.order.length - 1];
+          let o = this.buildOrder(pb.list.length, -1, true);
+          if (o.length > 1 && o[0] === last) o.push(o.shift());
+          pb.order = o;
+        }
+        p = 0;
+      } else {
+        pb.pos = 0;
+        pb.fromQueue = false;
+        this.load(this.ctxTrack(), { autoplay: false });
+        this.emit('ended-all');
+        return;
+      }
+    }
+    pb.pos = p;
+    pb.fromQueue = false;
+    this.load(this.ctxTrack(), { autoplay: keepPlaying });
+  }
+
+  prev() {
+    const pb = this.pb;
+    if (this.time > 3 || !pb.list.length) { this.seek(0); return; }
+    if (pb.fromQueue) {
+      pb.fromQueue = false;
+      if (pb.pos >= 0) { this.load(this.ctxTrack(), { autoplay: this.playing }); return; }
+    }
+    let p = pb.pos - 1;
+    if (p < 0) {
+      if (store.s.repeat === 'all') p = pb.order.length - 1;
+      else { this.seek(0); return; }
+    }
+    pb.pos = p;
+    this.load(this.ctxTrack(), { autoplay: this.playing });
+  }
+
+  /** 대기열/목록의 특정 위치로 바로 */
+  jumpToPos(pos) {
+    this.pb.pos = pos;
+    this.pb.fromQueue = false;
+    this.load(this.ctxTrack(), { autoplay: true });
+  }
+
+  playFromQueue(i) {
+    const [id] = this.pb.queue.splice(i, 1);
+    this.pb.fromQueue = true;
+    this.load(id, { autoplay: true });
+    this.emit('queue');
+  }
+
+  stop() {
+    this.pause();
+    this.seek(0);
+  }
+
+  onEnded() {
+    if (this.stopAfterTrack) {
+      this.stopAfterTrack = false;
+      this.setPlaying(false);
+      this.emit('sleep-done');
+      this.next({ auto: false });
+      return;
+    }
+    if (store.s.repeat === 'one') { this.seek(0); this.play(); return; }
+    this.next({ auto: true });
+  }
+
+  onError() {
+    const t = this.track();
+    this.emit('error', t);
+    this.errors++;
+    if (this.errors < 5 && this.pb.list.length > 1) setTimeout(() => this.next({ auto: true }), 600);
+    else this.setPlaying(false);
+  }
+
+  onTime() {
+    const now = performance.now();
+    if (now - this.lastSave > 4000) { this.lastSave = now; this.savePos(); }
+    if ('mediaSession' in navigator && this.duration && now - (this.lastPos || 0) > 1000) {
+      this.lastPos = now;
+      try {
+        navigator.mediaSession.setPositionState({ duration: this.duration, position: Math.min(this.time, this.duration), playbackRate: 1 });
+      } catch { /* 길이를 아직 모름 */ }
+    }
+  }
+
+  savePos() {
+    if (!this.cur) return;
+    this.pb.time = this.time;
+    store.save();
+  }
+
+  // ── 모드 ──
+  setShuffle(on) {
+    store.s.shuffle = on;
+    const pb = this.pb;
+    if (pb.list.length && pb.pos >= 0) {
+      const curIdx = pb.order[pb.pos];
+      if (on) { pb.order = this.buildOrder(pb.list.length, curIdx, true); pb.pos = 0; }
+      else { pb.order = [...Array(pb.list.length).keys()]; pb.pos = curIdx; }
+    }
+    store.save();
+    this.emit('modes');
+    this.emit('queue');
+  }
+
+  cycleRepeat() {
+    const m = { off: 'all', all: 'one', one: 'off' };
+    store.s.repeat = m[store.s.repeat] || 'all';
+    store.save();
+    this.emit('modes');
+  }
+
+  enqueue(ids, { next = false } = {}) {
+    if (next) this.pb.queue.unshift(...ids);
+    else this.pb.queue.push(...ids);
+    store.save();
+    this.emit('queue');
+  }
+
+  /** 재생 중인 플레이리스트가 바뀌면 순서를 다시 맞춘다 */
+  syncContext(ctxDesc, ids) {
+    const pb = this.pb;
+    if (!pb.ctx || pb.ctx.type !== ctxDesc.type || pb.ctx.id !== ctxDesc.id) return;
+    const oldIdx = pb.order[pb.pos];
+    const curId = pb.fromQueue ? pb.list[oldIdx] : this.cur;
+    pb.list = ids.slice();
+    const ni = ids.indexOf(curId);
+    if (store.s.shuffle) {
+      pb.order = this.buildOrder(ids.length, ni, true);
+      pb.pos = ni >= 0 ? 0 : -1;
+    } else {
+      pb.order = [...Array(ids.length).keys()];
+      pb.pos = ni >= 0 ? ni : Math.min(oldIdx ?? 0, ids.length) - 1;
+    }
+    store.save();
+    this.emit('queue');
+  }
+
+  /** 앞으로 나올 곡(대기열 다음, 재생 목록에서) */
+  upcoming(limit = 50) {
+    const pb = this.pb, out = [];
+    if (!pb.list.length) return out;
+    const n = pb.order.length;
+    const span = pb.pos >= 0 ? n - 1 : n; // 전체 반복이어도 지금 곡까지 돌아오지는 않게
+    for (let k = 1; k <= span && out.length < limit; k++) {
+      let p = pb.pos + k;
+      if (p >= n) {
+        if (store.s.repeat !== 'all' || k > n) break;
+        p -= n;
+      }
+      if (p < 0 || p >= n) break;
+      out.push({ pos: p, id: pb.list[pb.order[p]] });
+    }
+    return out;
+  }
+
+  // ── 시작할 때 지난 상태 되살리기 ──
+  restore() {
+    const pb = this.pb;
+    if (pb.current && store.tracks.has(pb.current)) {
+      this.load(pb.current, { autoplay: false, startAt: pb.time || 0 });
+      if (store.s.settings.resumeOnStart) this.play();
+    }
+  }
+
+  // ── 운영체제 미디어 키 ──
+  mediaSession() {
+    if (!('mediaSession' in navigator)) return;
+    const ms = navigator.mediaSession;
+    const set = (a, f) => { try { ms.setActionHandler(a, f); } catch { /* 지원 안 함 */ } };
+    set('play', () => this.play());
+    set('pause', () => this.pause());
+    set('previoustrack', () => this.prev());
+    set('nexttrack', () => this.next());
+    set('seekto', (d) => this.seek(d.seekTime));
+    set('seekbackward', (d) => this.seekBy(-(d.seekOffset || 10)));
+    set('seekforward', (d) => this.seekBy(d.seekOffset || 10));
+  }
+
+  updateMeta(t) {
+    if (!('mediaSession' in navigator) || !t) return;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: t.title, artist: t.composer || t.artist, album: t.album,
+      artwork: t.hasArt && backend.artUrl(t.id) ? [{ src: backend.artUrl(t.id) }] : [{ src: 'icon.svg', type: 'image/svg+xml', sizes: '64x64' }],
+    });
+  }
+
+  // ── 알림음(뽀모도로) ──
+  chime(kind = 'up', volume = 0.6) {
+    this.ensureGraph();
+    const ctx = this.ctx, t0 = ctx.currentTime + 0.02;
+    const notes = kind === 'up' ? [783.99, 1174.66] : kind === 'down' ? [1174.66, 783.99] : [987.77, 987.77];
+    const out = ctx.createGain();
+    out.gain.value = volume * 0.5;
+    out.connect(ctx.destination);
+    notes.forEach((f, i) => {
+      const st = t0 + i * 0.32;
+      for (const [mult, amp] of [[1, 1], [2.76, 0.28], [5.4, 0.12]]) {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = f * mult;
+        g.gain.setValueAtTime(0, st);
+        g.gain.linearRampToValueAtTime(amp, st + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + 1.6 / mult + 0.3);
+        o.connect(g).connect(out);
+        o.start(st);
+        o.stop(st + 2.2);
+      }
+    });
+  }
+}
+
+export const player = new Player();

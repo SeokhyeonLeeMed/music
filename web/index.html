@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko" data-theme="turntable">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Player</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/themes.css">
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side" id="side">
+    <div class="brand"><span class="brand-mark">STUDY</span><span class="brand-sub">PLAYER</span></div>
+    <nav class="nav" id="nav-library"></nav>
+    <div class="nav-head">
+      <span>플레이리스트</span>
+      <button class="icon-btn small" id="btn-new-playlist" title="새 플레이리스트" data-icon="plus"></button>
+    </div>
+    <nav class="nav nav-playlists" id="nav-playlists"></nav>
+    <div class="side-foot">
+      <button class="side-link" id="btn-import" data-icon="import"><span>파일 가져오기</span></button>
+      <button class="side-link" id="btn-settings" data-icon="settings"><span>설정</span></button>
+    </div>
+  </aside>
+
+  <section class="stage" id="stage">
+    <div class="stage-tools">
+      <button class="icon-btn" id="btn-side" title="목록 보기" data-icon="menu"></button>
+      <span class="stage-theme-name" id="stage-theme-name"></span>
+      <button class="icon-btn" id="btn-theme" title="테마 바꾸기" data-icon="palette"></button>
+      <button class="icon-btn" id="btn-focus" title="집중 화면 (F)" data-icon="expand"></button>
+    </div>
+    <div class="stage-visual" id="stage-visual"></div>
+    <div class="np" id="np">
+      <div class="np-composer" id="np-composer"></div>
+      <div class="np-title" id="np-title"></div>
+      <div class="np-meta" id="np-meta"></div>
+    </div>
+    <div class="pomo" id="pomo" hidden>
+      <div class="pomo-head">
+        <span class="pomo-phase" id="pomo-phase">집중</span>
+        <span class="pomo-dots" id="pomo-dots"></span>
+      </div>
+      <div class="pomo-time" id="pomo-time">25:00</div>
+      <div class="pomo-track"><div class="pomo-fill" id="pomo-fill"></div></div>
+      <div class="pomo-btns">
+        <button class="text-btn" id="pomo-toggle">시작</button>
+        <button class="text-btn" id="pomo-skip">건너뛰기</button>
+        <button class="text-btn" id="pomo-reset">처음으로</button>
+        <button class="text-btn" id="pomo-close" title="타이머 숨기기">숨기기</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="list" id="list">
+    <header class="list-head">
+      <div class="list-title-row">
+        <button class="icon-btn only-narrow" id="btn-side2" title="보관함·플레이리스트" data-icon="menu"></button>
+        <h1 class="list-title" id="list-title">모든 곡</h1>
+      </div>
+      <div class="list-meta" id="list-meta"></div>
+      <div class="list-actions">
+        <button class="btn primary" id="btn-play-all" data-icon="play"><span>재생</span></button>
+        <button class="btn" id="btn-shuffle-all" data-icon="shuffle"><span>셔플</span></button>
+        <button class="btn" id="btn-add-tracks" data-icon="plus" hidden><span>곡 추가</span></button>
+        <div class="grow"></div>
+        <label class="search" data-icon="search">
+          <input id="search" type="search" placeholder="검색" autocomplete="off" spellcheck="false">
+        </label>
+        <select class="select" id="sort" title="정렬"></select>
+        <button class="icon-btn" id="btn-list-more" title="더 보기" data-icon="more"></button>
+      </div>
+    </header>
+    <div class="rows-head" id="rows-head">
+      <span class="c-no">#</span><span class="c-title">제목</span><span class="c-dur" data-icon="clock"></span><span></span><span></span>
+    </div>
+    <div class="rows" id="rows" tabindex="0"></div>
+    <div class="empty" id="empty" hidden></div>
+    <aside class="queue" id="queue" hidden>
+      <div class="queue-head">
+        <h2>재생 대기열</h2>
+        <button class="icon-btn" id="queue-close" title="닫기" data-icon="close"></button>
+      </div>
+      <div class="queue-body" id="queue-body"></div>
+    </aside>
+  </main>
+
+  <footer class="bar" id="bar">
+    <div class="bar-now">
+      <div class="bar-now-text">
+        <div class="bar-title" id="bar-title">—</div>
+        <div class="bar-sub" id="bar-sub"></div>
+      </div>
+      <button class="icon-btn" id="btn-fav" title="즐겨찾기" data-icon="heart"></button>
+    </div>
+    <div class="bar-center">
+      <div class="transport">
+        <button class="icon-btn" id="btn-shuffle" title="셔플 (S)" data-icon="shuffle"></button>
+        <button class="icon-btn" id="btn-prev" title="이전 곡 (Ctrl+←)" data-icon="prev"></button>
+        <button class="play-btn" id="btn-play" title="재생/일시정지 (Space)" data-icon="play"></button>
+        <button class="icon-btn" id="btn-next" title="다음 곡 (Ctrl+→)" data-icon="next"></button>
+        <button class="icon-btn" id="btn-repeat" title="반복 (R)" data-icon="repeat"></button>
+      </div>
+      <div class="seek">
+        <span class="time" id="t-cur">0:00</span>
+        <div class="slider seek-slider" id="seek"><div class="slider-track"><div class="slider-fill" id="seek-fill"></div><div class="slider-thumb" id="seek-thumb"></div></div><div class="seek-tip" id="seek-tip" hidden></div></div>
+        <span class="time" id="t-dur">0:00</span>
+      </div>
+    </div>
+    <div class="bar-right">
+      <button class="icon-btn" id="btn-timer" title="뽀모도로·수면 타이머" data-icon="timer"></button>
+      <button class="icon-btn" id="btn-eq" title="이퀄라이저" data-icon="eq"></button>
+      <button class="icon-btn" id="btn-queue" title="재생 대기열 (Q)" data-icon="queue"></button>
+      <button class="icon-btn" id="btn-mute" title="음소거 (M)" data-icon="volume"></button>
+      <div class="slider vol-slider" id="vol"><div class="slider-track"><div class="slider-fill" id="vol-fill"></div><div class="slider-thumb" id="vol-thumb"></div></div></div>
+    </div>
+  </footer>
+</div>
+
+<div class="popover" id="pop-timer" hidden></div>
+<div class="popover" id="pop-eq" hidden></div>
+<div class="menu" id="menu" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<div class="drop-overlay" id="drop" hidden><div>여기에 놓으면 보관함에 추가합니다</div></div>
+<dialog class="dialog" id="dialog"></dialog>
+<input type="file" id="file-input" accept="audio/*,.mp3,.m4a,.flac,.ogg,.opus,.wav" multiple hidden>
+<input type="file" id="m3u-input" accept=".m3u,.m3u8" hidden>
+<input type="file" id="dir-input" webkitdirectory multiple hidden>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+/* 테마별 색. 무대(턴테이블·카세트·모던)의 그림은 js/stages.js가 SVG로 그린다. */
+:root {
+  --radius: 2px;
+  --font-ui: "SP Latin", "SP Plex KR", sans-serif;
+  --font-num: "SP Mono", "SP Plex KR", monospace;
+  --font-label: "SP Cond", "SP Latin", "SP Plex KR", sans-serif;
+  --danger: #d9534f;
+}
+:root[data-font="nanum"] {
+  --font-ui: "SP Latin", "SP Nanum", sans-serif;
+  --font-num: "SP Mono", "SP Nanum", monospace;
+  --font-label: "SP Cond", "SP Latin", "SP Nanum", sans-serif;
+}
+
+/* ── 턴테이블: 어두운 호두나무 방, 놋쇠색 강조 ── */
+:root[data-theme="turntable"] {
+  color-scheme: dark;
+  --bg: #16120e;
+  --bg-2: #1d1712;
+  --panel: #211a14;
+  --stage-bg: radial-gradient(120% 90% at 50% 38%, #2a2018 0%, #17120d 62%, #110d0a 100%);
+  --bar-bg: #1a1410;
+  --fg: #eee3d0;
+  --fg-2: #b2a189;
+  --fg-3: #7c6d5a;
+  --line: #33291f;
+  --line-soft: #251e17;
+  --line-strong: #4a3c2d;
+  --hover: #241c15;
+  --sel: #30251b;
+  --track: #3b3025;
+  --accent: #d6a04f;
+  --accent-fg: #1a130c;
+  --accent-on-fg: #8a5a12;
+}
+
+/* ── 카세트 데크: 검은 알루미늄, 형광 표시창 색 강조 ── */
+:root[data-theme="cassette"] {
+  color-scheme: dark;
+  --bg: #121315;
+  --bg-2: #18191c;
+  --panel: #1d1e22;
+  --stage-bg: linear-gradient(180deg, #1c1d20 0%, #141518 100%);
+  --bar-bg: #16171a;
+  --fg: #e8eaed;
+  --fg-2: #9a9fa6;
+  --fg-3: #686d74;
+  --line: #2a2c30;
+  --line-soft: #1f2023;
+  --line-strong: #3a3d42;
+  --hover: #1e1f23;
+  --sel: #262a2e;
+  --track: #33363b;
+  --accent: var(--vfd, #4fe0cf);
+  --accent-fg: #0c1112;
+  --accent-on-fg: #0e7d72;
+}
+:root[data-theme="cassette"][data-vfd="amber"] { --vfd: #ffb547; --accent-on-fg: #9b5b00; }
+:root[data-theme="cassette"][data-vfd="green"] { --vfd: #7ef08f; --accent-on-fg: #1d7a2c; }
+
+/* ── 모던: 흰 바탕(또는 검은 바탕) + 강조색 하나 ── */
+:root[data-theme="modern"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-2: #f5f5f6;
+  --panel: #ffffff;
+  --stage-bg: #fafafa;
+  --bar-bg: #ffffff;
+  --fg: #111214;
+  --fg-2: #62666d;
+  --fg-3: #9a9ea5;
+  --line: #e4e5e7;
+  --line-soft: #efeff1;
+  --line-strong: #d3d5d8;
+  --hover: #f1f2f3;
+  --sel: #e9ebee;
+  --track: #dcdee1;
+  --accent: var(--user-accent, #2f5bea);
+  --accent-fg: #ffffff;
+  --accent-on-fg: var(--user-accent-light, #9db3ff);
+}
+:root[data-theme="modern"][data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #0f1012;
+  --bg-2: #15161a;
+  --panel: #1a1b1f;
+  --stage-bg: #121316;
+  --bar-bg: #131417;
+  --fg: #f1f2f4;
+  --fg-2: #9ca1a9;
+  --fg-3: #686c74;
+  --line: #25272c;
+  --line-soft: #1c1d21;
+  --line-strong: #34363c;
+  --hover: #1b1c20;
+  --sel: #24262b;
+  --track: #2e3036;
+  --accent-on-fg: var(--user-accent, #2f5bea);
+}
+
+/* ── 무대 그림 공통 ── */
+.stage-svg { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; overflow: visible; }
+.stage-svg text { user-select: none; }
+.tt-arm, .tt-knob, .tt-btn, .cs-btn { cursor: pointer; }
+.tt-arm.drag { cursor: grabbing; }
+.stage-svg .hit { fill: transparent; }
+.tt-tip { font-family: var(--font-num); font-size: 22px; }
+.reduce-motion .stage-svg * { transition: none !important; }

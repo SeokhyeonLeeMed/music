@@ -1,0 +1,6 @@
+# player server (server.py)
+mutagen>=1.47
+# long mix -> per-track mp3 (tools/split_mix.py)
+numpy>=2.0
+imageio-ffmpeg>=0.5
+yt-dlp>=2025.1

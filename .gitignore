@@ -1,0 +1,12 @@
+.venv/
+data/
+__pycache__/
+*.pyc
+# 음악 파일은 저장소에 넣지 않는다(저작권)
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.opus
+*.wav
+*.webm
