@@ -105,7 +105,7 @@ def read_meta(path: Path) -> dict:
     from mutagen.id3 import ID3
 
     meta = {"title": "", "composer": "", "artist": "", "performer": "", "album": "",
-            "trackNo": 0, "duration": 0.0, "hasArt": False}
+            "trackNo": 0, "duration": 0.0, "hasArt": False, "category": ""}
     try:
         f = mutagen.File(path)
     except Exception:
@@ -119,6 +119,7 @@ def read_meta(path: Path) -> dict:
             meta["artist"] = _first(tags, "TPE1")
             meta["album"] = _first(tags, "TALB")
             meta["performer"] = _first(tags, "TXXX:PERFORMER", "TPE3")
+            meta["category"] = _first(tags, "TXXX:CATEGORY").lower()
             trk = _first(tags, "TRCK")
             meta["hasArt"] = bool(tags.getall("APIC"))
         elif tags is not None:  # flac/ogg/mp4 — vorbis 형식이나 mp4 원자
@@ -127,6 +128,7 @@ def read_meta(path: Path) -> dict:
             meta["artist"] = _first(tags, "artist", "\xa9ART")
             meta["album"] = _first(tags, "album", "\xa9alb")
             meta["performer"] = _first(tags, "performer")
+            meta["category"] = _first(tags, "category").lower()
             trk = _first(tags, "tracknumber")
             if not trk and "trkn" in tags:
                 trk = str(tags["trkn"][0][0])
@@ -146,6 +148,7 @@ def read_meta(path: Path) -> dict:
         meta["title"] = stem
     if not meta["album"]:
         meta["album"] = path.parent.name
+    meta["category"] = meta["category"] or "other"
     return meta
 
 
@@ -201,14 +204,12 @@ class Library:
             except OSError:
                 continue
             c = self.cache.get(key)
-            if not c or c.get("mtime") != st.st_mtime or c.get("size") != st.st_size:
+            if not c or c.get("mtime") != st.st_mtime or c.get("size") != st.st_size or "category" not in c:
                 c = {"mtime": st.st_mtime, "size": st.st_size, "added": (c or {}).get("added", now),
                      **read_meta(p)}
             cache[key] = c
             tid = track_id(p)
-            tracks[tid] = {"id": tid, "path": str(p), "folder": p.parent.name, "ext": p.suffix.lower()[1:],
-                           **{k: c[k] for k in ("title", "composer", "artist", "performer", "album", "trackNo",
-                                                "duration", "hasArt", "size", "added")}}
+            tracks[tid] = track_record(p, c)
             paths[tid] = p
         with self.lock:
             self.tracks, self.paths, self.cache = tracks, paths, cache
@@ -236,13 +237,19 @@ class Library:
                                **meta}
             c = self.cache[key]
             tid = track_id(p)
-            self.tracks[tid] = {"id": tid, "path": str(p), "folder": p.parent.name, "ext": p.suffix.lower()[1:],
-                                **{k: c[k] for k in ("title", "composer", "artist", "performer", "album",
-                                                     "trackNo", "duration", "hasArt", "size", "added")}}
+            self.tracks[tid] = track_record(p, c)
             self.paths[tid] = p
             snapshot = dict(self.cache)
         save_json(CACHE_FILE, snapshot)
         return self.tracks[tid]
+
+
+TRACK_FIELDS = ("title", "composer", "artist", "performer", "album", "trackNo", "duration", "hasArt", "size", "added", "category")
+
+
+def track_record(p: Path, c: dict) -> dict:
+    return {"id": track_id(p), "path": str(p), "folder": p.parent.name, "ext": p.suffix.lower()[1:], "source": "local",
+            **{k: c.get(k, "" if k == "category" else 0) for k in TRACK_FIELDS}}
 
 
 def _is_within(child: Path, parent: Path) -> bool:
@@ -270,10 +277,11 @@ def write_tags(p: Path, fields: dict) -> None:
             tags.setall("TPE1", [TPE1(encoding=3, text=fields["composer"])])
         if "album" in fields:
             tags.setall("TALB", [TALB(encoding=3, text=fields["album"])])
-        if "performer" in fields:
-            tags.delall("TXXX:PERFORMER")
-            if fields["performer"]:
-                tags.add(TXXX(encoding=3, desc="PERFORMER", text=fields["performer"]))
+        for key, desc in (("performer", "PERFORMER"), ("category", "CATEGORY")):
+            if key in fields:
+                tags.delall(f"TXXX:{desc}")
+                if fields[key]:
+                    tags.add(TXXX(encoding=3, desc=desc, text=fields[key]))
         tags.save(p, v2_version=3)
         return
     f = mutagen.File(p, easy=True)
@@ -281,7 +289,7 @@ def write_tags(p: Path, fields: dict) -> None:
         raise ValueError("태그를 쓸 수 없는 형식")
     if f.tags is None:
         f.add_tags()
-    for k in ("title", "composer", "album", "performer"):
+    for k in ("title", "composer", "album", "performer", "category"):
         if k in fields:
             try:
                 f.tags[k] = fields[k]
@@ -413,7 +421,7 @@ class Handler(BaseHTTPRequestHandler):
         target = (WEB / rel).resolve()
         if not _is_within(target, WEB) or not target.is_file():
             return self._err(404, "없음")
-        return self._file(target, ranged=False)
+        return self._file(target, ranged=target.suffix.lower() in AUDIO_EXT)  # 기본 곡(web/music)도 탐색되게
 
     def do_PUT(self):
         if not self._mutating_ok():
@@ -437,7 +445,7 @@ class Handler(BaseHTTPRequestHandler):
             if not p:
                 return self._err(404, "곡 없음")
             fields = {k: str(v).strip() for k, v in json.loads(self._body() or b"{}").items()
-                      if k in ("title", "composer", "performer", "album")}
+                      if k in ("title", "composer", "performer", "album", "category")}
             try:
                 write_tags(p, fields)
             except Exception as e:

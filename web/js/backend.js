@@ -7,17 +7,38 @@ import { readTags } from './tags.js';
 
 const AUDIO_RE = /\.(mp3|m4a|aac|flac|ogg|oga|opus|wav|webm)$/i;
 
+// ═════════ 기본 곡(web/music/catalog.json, 사이트에 함께 올라가는 저작권 없는 녹음) ═════════
+export const catalog = new Map(); // id → track
+async function loadCatalog() {
+  if (catalog.size) return [...catalog.values()];
+  try {
+    const r = await fetch('music/catalog.json', { cache: 'no-cache' });
+    if (!r.ok) return [];
+    const d = await r.json();
+    d.tracks.forEach((t, i) => {
+      const id = `pd-${t.id}`;
+      catalog.set(id, {
+        ...t, id, source: 'builtin', url: `music/${t.file}`, path: `기본 곡/${t.file}`, folder: '기본 곡', ext: 'mp3',
+        artist: t.composer, album: t.work || t.title, trackNo: t.movement || 0, hasArt: false, added: 0,
+        sortKey: `0-${String(t.order ?? i).padStart(5, '0')}`,
+      });
+    });
+  } catch { /* 목록 없음 */ }
+  return [...catalog.values()];
+}
+const withCatalog = async (lib) => ({ ...lib, tracks: [...(await loadCatalog()), ...lib.tracks] });
+
 // ═════════ 서버 ═════════
 const server = {
   mode: 'server',
   caps: { tags: true, reveal: true, paths: true, persistentImport: true },
-  loadLibrary: () => api.get('api/library'),
+  loadLibrary: async () => withCatalog(await api.get('api/library')),
   loadState: () => api.get('api/state'),
   saveState: (s) => api.put('api/state', s),
   saveStateNow: (s) => api.keepalivePut('api/state', s),
-  audioUrl: (id) => `audio/${id}`,
-  artUrl: (id) => `art/${id}`,
-  rescan: () => api.post('api/rescan'),
+  audioUrl: (id) => catalog.get(id)?.url || `audio/${id}`,
+  artUrl: (id) => (catalog.has(id) ? null : `art/${id}`),
+  rescan: async () => withCatalog(await api.post('api/rescan')),
   async importFile(f) {
     const r = await fetch(`api/import?name=${encodeURIComponent(f.name)}`, { method: 'POST', body: f, headers: { 'X-Study-Player': '1' } });
     const t = await r.json();
@@ -26,8 +47,8 @@ const server = {
   },
   updateTags: (id, fields) => api.patch(`api/track/${id}`, fields),
   reveal: (id) => api.post(`api/reveal/${id}`),
-  addFolder: (path) => api.post('api/folders', { action: 'add', path }),
-  removeFolder: (path) => api.post('api/folders', { action: 'remove', path }),
+  addFolder: async (path) => withCatalog(await api.post('api/folders', { action: 'add', path })),
+  removeFolder: async (path) => withCatalog(await api.post('api/folders', { action: 'remove', path })),
   async pickFolder() {
     const r = await api.post('api/pick-folder');
     return r.path ? server.addFolder(r.path) : null;
@@ -145,7 +166,7 @@ const browser = {
         id, path: f.path, folder: f.path.split('/').slice(-2, -1)[0] || '', ext: f.name.split('.').pop().toLowerCase(),
         title, composer: composer || m.artist || '', artist: m.artist || '', performer: m.performer || '',
         album: m.album || f.path.split('/').slice(-2, -1)[0] || '', trackNo, duration: m.duration || 0,
-        hasArt: !!m.art, size: file.size, added: file.lastModified || now,
+        hasArt: !!m.art, size: file.size, added: file.lastModified || now, category: m.category || 'other', source: 'local',
       };
       Object.assign(t, meta[id] || {});
       tracks.push(t);
@@ -154,6 +175,7 @@ const browser = {
     tracks.sort((a, b) => a.album.localeCompare(b.album) || (a.trackNo || 9999) - (b.trackNo || 9999) || a.title.localeCompare(b.title));
     browser.entries = entries;
     browser.tracks = tracks;
+    tracks.unshift(...(await loadCatalog()));
     const names = browser.roots.map((r) => r.name);
     return {
       tracks, folders: names, configFolders: names, importFolder: '',
@@ -210,13 +232,16 @@ const browser = {
     return browser.tracks.find((t) => t.path.endsWith(f.name)) || null;
   },
 
-  async audioUrl(id) {
-    const e = browser.entries.get(id);
-    if (!e) throw new Error('없는 곡');
-    const file = e.file || (await e.handle.getFile());
-    if (browser.lastUrl) URL.revokeObjectURL(browser.lastUrl);
-    browser.lastUrl = URL.createObjectURL(file);
-    return browser.lastUrl;
+  audioUrl(id) {
+    if (catalog.has(id)) return catalog.get(id).url; // 문자열을 바로 돌려줘야 누른 순간 재생이 시작된다
+    return (async () => {
+      const e = browser.entries.get(id);
+      if (!e) throw new Error('없는 곡');
+      const file = e.file || (await e.handle.getFile());
+      if (browser.lastUrl) URL.revokeObjectURL(browser.lastUrl);
+      browser.lastUrl = URL.createObjectURL(file);
+      return browser.lastUrl;
+    })();
   },
   artUrl: (id) => browser.arts.get(id) || null,
 

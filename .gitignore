@@ -2,7 +2,8 @@
 data/
 __pycache__/
 *.pyc
-# 음악 파일은 저장소에 넣지 않는다(저작권)
+tools/catalog/.cache/
+# 음악 파일은 저장소에 넣지 않는다(저작권). 예외: 자유 이용 녹음만 모은 기본 곡(web/music, CREDITS.md 참고)
 *.mp3
 *.m4a
 *.flac
@@ -10,3 +11,4 @@ __pycache__/
 *.opus
 *.wav
 *.webm
+!web/music/**/*.mp3

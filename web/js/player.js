@@ -71,9 +71,11 @@ class Player extends EventTarget {
     this.fade = ctx.createGain();
     this.duck = ctx.createGain();
     this.master = ctx.createGain();
+    this.post = ctx.createGain(); // 음악과 배경 소리가 함께 지나는 마지막 단(수면 타이머가 줄임)
+    this.post.connect(ctx.destination);
     let node = src.connect(this.pre);
     for (const f of this.filters) node = node.connect(f);
-    node.connect(this.fade).connect(this.duck).connect(this.master).connect(ctx.destination);
+    node.connect(this.fade).connect(this.duck).connect(this.master).connect(this.post);
     const split = ctx.createChannelSplitter(2);
     this.master.connect(split);
     this.aL = ctx.createAnalyser();
@@ -129,6 +131,15 @@ class Player extends EventTarget {
   duckTo(v, seconds = 1) {
     if (!this.ctx) return;
     const g = this.duck.gain, now = this.ctx.currentTime;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(v, now + Math.max(0.02, seconds));
+  }
+
+  /** 수면 타이머용: 음악과 배경 소리를 함께 줄이거나 되돌린다 */
+  postTo(v, seconds = 1) {
+    if (!this.ctx) return;
+    const g = this.post.gain, now = this.ctx.currentTime;
     g.cancelScheduledValues(now);
     g.setValueAtTime(g.value, now);
     g.linearRampToValueAtTime(v, now + Math.max(0.02, seconds));

@@ -106,3 +106,51 @@
 .stage-svg .hit { fill: transparent; }
 .tt-tip { font-family: var(--font-num); font-size: 22px; }
 .reduce-motion .stage-svg * { transition: none !important; }
+
+/* ── 풍경: 무대 전체가 그림, 글자는 아래에 겹친다 ── */
+:root[data-theme="scene"] {
+  color-scheme: dark;
+  --bg: #0f1115;
+  --bg-2: #14171c;
+  --panel: #191c22;
+  --stage-bg: #0b0d11;
+  --bar-bg: #121418;
+  --fg: #eef1f5;
+  --fg-2: #a3aab4;
+  --fg-3: #6c737d;
+  --line: #262a31;
+  --line-soft: #1c1f25;
+  --line-strong: #363b44;
+  --hover: #1b1e24;
+  --sel: #252a32;
+  --track: #30353e;
+  --accent: #9cc3e6;
+  --accent-fg: #0d1420;
+  --accent-on-fg: #3d6f99;
+}
+.stage.scene-mode { justify-content: flex-end; padding-bottom: 26px; }
+.stage.scene-mode .stage-visual { position: absolute; inset: 0; width: auto; aspect-ratio: auto !important; z-index: 0; }
+.stage.scene-mode .np, .stage.scene-mode .pomo { position: relative; z-index: 1; }
+.stage.scene-mode .np-title { color: #fff; text-shadow: 0 1px 12px rgba(0,0,0,.45); }
+.stage.scene-mode .np-meta { color: rgba(255,255,255,.78); }
+.stage.scene-mode .np-composer { color: #cfe3f5; }
+.stage.scene-mode .pomo { border-top-color: rgba(255,255,255,.22); --fg: #fff; --fg-2: rgba(255,255,255,.8); --fg-3: rgba(255,255,255,.55); --line: rgba(255,255,255,.22); }
+.stage.scene-mode .stage-tools { --fg-2: rgba(255,255,255,.8); --fg-3: rgba(255,255,255,.65); --hover: rgba(255,255,255,.1); --fg: #fff; }
+.scene-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+.scene-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 48%; pointer-events: none;
+               background: linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,.55)); }
+
+/* 배경 소리 섞기 창 */
+.pop-ambient { width: 380px; }
+.amb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.amb-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 9px 10px; min-height: 62px;
+            border: 1px solid var(--line-strong); background: none; border-radius: var(--radius); text-align: left; color: var(--fg-2); font-size: 12px; }
+.amb-tile:hover { background: var(--hover); color: var(--fg); }
+.amb-tile svg.i { width: 18px; height: 18px; }
+.amb-tile.on { border-color: var(--accent); color: var(--fg); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.amb-tile.on svg.i { color: var(--accent); }
+.amb-tile.loading { opacity: .6; }
+.amb-sub { font-size: 12px; color: var(--fg-3); font-weight: 600; letter-spacing: .04em; margin: 12px 0 6px; }
+.amb-mix { display: grid; grid-template-columns: 86px 1fr 34px; align-items: center; gap: 8px; font-size: 12px; margin-top: 6px; }
+.amb-mix .v { font-family: var(--font-num); font-size: 11px; color: var(--fg-3); text-align: right; }
+.amb-mix input[type=range], .pop-ambient input[type=range] { width: 100%; accent-color: var(--accent); }

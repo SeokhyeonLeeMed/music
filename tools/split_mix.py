@@ -241,9 +241,22 @@ def write_tags(path: Path, t: dict, no: int, total: int, spec: dict, start: floa
         tags.add(TYER(encoding=3, text=spec["year"]))
     if t.get("performer"):
         tags.add(TXXX(encoding=3, desc="PERFORMER", text=t["performer"]))
+    if t.get("category") or spec.get("category"):
+        tags.add(TXXX(encoding=3, desc="CATEGORY", text=t.get("category") or spec["category"]))
     src = spec["source"].get("url", "")
     tags.add(COMM(encoding=3, lang="kor", desc="", text=f"{src} @ {fmt_time(start)}".strip()))
     tags.save(path, v2_version=3)
+
+
+def cmd_retag(args: argparse.Namespace) -> None:
+    """이미 나눈 파일의 태그만 곡 목록 JSON대로 다시 쓴다(제목·분류를 고쳤을 때)."""
+    spec = json.loads(Path(args.json).read_text(encoding="utf-8"))
+    out_dir = Path(spec["output"]).expanduser()
+    src = json.loads((out_dir / "_source.json").read_text(encoding="utf-8"))
+    tracks = sorted(spec["tracks"], key=lambda t: parse_time(t["start"]))
+    for i, (t, w) in enumerate(zip(tracks, src["tracks"]), start=1):
+        write_tags(out_dir / w["file"], t, i, len(tracks), spec, w["start"])
+        print(f"  ✓ {w['file']}")
 
 
 def main() -> None:
@@ -256,8 +269,10 @@ def main() -> None:
     s = sub.add_parser("split", help="곡 목록 JSON대로 자르고 태그 달기")
     s.add_argument("json")
     s.add_argument("--dry-run", action="store_true")
+    t = sub.add_parser("retag", help="나눈 파일의 태그만 다시 쓰기")
+    t.add_argument("json")
     args = ap.parse_args()
-    {"draft": cmd_draft, "split": cmd_split}[args.cmd](args)
+    {"draft": cmd_draft, "split": cmd_split, "retag": cmd_retag}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -18,7 +18,11 @@
       <span>플레이리스트</span>
       <button class="icon-btn small" id="btn-new-playlist" title="새 플레이리스트" data-icon="plus"></button>
     </div>
-    <nav class="nav nav-playlists" id="nav-playlists"></nav>
+    <div class="side-scroll">
+      <nav class="nav nav-playlists" id="nav-playlists"></nav>
+      <div class="nav-head" id="cat-head"><span>분류</span></div>
+      <nav class="nav" id="nav-categories"></nav>
+    </div>
     <div class="side-foot">
       <button class="side-link" id="btn-import" data-icon="import"><span>파일 가져오기</span></button>
       <button class="side-link" id="btn-settings" data-icon="settings"><span>설정</span></button>
@@ -110,6 +114,7 @@
       </div>
     </div>
     <div class="bar-right">
+      <button class="icon-btn" id="btn-ambient" title="배경 소리 (A)" data-icon="ambient"></button>
       <button class="icon-btn" id="btn-timer" title="뽀모도로·수면 타이머" data-icon="timer"></button>
       <button class="icon-btn" id="btn-eq" title="이퀄라이저" data-icon="eq"></button>
       <button class="icon-btn" id="btn-queue" title="재생 대기열 (Q)" data-icon="queue"></button>
@@ -121,6 +126,7 @@
 
 <div class="popover" id="pop-timer" hidden></div>
 <div class="popover" id="pop-eq" hidden></div>
+<div class="popover pop-ambient" id="pop-ambient" hidden></div>
 <div class="menu" id="menu" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <div class="drop-overlay" id="drop" hidden><div>여기에 놓으면 보관함에 추가합니다</div></div>

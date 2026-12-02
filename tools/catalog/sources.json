@@ -1,0 +1,1023 @@
+{
+ "note": "기본 곡 목록. tools/build_catalog.py가 읽어 web/music/에 mp3와 catalog.json을 만든다. listed=true는 Listening List(Fall 2026)에 있는 작품.",
+ "works": [
+  {
+   "composer": "Johann Sebastian Bach",
+   "work": "Cello Suite No. 1 in G major, BWV 1007",
+   "category": "solo",
+   "performer": "John Michel",
+   "license": "CC BY-SA 3.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+   "movements": [
+    {
+     "t": "I. Prélude",
+     "commons": "JOHN MICHEL CELLO-J S BACH CELLO SUITE 1 in G Prelude.ogg",
+     "calm": true
+    },
+    {
+     "t": "II. Allemande",
+     "commons": "JOHN MICHEL CELLO-J S BACH CELLO SUITE 1 in G Allemande.ogg"
+    },
+    {
+     "t": "III. Courante",
+     "commons": "JOHN MICHEL CELLO-J S BACH CELLO SUITE 1 in G Courante.ogg"
+    },
+    {
+     "t": "IV. Sarabande",
+     "commons": "JOHN MICHEL CELLO-J S BACH CELLO SUITE 1 in G Sarabande.ogg",
+     "calm": true
+    },
+    {
+     "t": "V. Menuet I – Menuet II",
+     "commons": "JOHN MICHEL CELLO-J S BACH CELLO SUITE 1 in G Minuets.ogg"
+    },
+    {
+     "t": "VI. Gigue",
+     "commons": "JOHN MICHEL CELLO-J S BACH CELLO SUITE 1 in G Gigue.ogg"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Johann Sebastian Bach",
+   "work": "Goldberg Variations, BWV 988",
+   "category": "piano",
+   "performer": "Kimiko Ishizaka",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "movements": [
+    {
+     "t": "Aria",
+     "calm": true,
+     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 01 Aria.mp3"
+    },
+    {
+     "t": "Variatio 1. a 1 Clav.",
+     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 02 Variatio 1 a 1 Clav..mp3"
+    },
+    {
+     "t": "Variatio 2. a 1 Clav.",
+     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 03 Variatio 2 a 1 Clav..mp3"
+    },
+    {
+     "t": "Variatio 3. a 1 Clav. Canone all'Unisuono",
+     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 04 Variatio 3 a 1 Clav. Canone all Unisuono.mp3"
+    },
+    {
+     "t": "Variatio 4. a 1 Clav.",
+     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 05 Variatio 4 a 1 Clav..mp3"
+    },
+    {
+     "t": "Variatio 5. a 1 ovvero 2 Clav.",
+     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 06 Variatio 5 a 1 ovvero 2 Clav..mp3"
+    },
+    {
+     "t": "Variatio 6. a 1 Clav. Canone alla Seconda",
+     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 07 Variatio 6 a 1 Clav. Canone alla Seconda.mp3"
+    },
+    {
+     "t": "Variatio 7. a 1 ovvero 2 Clav.",
+     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 08 Variatio 7 a 1 ovvero 2 Clav..mp3"
+    },
+    {
+     "t": "Variatio 8. a 2 Clav.",
+     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 09 Variatio 8 a 2 Clav..mp3"
+    },
+    {
+     "t": "Variatio 9. a 1 Clav. Canone alla Terza",
+     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 10 Variatio 9 a 1 Clav. Canone alla Terza.mp3"
+    },
+    {
+     "t": "Variatio 10. a 1 Clav. Fughetta",
+     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 11 Variatio 10 a 1 Clav. Fughetta.mp3"
+    },
+    {
+     "t": "Variatio 11. a 2 Clav.",
+     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 12 Variatio 11 a 2 Clav..mp3"
+    },
+    {
+     "t": "Variatio 12. Canone alla Quarta",
+     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 13 Variatio 12 Canone alla Quarta.mp3"
+    },
+    {
+     "t": "Variatio 13. a 2 Clav.",
+     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 14 Variatio 13 a 2 Clav..mp3"
+    },
+    {
+     "t": "Variatio 14. a 2 Clav.",
+     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 15 Variatio 14 a 2 Clav..mp3"
+    },
+    {
+     "t": "Variatio 15. a 1 Clav. Canone alla Quinta",
+     "ia": "OpenGoldbergVariations/KimikoIshizaka-J.s.Bach--open-GoldbergVariationsBwv988piano-16Variatio15A1Clav.CanoneAllaQuinta.mp3"
+    },
+    {
+     "t": "Variatio 16. a 1 Clav. Ouverture",
+     "ia": "OpenGoldbergVariations/KimikoIshizaka-J.s.Bach--open-GoldbergVariationsBwv988piano-17Variatio16A1Clav.Ouverture.mp3"
+    },
+    {
+     "t": "Variatio 17. a 2 Clav.",
+     "ia": "OpenGoldbergVariations/KimikoIshizaka-J.s.Bach--open-GoldbergVariationsBwv988piano-18Variatio17A2Clav..mp3"
+    },
+    {
+     "t": "Variatio 18. a 1 Clav. Canone alla Sexta",
+     "ia": "OpenGoldbergVariations/KimikoIshizaka-J.s.Bach--open-GoldbergVariationsBwv988piano-19Variatio18A1Clav.CanoneAllaSexta.mp3"
+    },
+    {
+     "t": "Variatio 19. a 1 Clav.",
+     "ia": "OpenGoldbergVariations/KimikoIshizaka-J.s.Bach--open-GoldbergVariationsBwv988piano-20Variatio19A1Clav..mp3"
+    },
+    {
+     "t": "Variatio 20. a 2 Clav.",
+     "ia": "OpenGoldbergVariations/KimikoIshizaka-J.s.Bach--open-GoldbergVariationsBwv988piano-21Variatio20A2Clav..mp3"
+    },
+    {
+     "t": "Variatio 21. Canone alla Settima",
+     "ia": "OpenGoldbergVariations/KimikoIshizaka-J.s.Bach--open-GoldbergVariationsBwv988piano-22Variatio21CanoneAllaSettima.mp3"
+    },
+    {
+     "t": "Variatio 22. a 1 Clav.",
+     "ia": "OpenGoldbergVariations/KimikoIshizaka-J.s.Bach--open-GoldbergVariationsBwv988piano-23Variatio22A1Clav..mp3"
+    },
+    {
+     "t": "Variatio 23. a 2 Clav.",
+     "ia": "OpenGoldbergVariations/Kimiko Ishizaka - J.S. Bach- -Open- Goldberg Variations, BWV 988 (Piano) - 24 Variatio 23 a 2 Clav..mp3"
+    },
+    {
+     "t": "Variatio 24. a 1 Clav. Canone all'Ottava",
+     "ia": "OpenGoldbergVariations/KimikoIshizaka-J.s.Bach--open-GoldbergVariationsBwv988piano-25Variatio24A1Clav.CanoneAllOttava.mp3"
+    },
+    {
+     "t": "Variatio 25. a 2 Clav.",
+     "ia": "OpenGoldbergVariations/KimikoIshizaka-J.s.Bach--open-GoldbergVariationsBwv988piano-26Variatio25A2Clav..mp3"
+    },
+    {
+     "t": "Variatio 26. a 2 Clav.",
+     "ia": "OpenGoldbergVariations/KimikoIshizaka-J.s.Bach--open-GoldbergVariationsBwv988piano-27Variatio26A2Clav..mp3"
+    },
+    {
+     "t": "Variatio 27. a 2 Clav. Canone alla Nona; Variatio 28. a 2 Clav.",
+     "ia": "OpenGoldbergVariations/KimikoIshizaka-J.s.Bach--open-GoldbergVariationsBwv988piano-28Variatio27A2Clav.CanoneAllaNona-Variatio28A2Clav..mp3"
+    },
+    {
+     "t": "Variatio 29. a 1 ovvero 2 Clav.",
+     "ia": "OpenGoldbergVariations/KimikoIshizaka-J.s.Bach--open-GoldbergVariationsBwv988piano-29Variatio29A1Ovvero2Clav..mp3"
+    },
+    {
+     "t": "Variatio 30. a 1 Clav. Quodlibet",
+     "ia": "OpenGoldbergVariations/KimikoIshizaka-J.s.Bach--open-GoldbergVariationsBwv988piano-30Variatio30A1Clav.Quodlibet.mp3"
+    },
+    {
+     "t": "Aria da capo",
+     "calm": true,
+     "ia": "OpenGoldbergVariations/KimikoIshizaka-J.s.Bach--open-GoldbergVariationsBwv988piano-31AriaDaCapoEFine.mp3"
+    }
+   ],
+   "listed": true,
+   "note": "Open Goldberg Variations. 파일 하나에 변주 27·28이 함께 들어 있다."
+  },
+  {
+   "composer": "Johann Sebastian Bach",
+   "work": "Toccata and Fugue in D minor, BWV 565",
+   "category": "solo",
+   "performer": "Norbert Schenk (organ)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Bach, Toccata und Fuge d-moll BWV 565, Norbert Schenk.mp3"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Joseph Haydn",
+   "work": "Trumpet Concerto in E-flat major, Hob. VIIe:1",
+   "category": "concerto",
+   "performer": "Real Filharmonía de Galicia",
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "movements": [
+    {
+     "t": "I. Allegro",
+     "commons": "Real Filharmonía de Galicia - Haydn's Trumpet Concerto in E-flat major, Hob.VIIe-1 - I. Allegro.ogg"
+    },
+    {
+     "t": "II. Andante",
+     "commons": "Real Filharmonía de Galicia - Haydn's Trumpet Concerto in E-flat major, Hob.VIIe-1 - II. Andante.ogg",
+     "calm": true
+    },
+    {
+     "t": "III. Allegro",
+     "commons": "Real Filharmonía de Galicia - Haydn's Trumpet Concerto in E-flat major, Hob.VIIe-1 - III. Finale allegro.ogg"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Joseph Haydn",
+   "work": "String Quartet in D major, Op. 64 No. 5, Hob. III:63 \"Lark\"",
+   "category": "chamber",
+   "performer": "Musopen",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": "I. Allegro moderato",
+     "ia": "MusopenCollectionAsFlac/Haydn_StringQuartetInDMajorOp.64/JosephHaydn-StringQuartetInDOp.645H363Lark-01-AllegroModerato.mp3"
+    },
+    {
+     "t": "II. Adagio. Cantabile",
+     "ia": "MusopenCollectionAsFlac/Haydn_StringQuartetInDMajorOp.64/JosephHaydn-StringQuartetInDOp.645H363Lark-02-AdagioCantabile.mp3",
+     "calm": true
+    },
+    {
+     "t": "III. Menuetto. Allegretto",
+     "ia": "MusopenCollectionAsFlac/Haydn_StringQuartetInDMajorOp.64/JosephHaydn-StringQuartetInDOp.645H363Lark-03-MenuettoAllegretto.mp3"
+    },
+    {
+     "t": "IV. Finale. Vivace",
+     "ia": "MusopenCollectionAsFlac/Haydn_StringQuartetInDMajorOp.64/JosephHaydn-StringQuartetInDOp.645H363Lark-04-FinaleVivace.mp3"
+    }
+   ]
+  },
+  {
+   "composer": "Wolfgang Amadeus Mozart",
+   "work": "Serenade No. 13 in G major, K. 525 \"Eine kleine Nachtmusik\"",
+   "category": "orchestra",
+   "performer": "Musopen",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": "I. Allegro",
+     "commons": "Mozart K525 Serenade in G Major 1 - Allegro.ogg"
+    },
+    {
+     "t": "II. Romanze. Andante",
+     "commons": "Mozart K525 Serenade in G Major 2 - Romance.ogg",
+     "calm": true
+    },
+    {
+     "t": "III. Menuetto. Allegretto",
+     "commons": "Mozart K525 Serenade in G Major 3 - Minuet.ogg"
+    },
+    {
+     "t": "IV. Rondo. Allegro",
+     "commons": "Mozart K525 Serenade in G Major 4 - Rondo.ogg"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Wolfgang Amadeus Mozart",
+   "work": "Symphony No. 40 in G minor, K. 550",
+   "category": "orchestra",
+   "performer": "Musopen Symphony Orchestra",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": "I. Molto allegro",
+     "ia": "MusopenCollectionAsFlac/Mozart_SymphonyNo.40inGMinor/WolfgangAmadeusMozart-SymphonyNo.40InGMinorK.550-01-MoltoAllegro.mp3"
+    },
+    {
+     "t": "II. Andante",
+     "ia": "MusopenCollectionAsFlac/Mozart_SymphonyNo.40inGMinor/WolfgangAmadeusMozart-SymphonyNo.40InGMinorK.550-02-Andante.mp3",
+     "calm": true
+    },
+    {
+     "t": "III. Menuetto. Allegretto",
+     "ia": "MusopenCollectionAsFlac/Mozart_SymphonyNo.40inGMinor/WolfgangAmadeusMozart-SymphonyNo.40InGMinorK.550-03-MenuettoAllegretto.mp3"
+    },
+    {
+     "t": "IV. Allegro assai",
+     "ia": "MusopenCollectionAsFlac/Mozart_SymphonyNo.40inGMinor/WolfgangAmadeusMozart-SymphonyNo.40InGMinorK.550-04-AllegroAssai.mp3"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Wolfgang Amadeus Mozart",
+   "work": "Clarinet Concerto in A major, K. 622",
+   "category": "concerto",
+   "performer": "William McColl (clarinet)",
+   "license": "CC BY-SA 2.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "movements": [
+    {
+     "t": "I. Allegro",
+     "commons": "Wolfgang Amadeus Mozart - Clarinet Concerto - 1. Allegro.ogg"
+    },
+    {
+     "t": "II. Adagio",
+     "commons": "Wolfgang Amadeus Mozart - Clarinet Concerto - 2. Adagio.ogg",
+     "calm": true
+    },
+    {
+     "t": "III. Rondo. Allegro",
+     "commons": "Wolfgang Amadeus Mozart - Clarinet Concerto - 3. Allegro.ogg"
+    }
+   ],
+   "listed": true,
+   "note": "목록의 K. 626은 레퀴엠 번호다. 클라리넷 협주곡은 K. 622."
+  },
+  {
+   "composer": "Wolfgang Amadeus Mozart",
+   "work": "Le nozze di Figaro, K. 492: Overture",
+   "category": "orchestra",
+   "performer": "Musopen",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "ia": "MusopenCollectionAsFlac/Mozart_MarriageOfFigaro/WolfgangAmadeusMozart-MarriageOfFigaro.mp3"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Wolfgang Amadeus Mozart",
+   "work": "Le nozze di Figaro, K. 492: \"Voi che sapete\"",
+   "category": "vocal",
+   "performer": "Nellie Melba (soprano), c. 1907",
+   "license": "Public domain (published before 1926)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Mozart - Melba - Voi che sapete cosa é amor (Les Noces de Figaro).ogg"
+    }
+   ],
+   "listed": true,
+   "mono": true,
+   "note": "역사적 녹음(잡음 있음). 목록의 'Aria from Marriage of Figaro'는 아리아를 특정하지 않아 가장 잘 알려진 케루비노의 아리아를 골랐다."
+  },
+  {
+   "composer": "Wolfgang Amadeus Mozart",
+   "work": "Die Zauberflöte, K. 620: Overture",
+   "category": "orchestra",
+   "performer": "Musopen",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "ia": "MusopenCollectionAsFlac/Mozart_MagicFluteOverture/WolfgangAmadeusMozart-MagicFluteOverture.mp3"
+    }
+   ]
+  },
+  {
+   "composer": "Wolfgang Amadeus Mozart",
+   "work": "Die Zauberflöte, K. 620: \"Der Hölle Rache kocht in meinem Herzen\"",
+   "category": "vocal",
+   "performer": "Sandra Partridge (soprano), Siam Philharmonic Orchestra, Trisdee na Patalung",
+   "license": "CC BY 2.5",
+   "license_url": "https://creativecommons.org/licenses/by/2.5/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Der Hoelle Rache.ogg"
+    }
+   ],
+   "listed": true,
+   "note": "2006 방콕 오페라 실황"
+  },
+  {
+   "composer": "Ludwig van Beethoven",
+   "work": "Bagatelle No. 25 in A minor, WoO 59 \"Für Elise\"",
+   "category": "piano",
+   "performer": "V Gao",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "FurElise.ogg"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Ludwig van Beethoven",
+   "work": "Piano Sonata No. 8 in C minor, Op. 13 \"Pathétique\"",
+   "category": "piano",
+   "performer": "Daniel Veesey",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "movements": [
+    {
+     "t": "I. Grave – Allegro di molto e con brio",
+     "commons": "Daniel Veesey - 01 - Sonata 8 Pathetique - I Grave - Allegro di molto e con brio.ogg"
+    },
+    {
+     "t": "II. Adagio cantabile",
+     "commons": "Daniel Veesey - 02 - Sonata 8 Pathetique - II Adagio cantabile.ogg",
+     "calm": true
+    },
+    {
+     "t": "III. Rondo. Allegro",
+     "commons": "Daniel Veesey - 03 - Sonata 8 Pathetique - III Rondo Allegro.ogg"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Ludwig van Beethoven",
+   "work": "Piano Sonata No. 14 in C-sharp minor, Op. 27 No. 2 \"Moonlight\"",
+   "category": "piano",
+   "performer": "Paul Pitman",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": "I. Adagio sostenuto",
+     "commons": "Ludwig van Beethoven - sonata no. 14 in c sharp minor 'moonlight', op. 27 no. 2 - i. adagio sostenuto.ogg",
+     "calm": true
+    },
+    {
+     "t": "II. Allegretto",
+     "commons": "Moonlight Sonata Allegretto.ogg"
+    },
+    {
+     "t": "III. Presto agitato",
+     "commons": "Moonlight Sonata Presto.ogg"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Ludwig van Beethoven",
+   "work": "Symphony No. 3 in E-flat major, Op. 55 \"Eroica\"",
+   "category": "orchestra",
+   "performer": "Musopen Symphony Orchestra",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": "I. Allegro con brio",
+     "ia": "MusopenCollectionAsFlac/Beethoven_SymphonyNo.3Eroica/LudwigVanBeethoven-SymphonyNo.3InEFlatMajorEroicaOp.55-01-AllegroConBrio.mp3"
+    },
+    {
+     "t": "II. Marcia funebre. Adagio assai",
+     "ia": "MusopenCollectionAsFlac/Beethoven_SymphonyNo.3Eroica/LudwigVanBeethoven-SymphonyNo.3InEFlatMajorEroicaOp.55-02-MarciaFunebreAdagioAssai.mp3"
+    },
+    {
+     "t": "III. Scherzo. Allegro vivace",
+     "ia": "MusopenCollectionAsFlac/Beethoven_SymphonyNo.3Eroica/LudwigVanBeethoven-SymphonyNo.3InEFlatMajorEroicaOp.55-03-ScherzoAllegroVivace.mp3"
+    },
+    {
+     "t": "IV. Finale. Allegro molto",
+     "ia": "MusopenCollectionAsFlac/Beethoven_SymphonyNo.3Eroica/LudwigVanBeethoven-SymphonyNo.3InEFlatMajorEroicaOp.55-04-FinaleAllegroMolto.mp3"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Ludwig van Beethoven",
+   "work": "Symphony No. 5 in C minor, Op. 67",
+   "category": "orchestra",
+   "performer": "Musopen",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": "I. Allegro con brio",
+     "commons": "Ludwig van Beethoven - symphony no. 5 in c minor, op. 67 - i. allegro con brio.ogg"
+    },
+    {
+     "t": "II. Andante con moto",
+     "commons": "Ludwig van Beethoven - symphony no. 5 in c minor, op. 67 - ii. andante con moto.ogg"
+    },
+    {
+     "t": "III. Allegro",
+     "commons": "Ludwig van Beethoven - symphony no. 5 in c minor, op. 67 - iii. allegro.ogg"
+    },
+    {
+     "t": "IV. Allegro",
+     "commons": "Ludwig van Beethoven - symphony no. 5 in c minor, op. 67 - iv. allegro.ogg"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Franz Schubert",
+   "work": "Erlkönig, D. 328",
+   "category": "vocal",
+   "performer": "Beal, Campbell (Concert Films Corporation, 1948)",
+   "license": "Public domain (US, copyright not renewed)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Schubert - Erlkönig (Beal, Campbell).flac"
+    }
+   ],
+   "listed": true,
+   "mono": true
+  },
+  {
+   "composer": "Franz Schubert",
+   "work": "An die Musik, D. 547",
+   "category": "vocal",
+   "performer": "Adrien Poupin (voice), Armelle Mathis (piano)",
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "An die Musik (Schubert D.547).ogg",
+     "calm": true
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Franz Schubert",
+   "work": "Piano Sonata in A major, D. 664",
+   "category": "piano",
+   "performer": "Paul Pitman",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": "I. Allegro moderato",
+     "ia": "MusopenCollectionAsFlac/Schubert_SonataInAMajorD.664/FranzSchubert-SonataInAMajorD.664-01-AllegroModerato.mp3",
+     "calm": true
+    },
+    {
+     "t": "II. Andante",
+     "ia": "MusopenCollectionAsFlac/Schubert_SonataInAMajorD.664/FranzSchubert-SonataInAMajorD.664-02-Andante.mp3",
+     "calm": true
+    },
+    {
+     "t": "III. Allegro",
+     "ia": "MusopenCollectionAsFlac/Schubert_SonataInAMajorD.664/FranzSchubert-SonataInAMajorD.664-03-Allegro.mp3"
+    }
+   ]
+  },
+  {
+   "composer": "Frédéric Chopin",
+   "work": "Nocturnes, Op. 9: No. 2 in E-flat major",
+   "category": "piano",
+   "performer": "Frank Lévy",
+   "license": "Public domain (Musopen, Set Chopin Free)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Chopin - Nocturne No. 2 in E-flat major, Op. 9 No. 2 (Frank Levy).flac",
+     "calm": true
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Frédéric Chopin",
+   "work": "Waltzes, Op. 64: No. 2 in C-sharp minor",
+   "category": "piano",
+   "performer": "Olga Gurevich",
+   "license": "Public domain (Musopen, Set Chopin Free)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Chopin - Waltz No. 7 in C-sharp minor, Op. 64 No. 2 (Olga Gurevich).flac"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Frédéric Chopin",
+   "work": "Études, Op. 10: No. 5 in G-flat major \"Black Keys\"",
+   "category": "piano",
+   "performer": "Martha Goldstein",
+   "license": "CC BY-SA 2.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Frederic Chopin - Opus 10 - Twelve Grand Etudes - G Flat Major.ogg"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Frédéric Chopin",
+   "work": "Études, Op. 10: No. 12 in C minor \"Revolutionary\"",
+   "category": "piano",
+   "performer": "Martha Goldstein",
+   "license": "CC BY-SA 2.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Frederic Chopin - Opus 10 - Twelve Grand Etudes - c minor.ogg"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Frédéric Chopin",
+   "work": "Mazurkas, Op. 17: No. 4 in A minor",
+   "category": "piano",
+   "performer": "Edward Neeman",
+   "license": "Public domain (Musopen, Set Chopin Free)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Chopin - Mazurka No. 13 in A minor, Op. 17 No. 4 (Edward Neeman).flac"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Frédéric Chopin",
+   "work": "Polonaise in A-flat major, Op. 53 \"Heroic\"",
+   "category": "piano",
+   "performer": "Giorgi Latsabidze",
+   "license": "Public domain (released by the performer)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Latsabidze plays Polonaise in A flat, Op. 53.ogg"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Frédéric Chopin",
+   "work": "Piano Concerto No. 1 in E minor, Op. 11 (version for piano and string quartet)",
+   "category": "concerto",
+   "performer": "Musopen",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "movements": [
+    {
+     "t": "I. Allegro maestoso",
+     "commons": "Chopin - Piano Concerto no. 1, Op. 11 (string quartet)-1.ogg"
+    },
+    {
+     "t": "II. Romance. Larghetto",
+     "commons": "Chopin - Piano Concerto no. 1, Op. 11 (string quartet)-2.ogg",
+     "calm": true
+    },
+    {
+     "t": "III. Rondo. Vivace",
+     "commons": "Chopin - Piano Concerto no. 1, Op. 11 (string quartet)-3.ogg"
+    }
+   ],
+   "listed": true,
+   "note": "관현악 반주 녹음은 자유 이용 가능한 것이 없어, 쇼팽 생전부터 쓰인 피아노+현악 4중주 편성을 넣었다."
+  },
+  {
+   "composer": "Frédéric Chopin",
+   "work": "Ballade No. 1 in G minor, Op. 23",
+   "category": "piano",
+   "performer": "Musopen",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "ia": "musopen-chopin/Ballade no. 1 - Op. 23.mp3"
+    }
+   ]
+  },
+  {
+   "composer": "Frédéric Chopin",
+   "work": "Fantaisie-Impromptu in C-sharp minor, Op. 66",
+   "category": "piano",
+   "performer": "Musopen",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "ia": "musopen-chopin/Fantasie Impromptu Op. 66.mp3"
+    }
+   ]
+  },
+  {
+   "composer": "Frédéric Chopin",
+   "work": "Preludes, Op. 28: No. 15 in D-flat major \"Raindrop\"",
+   "category": "piano",
+   "performer": "Musopen",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "ia": "musopen-chopin/Prelude Op. 28 no. 15.mp3",
+     "calm": true
+    }
+   ]
+  },
+  {
+   "composer": "Frédéric Chopin",
+   "work": "Nocturnes, Op. 27: No. 2 in D-flat major",
+   "category": "piano",
+   "performer": "Musopen",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "ia": "musopen-chopin/NocturneOp27No2.mp3",
+     "calm": true
+    }
+   ]
+  },
+  {
+   "composer": "Franz Liszt",
+   "work": "Grandes études de Paganini, S. 141: No. 3 in G-sharp minor \"La campanella\"",
+   "category": "piano",
+   "performer": "Romuald Greiss",
+   "license": "Public domain (released by the performer)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Liszt-La Campanella-Greiss.ogg"
+    }
+   ],
+   "listed": true,
+   "note": "1850년 부디노비치 피아노, 자브제 필하모닉 실황"
+  },
+  {
+   "composer": "Franz Liszt",
+   "work": "Piano Concerto No. 1 in E-flat major, S. 124",
+   "category": "concerto",
+   "performer": "Djordjević (Piano Society)",
+   "license": "CC BY-SA 2.5",
+   "license_url": "https://creativecommons.org/licenses/by-sa/2.5/",
+   "movements": [
+    {
+     "t": "I. Allegro maestoso",
+     "commons": "Liszt Piano Concerto 1 - mvt 1.ogg"
+    },
+    {
+     "t": "II. Quasi adagio",
+     "commons": "Liszt Piano Concerto 1 - mvt 2.ogg"
+    },
+    {
+     "t": "III. Allegretto vivace",
+     "commons": "Liszt Piano Concerto 1 - mvt 3.ogg"
+    },
+    {
+     "t": "IV. Allegro marziale animato",
+     "commons": "Liszt Piano Concerto 1 - mvt 4.ogg"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Felix Mendelssohn",
+   "work": "The Hebrides, Op. 26 \"Fingal's Cave\"",
+   "category": "orchestra",
+   "performer": "Musopen",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "ia": "MusopenCollectionAsFlac/Mendelssohn_Hebrides/FelixMendelssohn-HebridesOvertureFingalsCave.mp3"
+    }
+   ]
+  },
+  {
+   "composer": "Johannes Brahms",
+   "work": "Hungarian Dances, WoO 1: No. 5 (orchestral version)",
+   "category": "orchestra",
+   "performer": "Berlin Philharmonic, Arthur Nikisch (1920)",
+   "license": "Public domain (published before 1926)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Brahms nikisch hd5.ogg"
+    }
+   ],
+   "listed": true,
+   "mono": true,
+   "note": "역사적 녹음(잡음 있음)"
+  },
+  {
+   "composer": "Johannes Brahms",
+   "work": "Academic Festival Overture, Op. 80",
+   "category": "orchestra",
+   "performer": "Musopen",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Johannes Brahms - academic festival overture, op. 80.ogg"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Johannes Brahms",
+   "work": "Symphony No. 3 in F major, Op. 90",
+   "category": "orchestra",
+   "performer": "Musopen Symphony Orchestra",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": "I. Allegro con brio",
+     "ia": "MusopenCollectionAsFlac/Brahms_SymphonyNo.3inFMajor/JohannesBrahms-SymphonyNo.3InFMajorOp.90-01-AllegroConBrio.mp3"
+    },
+    {
+     "t": "II. Andante",
+     "ia": "MusopenCollectionAsFlac/Brahms_SymphonyNo.3inFMajor/JohannesBrahms-SymphonyNo.3InFMajorOp.90-02-Andante.mp3"
+    },
+    {
+     "t": "III. Poco allegretto",
+     "ia": "MusopenCollectionAsFlac/Brahms_SymphonyNo.3inFMajor/JohannesBrahms-SymphonyNo.3InFMajorOp.90-03-PocoAllegretto.mp3",
+     "calm": true
+    },
+    {
+     "t": "IV. Allegro",
+     "ia": "MusopenCollectionAsFlac/Brahms_SymphonyNo.3inFMajor/JohannesBrahms-SymphonyNo.3InFMajorOp.90-04-Allegro.mp3"
+    }
+   ]
+  },
+  {
+   "composer": "Pyotr Ilyich Tchaikovsky",
+   "work": "The Year 1812, Festival Overture in E-flat major, Op. 49",
+   "category": "orchestra",
+   "performer": "Skidmore College Orchestra",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Pyotr Ilyich Tchaikovsky - 1812 overture.ogg"
+    }
+   ],
+   "listed": true
+  },
+  {
+   "composer": "Antonín Dvořák",
+   "work": "String Quartet No. 12 in F major, Op. 96 \"American\"",
+   "category": "chamber",
+   "performer": "Musopen",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": "I. Allegro ma non troppo",
+     "ia": "MusopenCollectionAsFlac/Dvorak_StringQuartetNo.12inFMajorOp.96/AntonnDvorak-StringQuartetNo.12InFMajorOp.96American-01-AllegroMaNonTroppo.mp3"
+    },
+    {
+     "t": "II. Lento",
+     "ia": "MusopenCollectionAsFlac/Dvorak_StringQuartetNo.12inFMajorOp.96/AntonnDvorak-StringQuartetNo.12InFMajorOp.96American-02-Lento.mp3",
+     "calm": true
+    },
+    {
+     "t": "III. Molto vivace",
+     "ia": "MusopenCollectionAsFlac/Dvorak_StringQuartetNo.12inFMajorOp.96/AntonnDvorak-StringQuartetNo.12InFMajorOp.96American-03-MoltoVivace.mp3"
+    },
+    {
+     "t": "IV. Finale. Vivace ma non troppo",
+     "ia": "MusopenCollectionAsFlac/Dvorak_StringQuartetNo.12inFMajorOp.96/AntonnDvorak-StringQuartetNo.12InFMajorOp.96American-04-Finale-VivaceMaNonTroppo.mp3"
+    }
+   ]
+  },
+  {
+   "composer": "Edvard Grieg",
+   "work": "Peer Gynt Suite No. 1, Op. 46",
+   "category": "orchestra",
+   "performer": "Musopen",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": "I. Morning Mood",
+     "ia": "MusopenCollectionAsFlac/Greig_PeerGynt/EdvardGrieg-PeerGyntSuiteNo.1Op.46-01-Morning.mp3",
+     "calm": true
+    },
+    {
+     "t": "II. The Death of Åse",
+     "ia": "MusopenCollectionAsFlac/Greig_PeerGynt/EdvardGrieg-PeerGyntSuiteNo.1Op.46-02-AasesDeath.mp3",
+     "calm": true
+    },
+    {
+     "t": "III. Anitra's Dance",
+     "ia": "MusopenCollectionAsFlac/Greig_PeerGynt/EdvardGrieg-PeerGyntSuiteNo.1Op.46-03-AnitrasDream.mp3"
+    },
+    {
+     "t": "IV. In the Hall of the Mountain King",
+     "ia": "MusopenCollectionAsFlac/Greig_PeerGynt/EdvardGrieg-PeerGyntSuiteNo.1Op.46-04-InTheHallOfTheMountainKing.mp3"
+    }
+   ]
+  },
+  {
+   "composer": "Claude Debussy",
+   "work": "Suite bergamasque, L. 75: III. Clair de lune",
+   "category": "piano",
+   "performer": "Laurens Goedhart",
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Clair de lune (Claude Debussy) Suite bergamasque.ogg",
+     "calm": true
+    }
+   ]
+  },
+  {
+   "composer": "Sergei Rachmaninoff",
+   "work": "Piano Concerto No. 2 in C minor, Op. 18",
+   "category": "concerto",
+   "performer": "Musopen",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": "I. Moderato",
+     "commons": "Sergei Rachmaninoff - piano concerto no. 2 in c minor, op. 18 - i. moderato.ogg"
+    },
+    {
+     "t": "II. Adagio sostenuto",
+     "commons": "Sergei Rachmaninoff - piano concerto no. 2 in c minor, op. 18 - ii. adagio sostenuto.ogg",
+     "calm": true
+    },
+    {
+     "t": "III. Allegro scherzando",
+     "commons": "Sergei Rachmaninoff - piano concerto no. 2 in c minor, op. 18 - iii. allegro scherzando.ogg"
+    }
+   ],
+   "listed": true
+  }
+ ],
+ "missing": [
+  {
+   "composer": "Bach",
+   "work": "Partita for Violin No. 2 in D minor, BWV 1004",
+   "reason": "사라반드 악장이 자유 이용 녹음으로 없음(샤콘 등 일부만 있음)"
+  },
+  {
+   "composer": "Bach",
+   "work": "Invention No. 1 in C major, BWV 772",
+   "reason": "찾은 녹음(Marcelle Meyer 1948)은 미국에서 아직 보호됨"
+  },
+  {
+   "composer": "Haydn",
+   "work": "Symphony No. 94 in G major, Hob. I:94 \"Surprise\"",
+   "reason": "찾은 녹음(Koussevitzky 1929)은 미국에서 2029년까지 보호됨"
+  },
+  {
+   "composer": "Mozart",
+   "work": "Piano Sonata No. 16 in C major, K. 545",
+   "reason": "1악장만 있고, 나머지는 MIDI 합성음"
+  },
+  {
+   "composer": "Mozart",
+   "work": "Oboe Concerto in C major, K. 314",
+   "reason": "유럽에서만 만료된 LP 녹음(European Archive)뿐"
+  },
+  {
+   "composer": "Schubert",
+   "work": "Die Forelle, D. 550 / Ständchen, D. 957 No. 4 / Aufenthalt, D. 957 No. 5",
+   "reason": "자유 이용 녹음 없음(1920~30년대 녹음은 미국 보호)"
+  },
+  {
+   "composer": "Schubert",
+   "work": "Winterreise, D. 911 (Der Lindenbaum)",
+   "reason": "Hüsch 1933 녹음은 미국에서 2033년까지 보호됨"
+  },
+  {
+   "composer": "Schubert",
+   "work": "Piano Quintet in A major, D. 667 \"Trout\"",
+   "reason": "비영리·변경 금지(NC-ND) 녹음뿐"
+  },
+  {
+   "composer": "Beethoven",
+   "work": "Adelaide, Op. 46",
+   "reason": "자유 이용 녹음 없음"
+  },
+  {
+   "composer": "Beethoven",
+   "work": "Piano Trio in B-flat major, Op. 97 \"Archduke\"",
+   "reason": "Rubinstein·Heifetz·Feuermann 1941 녹음은 미국에서 보호됨"
+  },
+  {
+   "composer": "Liszt",
+   "work": "Mazeppa, S. 100 / Transcendental Étude No. 4 \"Mazeppa\" / Rigoletto: Paraphrase de concert, S. 434",
+   "reason": "자유 이용 녹음 없음"
+  },
+  {
+   "composer": "Rachmaninoff",
+   "work": "Rhapsody on a Theme of Paganini, Op. 43",
+   "reason": "작품 자체가 미국에서 2029년까지 저작권 보호(1934년 출판)"
+  }
+ ]
+}

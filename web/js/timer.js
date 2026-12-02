@@ -2,6 +2,7 @@
 import { store } from './store.js';
 import { player } from './player.js';
 import { todayKey } from './util.js';
+import { ambient } from './ambient.js';
 
 export const PHASE_NAME = { idle: '대기', focus: '집중', short: '짧은 휴식', long: '긴 휴식' };
 
@@ -128,7 +129,7 @@ class Timers extends EventTarget {
 
   // ── 수면 타이머 ──
   setSleep(mode, minutes = 0) {
-    if (this.sleep.fading) player.duckTo(1, 0.3);
+    if (this.sleep.fading) player.postTo(1, 0.3);
     this.sleep = { mode, endsAt: mode === 'time' ? Date.now() + minutes * 60000 : 0, fading: false, minutes };
     player.stopAfterTrack = mode === 'track';
     this.emit('sleep');
@@ -143,10 +144,11 @@ class Timers extends EventTarget {
     const s = this.sleep;
     if (s.mode === 'time') {
       const left = s.endsAt - Date.now();
-      if (left <= 8000 && !s.fading) { s.fading = true; player.duckTo(0, Math.max(0.5, left / 1000)); }
+      if (left <= 8000 && !s.fading) { s.fading = true; player.postTo(0, Math.max(0.5, left / 1000)); }
       if (left <= 0) {
         player.pause();
-        setTimeout(() => player.duckTo(1, 0.05), 500);
+        ambient.stopAll();
+        setTimeout(() => player.postTo(1, 0.05), 2500);
         this.sleep = { mode: 'off', endsAt: 0, fading: false };
         this.emit('sleep');
         this.emit('sleep-done');

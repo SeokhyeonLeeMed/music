@@ -2,9 +2,10 @@
 import { $, h, fmtTime, clamp, drag } from './util.js';
 import { backend } from './backend.js';
 import { icon, hydrateIcons } from './icons.js';
-import { store } from './store.js';
+import { store, CATEGORIES, CATEGORY_NAME } from './store.js';
 import { player, EQ_FREQS, EQ_PRESETS } from './player.js';
 import { timers, PHASE_NAME } from './timer.js';
+import { ambient, SOUNDS } from './ambient.js';
 import { THEMES, themePreview, WOOD_OPTIONS, VINYL_OPTIONS, SHELL_OPTIONS, VFD_OPTIONS } from './stages.js';
 import { app, toast, openDialog, closeDialog, seg, switchBtn, togglePopover, placePop, popoverOpen } from './ui.js';
 
@@ -36,7 +37,7 @@ function themeTab() {
   for (const [k, th] of Object.entries(THEMES)) {
     const c = h('button', { class: `theme-card${st.theme === k ? ' on' : ''}`, type: 'button', html: themePreview(k) },
       h('span.nm', th.name), h('span.ds', th.desc));
-    c.addEventListener('click', () => { st.theme = k; saveTheme(); openSettings('theme'); });
+    c.addEventListener('click', () => { st.theme = k; store.s.ui.themeBeforeScene = null; saveTheme(); openSettings('theme'); });
     cards.append(c);
   }
   const opts = [];
@@ -46,6 +47,10 @@ function themeTab() {
   } else if (st.theme === 'cassette') {
     opts.push(row('카세트 껍데기', seg(SHELL_OPTIONS, st.cassette.shell, (v) => { st.cassette.shell = v; saveTheme(); })),
       row('표시창 색', seg(VFD_OPTIONS, st.cassette.display, (v) => { st.cassette.display = v; saveTheme(); })));
+  } else if (st.theme === 'scene') {
+    opts.push(row('배경 소리와 함께', switchBtn(st.ambient.autoScene, (v) => { st.ambient.autoScene = v; store.save(); }),
+      h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '배경 소리를 켜면 풍경으로 바꾸고, 다 끄면 원래 테마로 돌아갑니다')),
+    hint('풍경은 가장 나중에 켠 배경 소리를 따릅니다(빗소리 → 비 오는 밤, 파도 → 해 질 녘 바다, 장작불, 바람 부는 들판, 숲속 시냇물, 반딧불 여름밤, 소음 세 가지). 아무것도 켜지 않으면 여름밤 하늘입니다.'));
   } else {
     const sw = h('div.swatches');
     const pick = h('input', { type: 'color', class: 'swatch-color', value: st.modern.accent, title: '직접 고르기' });
@@ -155,7 +160,7 @@ function keysTab() {
     [['Space'], '재생 / 일시정지'], [['Ctrl', '+', '→'], '다음 곡'], [['Ctrl', '+', '←'], '이전 곡 (3초가 지났으면 처음으로)'],
     [['→', '/', '←'], '5초 앞으로 / 뒤로 (Shift를 함께: 30초)'], [['Ctrl', '+', '↑', '/', '↓'], '소리 크게 / 작게'],
     [['M'], '음소거'], [['S'], '셔플'], [['R'], '반복 (전체 → 한 곡 → 끔)'], [['L'], '지금 곡 즐겨찾기'],
-    [['Q'], '재생 대기열'], [['F'], '집중 화면'], [['P'], '뽀모도로 시작 / 일시정지'], [['T'], '테마 바꾸기'],
+    [['Q'], '재생 대기열'], [['A'], '배경 소리 섞기 창'], [['F'], '집중 화면'], [['P'], '뽀모도로 시작 / 일시정지'], [['T'], '테마 바꾸기'],
     [['Ctrl', '+', 'F'], '검색 (/ 글쇠도 됩니다)'], [['↑', '/', '↓'], '목록에서 곡 고르기'], [['Enter'], '고른 곡 재생'],
     [['Delete'], '고른 곡을 플레이리스트에서 빼기'], [['Ctrl', '+', 'A'], '모두 고르기'], [['Esc'], '닫기 / 집중 화면 끝내기'],
     [['미디어 키'], '재생·다음·이전 (창이 뒤에 있어도)'],
@@ -209,15 +214,20 @@ export function openPicker(pid) {
 export function openTrackEditor(id) {
   const t = store.tracks.get(id);
   if (!t) return;
+  if (t.source === 'builtin') { openBuiltinInfo(t); return; }
   const f = {};
   const field = (key, label) => {
     f[key] = h('input', { type: 'text', value: t[key] || '' });
     f[key].addEventListener('keydown', (e) => e.stopPropagation());
     return row(label, f[key]);
   };
+  function catField() {
+    f.category = h('select.select', ...CATEGORIES.map(([k, l]) => h('option', { value: k, selected: (t.category || 'other') === k || null }, l)));
+    return row('분류', f.category);
+  }
   const size = t.size ? `${(t.size / 1048576).toFixed(1)} MB` : '';
   const body = h('div.dlg-body',
-    field('title', '제목'), field('composer', '작곡가'), field('performer', '연주자'), field('album', '앨범'),
+    field('title', '제목'), field('composer', '작곡가'), field('performer', '연주자'), field('album', '앨범'), catField(),
     h('dl.info-grid', h('dt', '길이'), h('dd', fmtTime(t.duration)), h('dt', '형식·크기'), h('dd', `${t.ext.toUpperCase()} · ${size}`),
       h('dt', '파일'), h('dd', t.path)),
     hint(backend.caps.tags ? '저장하면 파일 안의 태그(ID3 등)도 바뀝니다. 파일 이름은 그대로입니다.'
@@ -243,6 +253,23 @@ export function openTrackEditor(id) {
     backend.caps.reveal ? h('button.btn', { style: { marginRight: 'auto' }, 'data-icon': 'folder', onclick: () => backend.reveal(id) }, h('span', '탐색기에서 보기')) : h('span', { style: { marginRight: 'auto' } }),
     h('button.btn', { onclick: closeDialog }, '취소'), save] });
   f.title.focus();
+}
+
+function openBuiltinInfo(t) {
+  const link = (url, text) => h('a', { href: url, target: '_blank', rel: 'noopener', style: { color: 'var(--accent)' } }, text);
+  const body = h('div.dlg-body',
+    h('div', { style: { fontSize: '16px', fontWeight: 600, lineHeight: 1.4 } }, t.title),
+    h('dl.info-grid',
+      h('dt', '작곡가'), h('dd', t.composer),
+      h('dt', '연주'), h('dd', t.performer || '—'),
+      h('dt', '작품'), h('dd', t.work || t.title),
+      h('dt', '분류'), h('dd', CATEGORY_NAME[t.category] || '기타'),
+      h('dt', '길이'), h('dd', fmtTime(t.duration)),
+      h('dt', '녹음 출처'), h('dd', t.source_url ? link(t.source_url, t.source_name || t.source_url) : '—'),
+      h('dt', '라이선스'), h('dd', t.license || '—'),
+      t.credit ? h('dt', '저작자 표시') : null, t.credit ? h('dd', t.credit) : null),
+    hint('사이트에 함께 들어 있는 기본 곡입니다. 저작권이 끝났거나 자유 이용이 허락된(퍼블릭 도메인·CC) 녹음만 넣었습니다.'));
+  openDialog({ title: '곡 정보', body, foot: [h('button.btn', { onclick: closeDialog }, '닫기')] });
 }
 
 // ═════════ 타이머 팝오버 ═════════
@@ -344,7 +371,52 @@ export function renderEqPop(pop) {
   sync();
 }
 
+// ═════════ 배경 소리 ═════════
+export function renderAmbientPop(pop) {
+  const cfg = S().ambient;
+  const tiles = (group) => {
+    const grid = h('div.amb-grid');
+    for (const snd of SOUNDS.filter((x) => x.group === group)) {
+      const b = h('button', { class: 'amb-tile', type: 'button', 'data-icon': snd.icon, dataset: { id: snd.id } }, h('span', snd.name));
+      b.addEventListener('click', () => {
+        ambient.toggle(snd.id).catch((e) => toast(`소리를 만들지 못했습니다: ${e.message}`));
+      });
+      grid.append(b);
+    }
+    return grid;
+  };
+  const mixBox = h('div');
+  const masterIn = h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: cfg.master });
+  masterIn.addEventListener('input', () => ambient.setMaster(Number(masterIn.value)));
+  const draw = () => {
+    for (const b of pop.querySelectorAll('.amb-tile')) {
+      const id = b.dataset.id;
+      b.classList.toggle('on', ambient.isOn(id) || ambient.isLoading(id));
+      b.classList.toggle('loading', ambient.isLoading(id));
+      b.title = ambient.isLoading(id) ? '소리를 만드는 중…' : '';
+    }
+    const act = SOUNDS.filter((x) => ambient.isOn(x.id) || ambient.isLoading(x.id));
+    mixBox.replaceChildren(...(act.length ? [h('div.amb-sub', '켠 소리 크기')] : []), ...act.map((snd) => {
+      const r = h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: ambient.vol(snd.id) });
+      const v = h('span.v', `${Math.round(ambient.vol(snd.id) * 100)}`);
+      r.addEventListener('input', () => { ambient.setVolume(snd.id, Number(r.value)); v.textContent = `${Math.round(r.value * 100)}`; });
+      return h('div.amb-mix', h('span', snd.name), r, v);
+    }));
+  };
+  pop.replaceChildren(
+    h('div.pop-h', h('span', '배경 소리'), h('button.text-btn', { onclick: () => ambient.stopAll() }, '모두 끄기')),
+    h('div.amb-sub', { style: { marginTop: 0 } }, '소음'), tiles('noise'),
+    h('div.amb-sub', '자연의 소리'), tiles('nature'),
+    mixBox,
+    h('div.amb-mix', { style: { marginTop: '12px' } }, h('span', '전체 크기'), masterIn, h('span')),
+    h('div.pop-note', '음악과 따로 켜고 끕니다. 여러 소리를 함께 켜면 섞여 들립니다. 소리는 이 기기에서 바로 만들어지고(파일 없음), 처음 켤 때만 잠깐 걸립니다.'));
+  draw();
+  pop._tick = draw;
+}
+
 export function bindPopovers() {
+  $('#btn-ambient').addEventListener('click', (e) => togglePopover($('#pop-ambient'), e.currentTarget, renderAmbientPop));
+  ambient.on('change', () => { const p = popoverOpen(); if (p && p.id === 'pop-ambient') { p._tick(); hydrateIcons(p); } });
   $('#btn-timer').addEventListener('click', (e) => togglePopover($('#pop-timer'), e.currentTarget, renderTimerPop));
   $('#btn-eq').addEventListener('click', (e) => togglePopover($('#pop-eq'), e.currentTarget, renderEqPop));
   const tick = () => { const p = popoverOpen(); if (p?._tick) p._tick(); };

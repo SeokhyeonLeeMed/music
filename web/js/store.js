@@ -2,6 +2,13 @@
 import { debounce, uid } from './util.js';
 import { backend } from './backend.js';
 
+/** 분류(왼쪽 "분류" 아래, 플레이리스트보다 밑에 나온다) */
+export const CATEGORIES = [
+  ['piano', '피아노 독주'], ['orchestra', '관현악'], ['concerto', '협주곡'], ['chamber', '실내악'],
+  ['solo', '기악 독주'], ['vocal', '성악'], ['other', '기타'],
+];
+export const CATEGORY_NAME = Object.fromEntries(CATEGORIES);
+
 export const DEFAULT_STATE = {
   v: 1,
   settings: {
@@ -15,8 +22,9 @@ export const DEFAULT_STATE = {
     resumeOnStart: false,
     eq: { on: false, preset: 'flat', gains: [0, 0, 0, 0, 0] },
     pomodoro: { focus: 25, short: 5, long: 15, every: 4, breakMusic: 'pause', autoNext: true, chime: true, chimeVolume: 0.6 },
+    ambient: { vol: {}, master: 0.8, autoScene: true },
   },
-  ui: { focus: false, pomoVisible: false, sideOpen: false },
+  ui: { focus: false, pomoVisible: false, sideOpen: false, themeBeforeScene: null },
   volume: 0.8,
   muted: false,
   shuffle: false,
@@ -92,10 +100,12 @@ class Store extends EventTarget {
   /** 처음 켰을 때: 기본 앨범에서 잔잔한 곡만 모은 플레이리스트를 하나 만들어 둔다 */
   seed() {
     const calm = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 13, 15, 16, 24];
-    const ids = this.lib.tracks
+    const builtin = this.lib.tracks.filter((t) => t.source === 'builtin' && t.calm).map((t) => t.id);
+    const local = this.lib.tracks
       .filter((t) => t.album === 'The Best of Classical Piano' && calm.includes(t.trackNo))
       .sort((a, b) => a.trackNo - b.trackNo)
       .map((t) => t.id);
+    const ids = [...builtin, ...local];
     if (ids.length) { this.createPlaylist('잔잔한 곡', ids); this.s.seeded = true; }
     this.save();
   }
@@ -221,7 +231,11 @@ export function sorter(key, tracks) {
     case 'duration': return (a, b) => g(a).duration - g(b).duration;
     case 'duration-desc': return (a, b) => g(b).duration - g(a).duration;
     case 'added': return (a, b) => g(b).added - g(a).added;
-    default: return (a, b) => s(g(a).album, g(b).album) || (g(a).trackNo || 9999) - (g(b).trackNo || 9999) || s(g(a).title, g(b).title);
+    default: {
+      // 기본 곡은 정해 둔 차례(작곡가 시대순), 그다음 내 폴더 곡은 앨범·트랙 번호 순
+      const key = (id) => { const t = g(id); return t.sortKey || `1-${t.album}-${String(t.trackNo || 9999).padStart(5, '0')}-${t.title}`; };
+      return (a, b) => s(key(a), key(b));
+    }
   }
 }
 

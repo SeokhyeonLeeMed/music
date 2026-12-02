@@ -1,6 +1,7 @@
 // 무대 그림: 턴테이블 / 카세트 데크 / 모던. 모두 SVG 하나로 그리고 frame()에서 움직인다.
 import { clamp, hashStr, surname, fmtTime } from './util.js';
 import { backend } from './backend.js';
+import { SceneStage } from './scenes.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 function s(tag, attrs = {}, ...kids) {
@@ -709,6 +710,7 @@ export const THEMES = {
   turntable: { name: '턴테이블', desc: '나무 받침, 돌아가는 음반, 진행에 따라 움직이는 톤암', make: (r, cb) => new Turntable(r, cb) },
   cassette: { name: '카세트 데크', desc: '감기는 테이프, 형광 표시창의 레벨미터', make: (r, cb) => new Cassette(r, cb) },
   modern: { name: '모던', desc: '흰 바탕(또는 어두운 바탕)에 글자 표지 하나', make: (r, cb) => new Modern(r, cb) },
+  scene: { name: '풍경', desc: '배경 소리에 맞춰 바뀌는 비·파도·장작불·밤 풍경', make: (r, cb) => new SceneStage(r, cb) },
 };
 
 /** 설정 창의 작은 미리보기 그림 */
@@ -718,6 +720,9 @@ export function themePreview(kind) {
   }
   if (kind === 'cassette') {
     return `<svg class="pv" viewBox="0 0 220 92" preserveAspectRatio="xMidYMid slice"><rect width="220" height="92" fill="#141518"/><rect x="50" y="8" width="120" height="56" rx="4" fill="#353331"/><rect x="58" y="14" width="104" height="30" fill="#efede6"/><rect x="80" y="26" width="60" height="14" rx="3" fill="#0c0c0c"/><circle cx="92" cy="33" r="5" fill="#ecebe7"/><circle cx="128" cy="33" r="5" fill="#ecebe7"/><rect x="50" y="70" width="120" height="16" fill="#040606"/><g fill="#4fe0cf">${Array.from({ length: 12 }, (_, i) => `<rect x="${110 + i * 4.5}" y="74" width="3" height="8" opacity="${i < 8 ? 1 : 0.2}"/>`).join('')}</g><text x="56" y="82" font-family="SP Mono" font-size="9" fill="#4fe0cf">1:24</text></svg>`;
+  }
+  if (kind === 'scene') {
+    return `<svg class="pv" viewBox="0 0 220 92" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="pvs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18203a"/><stop offset=".55" stop-color="#4a3b63"/><stop offset="1" stop-color="#e3906f"/></linearGradient></defs><rect width="220" height="50" fill="url(#pvs)"/><circle cx="150" cy="50" r="9" fill="#ffd9a8"/><rect y="50" width="220" height="42" fill="#22304d"/><path d="M0 62 Q30 58 60 62 T120 62 T180 62 T240 62" stroke="#8ea3c8" fill="none" opacity=".5"/><path d="M0 80 Q40 72 80 80 T160 80 T240 80 V92 H0Z" fill="#2b2530"/><path d="M0 80 Q40 72 80 80 T160 80 T240 80" stroke="#e8eef8" fill="none"/></svg>`;
   }
   return `<svg class="pv" viewBox="0 0 220 92" preserveAspectRatio="xMidYMid slice"><rect width="220" height="92" fill="#fafafa"/><rect x="78" y="10" width="64" height="64" fill="#2f5bea"/><text x="84" y="48" font-family="SP Latin" font-weight="700" font-size="17" fill="#fff">Chopin</text><rect x="84" y="54" width="52" height="1" fill="#fff"/><g fill="#2f5bea">${Array.from({ length: 16 }, (_, i) => `<rect x="${78 + i * 4}" y="${86 - (3 + ((i * 7) % 6))}" width="2.6" height="${3 + ((i * 7) % 6)}"/>`).join('')}</g></svg>`;
 }

@@ -56,6 +56,7 @@ export async function readTags(file) {
         const desc = decodeText(enc, body.subarray(1, e));
         const val = decodeText(enc, body.subarray(e + (enc === 1 || enc === 2 ? 2 : 1)));
         if (desc.toUpperCase() === 'PERFORMER') out.performer = val;
+        else if (desc.toUpperCase() === 'CATEGORY') out.category = val.toLowerCase();
       } else if (id === 'TPE3' && !out.performer) out.performer = decodeText(enc, body.subarray(1));
       else if (id === 'APIC' && !out.art) {
         const m = body.indexOf(0, 1);

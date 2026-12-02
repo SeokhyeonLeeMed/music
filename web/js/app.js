@@ -2,10 +2,12 @@
 import { $, h, fmtTime, clamp, drag, surname } from './util.js';
 import { backend, detectBackend } from './backend.js';
 import { hydrateIcons, setIcon } from './icons.js';
-import { store } from './store.js';
+import { store, CATEGORY_NAME } from './store.js';
 import { player } from './player.js';
 import { timers, PHASE_NAME } from './timer.js';
 import { THEMES } from './stages.js';
+import { ambient } from './ambient.js';
+import { SCENE_NAMES } from './scenes.js';
 import { app, toast, closeMenu, menuKey, menuOpen, closePopover, popoverOpen } from './ui.js';
 import * as list from './list.js';
 import * as dlg from './dialogs.js';
@@ -45,16 +47,43 @@ function applyTheme() {
     });
   }
   $('#stage-visual').style.aspectRatio = { turntable: '1100 / 760', cassette: '1000 / 760', modern: '600 / 700' }[st.theme] || '';
+  $('#stage').classList.toggle('scene-mode', st.theme === 'scene');
   stage.setOptions(st[st.theme] || {});
   stage.setTrack(player.track());
-  $('#stage-theme-name').textContent = { turntable: 'Turntable', cassette: 'Cassette Deck', modern: '' }[st.theme] || '';
+  updateThemeName();
 }
 darkMQ.addEventListener('change', () => { if (store.s.settings.modern.mode === 'system') applyTheme(); });
+
+function updateThemeName() {
+  const th = store.s.settings.theme;
+  $('#stage-theme-name').textContent = th === 'scene' ? (SCENE_NAMES[ambient.primary() || 'calm'] || '')
+    : { turntable: 'Turntable', cassette: 'Cassette Deck', modern: '' }[th] || '';
+}
+
+/** 배경 소리를 켜면 풍경 테마로, 다 끄면 원래 테마로(설정에서 끌 수 있음) */
+function onAmbientChange() {
+  const st = store.s.settings, ui = store.s.ui;
+  const on = ambient.active().length + [...ambient.loading].length > 0;
+  $('#btn-ambient').classList.toggle('on', on);
+  if (on && st.ambient.autoScene && st.theme !== 'scene') {
+    ui.themeBeforeScene = st.theme;
+    st.theme = 'scene';
+    store.save();
+    applyTheme();
+  } else if (!on && ui.themeBeforeScene && st.theme === 'scene') {
+    st.theme = ui.themeBeforeScene;
+    ui.themeBeforeScene = null;
+    store.save();
+    applyTheme();
+  }
+  updateThemeName();
+}
 
 function cycleTheme() {
   const keys = Object.keys(THEMES);
   const st = store.s.settings;
   st.theme = keys[(keys.indexOf(st.theme) + 1) % keys.length];
+  store.s.ui.themeBeforeScene = null;
   store.save();
   applyTheme();
   toast(`테마: ${THEMES[st.theme].name}`);
@@ -68,7 +97,8 @@ function renderNow() {
   const pb = store.s.playback;
   const meta = [];
   if (t?.performer) meta.push(`연주 ${t.performer}`);
-  if (t?.album) meta.push(t.album);
+  if (t?.source === 'builtin') meta.push(CATEGORY_NAME[t.category] || '기본 곡');
+  else if (t?.album) meta.push(t.album);
   $('#np-meta').textContent = meta.join('  ·  ');
   $('#bar-title').textContent = t ? t.title : '—';
   $('#bar-sub').textContent = t ? [t.composer || t.artist, t.performer].filter(Boolean).join(' · ') : '';
@@ -177,7 +207,7 @@ app.browserEmpty = () => {
 };
 app.afterFavChange = () => { list.renderSide(); store.s.view.type === 'fav' ? list.renderList() : list.refreshFavs(); renderNow(); };
 app.afterPlaylistChange = () => { list.renderSide(); list.renderList(); list.renderQueue(); };
-app.afterTrackEdit = (t) => { list.renderList(); if (t.id === player.cur) { renderNow(); player.updateMeta(t); } };
+app.afterTrackEdit = (t) => { list.renderSide(); list.renderList(); if (t.id === player.cur) { renderNow(); player.updateMeta(t); } };
 app.rescan = async () => {
   const res = await backend.rescan();
   store.setLibrary(res);
@@ -309,8 +339,8 @@ function bindBar() {
 function revealCurrent() {
   if (!player.cur) return;
   const ctx = store.s.playback.ctx;
-  if (ctx && ctx.type !== store.s.view.type) list.setView(ctx.type, ctx.id);
-  else if (ctx && ctx.type === 'playlist' && ctx.id !== store.s.view.id) list.setView('playlist', ctx.id);
+  const v = store.s.view;
+  if (ctx && (ctx.type !== v.type || (ctx.id ?? null) !== (v.id ?? null))) list.setView(ctx.type, ctx.id);
   requestAnimationFrame(() => document.querySelector(`#rows .row[data-id="${player.cur}"]`)?.scrollIntoView({ block: 'center' }));
 }
 
@@ -364,6 +394,7 @@ function bindKeys() {
       case 'f': toggleFocus(); break;
       case 'p': timers.toggle(); store.s.ui.pomoVisible = true; renderPomo(); toast(store.s.pomodoro.running ? `${PHASE_NAME[store.s.pomodoro.phase]} 시작` : '타이머 멈춤'); break;
       case 't': cycleTheme(); break;
+      case 'a': $('#btn-ambient').click(); break;
       case '/': e.preventDefault(); focusSearch(); break;
       default: return;
     }
@@ -378,6 +409,12 @@ function focusSearch() {
 }
 
 // ═════════ 그림 루프 ═════════
+const ambientInfo = {
+  get primary() { return ambient.primary(); },
+  isOn: (id) => ambient.isOn(id),
+  level: (id) => ambient.level(id),
+  timeline: (id) => ambient.timeline(id),
+};
 let last = performance.now();
 let lastPomo = 0;
 function loop(now) {
@@ -394,6 +431,7 @@ function loop(now) {
       spectrum: stageKind === 'modern' ? player.spectrum() : null,
       volume: store.s.muted ? 0 : store.s.volume,
       reduceMotion: store.s.settings.reduceMotion,
+      ambient: stageKind === 'scene' ? ambientInfo : null,
     });
     renderTime();
     if (now - lastPomo > 250) { lastPomo = now; if (!$('#pomo').hidden) renderPomo(); }
@@ -434,6 +472,7 @@ async function main() {
   });
   player.on('ended-all', () => toast('목록 끝까지 재생했습니다'));
   timers.on('change', renderPomo);
+  ambient.on('change', onAmbientChange);
   timers.on('phase', () => {
     const p = store.s.pomodoro;
     renderPomo();
