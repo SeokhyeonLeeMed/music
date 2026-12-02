@@ -472,7 +472,7 @@ class Player extends EventTarget {
     if (!('mediaSession' in navigator) || !t) return;
     navigator.mediaSession.metadata = new MediaMetadata({
       title: t.title, artist: t.composer || t.artist, album: t.album,
-      artwork: t.hasArt && backend.artUrl(t.id) ? [{ src: backend.artUrl(t.id) }] : [{ src: 'icon.svg', type: 'image/svg+xml', sizes: '64x64' }],
+      artwork: t.hasArt && backend.artUrl(t.id) ? [{ src: backend.artUrl(t.id) }] : [{ src: 'icons/icon-512.png', type: 'image/png', sizes: '512x512' }, { src: 'icons/icon-192.png', type: 'image/png', sizes: '192x192' }],
     });
   }
 

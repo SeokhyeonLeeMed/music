@@ -4,7 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study Player</title>
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="description" content="공부할 때 듣는 클래식 음악 플레이어 — 기본 곡, 배경 소리, 뽀모도로">
+<meta name="theme-color" content="#16120e">
+<meta name="apple-mobile-web-app-title" content="Study Player">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/themes.css">
@@ -12,7 +18,7 @@
 <body>
 <div class="app" id="app">
   <aside class="side" id="side">
-    <div class="brand"><span class="brand-mark">STUDY</span><span class="brand-sub">PLAYER</span></div>
+    <div class="brand"><img class="brand-logo" src="icons/logo.svg" alt="" width="26" height="26"><span class="brand-mark">STUDY</span><span class="brand-sub">PLAYER</span></div>
     <nav class="nav" id="nav-library"></nav>
     <div class="nav-head">
       <span>플레이리스트</span>

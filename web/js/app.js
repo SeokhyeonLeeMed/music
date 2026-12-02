@@ -31,6 +31,9 @@ function applyTheme() {
   root.style.setProperty('--accent-fg', st.theme === 'modern' ? (L > 0.6 ? '#111' : '#fff') : '');
   if (st.theme !== 'modern') root.style.removeProperty('--accent-fg');
   document.body.classList.toggle('reduce-motion', !!st.reduceMotion);
+  // 설치한 앱(웹 앱)의 제목 표시줄 색을 지금 테마의 왼쪽 막대 색에 맞춘다
+  const tc = getComputedStyle(root).getPropertyValue('--bg-2').trim();
+  if (tc) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', tc);
   if (stageKind !== st.theme) {
     stage?.destroy();
     stageKind = st.theme;

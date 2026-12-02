@@ -70,7 +70,30 @@ class Store extends EventTarget {
     this.setLibrary(lib);
     this.firstRun = !st || !st.v;
     this.s = merge(DEFAULT_STATE, st || {});
+    this.pruneBuiltin();
     if (this.firstRun) this.seed();
+  }
+
+  /** 기본 곡 목록에서 빠진 곡(예: Goldberg 변주 30곡)을 플레이리스트·즐겨찾기·대기열에서 지운다.
+   *  내 폴더 곡은 폴더를 아직 안 열었을 수도 있으니 건드리지 않는다. */
+  pruneBuiltin() {
+    if (![...this.tracks.values()].some((t) => t.source === 'builtin')) return; // 목록을 못 읽었으면 그대로
+    const gone = (id) => typeof id === 'string' && id.startsWith('pd-') && !this.tracks.has(id);
+    let n = 0;
+    const keep = (ids) => ids.filter((id) => (gone(id) ? (n++, false) : true));
+    for (const p of this.s.playlists) p.trackIds = keep(p.trackIds);
+    this.s.favorites = keep(this.s.favorites);
+    this.s.recent = this.s.recent.filter((r) => !gone(r.id));
+    const pb = this.s.playback;
+    pb.queue = keep(pb.queue);
+    if (pb.list.some(gone)) {
+      const cur = pb.list[pb.order[pb.pos]];
+      pb.list = pb.list.filter((id) => !gone(id));
+      pb.order = [...pb.list.keys()];
+      pb.pos = Math.max(-1, pb.list.indexOf(cur));
+    }
+    if (gone(pb.current)) { pb.current = null; pb.time = 0; }
+    if (n) this.save();
   }
 
   /** 브라우저 판: 처음엔 폴더가 없어 곡이 없다가 나중에 생기므로 그때 기본 플레이리스트를 만든다 */

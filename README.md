@@ -17,7 +17,8 @@ GitHub: `SeokhyeonLeeMed/music` (`web/`을 Actions로 Pages에 게시).
 | 상태 | 할 일 | 메모 |
 |---|---|---|
 | ✅ 완료 (2026-12-03) | Halidon 앨범 26곡 분할·정식 명칭·태그(분류 `piano` 포함), 플레이어, 사이트 게시 | 아래 각 절 |
-| ✅ 완료 (2026-12-03) | 배경 소리 10가지 + 풍경 테마, 분류, 기본 곡(Listening List 30작품 + 추가 12작품) | "배경 소리", "기본 곡" 절 |
+| ✅ 완료 (2026-12-03) | 배경 소리 10가지 + 풍경 테마, 분류, 기본 곡(Listening List 30작품 + 추가 12작품, 88트랙·9.5시간·542 MB) | "배경 소리", "기본 곡" 절 |
+| ✅ 완료 (2026-12-03) | 로고·앱 설치(매니페스트·아이콘) | "로고와 앱 설치" 절 |
 | ⏳ 남음 | Listening List 중 자유 이용 녹음이 없어 못 넣은 작품 | `web/music/CREDITS.md` 아래쪽 목록. 새 녹음이 Commons·archive.org에 올라오면 `tools/catalog/sources.json`에 넣고 `build_catalog.py` |
 | 💡 아이디어 | 다른 공부용 믹스 추가(로컬) | "새 믹스 추가" 절차. 곡 이름 확인을 빼먹지 말 것 |
 
@@ -66,11 +67,19 @@ GitHub: `SeokhyeonLeeMed/music` (`web/`을 Actions로 Pages에 게시).
 
 - **넣는 기준**(미국 GitHub에 올리므로 미국 기준까지): Musopen 녹음(퍼블릭 도메인 표시·CC0), 연주자가 직접 CC0·CC BY·CC BY-SA로 낸 녹음, 1925년 이전에 나온 녹음(미국 PD), 미국 정부(군악대) 녹음, 갱신되지 않아 PD가 된 미국 녹음. **넣지 않음**: Commons에서 "PD EU Audio"로만 표시된 1926~1960년대 녹음(예: Casals 1936~39, Koussevitzky 1929, Hüsch 1933, Fricsay 1953 — 미국에서 아직 보호), 비영리(NC)·변경 금지(ND), MIDI를 기계로 소리 낸 것(piano-midi.de 등), 작품 자체가 미국에서 보호 중인 것(라흐마니노프 「파가니니 주제 랩소디」, 1934).
 - **Listening List(Fall 2026)**: 목록은 "1st Mt", "aria"처럼 발췌를 가리키지만, 사용자 요구대로 **작품 전체**(모든 악장, 악장별 파일)를 넣었다. 목록 표기의 오류도 정식 명칭으로 바로잡았다(Clarinet Concerto는 K. 626이 아니라 **K. 622**, "Violin Suite No. 2"는 **Partita No. 2, BWV 1004**, Haydn "Trumpet Concert" → Trumpet Concerto, Hob. VIIe:1 등). 「피가로의 결혼」 아리아는 특정되지 않아 가장 잘 알려진 "Voi che sapete"와 서곡을 넣었다.
-- 넣은 작품(★ = Listening List): Bach 첼로 모음곡 1번★·Goldberg 변주곡★(Kimiko Ishizaka, CC0)·토카타와 푸가★, Haydn 트럼펫 협주곡★·현악 4중주 "종달새", Mozart 「아이네 클라이네 나흐트무지크」★·교향곡 40번★·클라리넷 협주곡★·「피가로」 서곡★·"Voi che sapete"★(Melba)·「마술피리」 서곡·밤의 여왕 아리아★, Beethoven 「엘리제를 위하여」★·「비창」★·「월광」★·교향곡 3번★·5번★, Schubert 「마왕」★·「음악에게」★·소나타 D. 664, Chopin 녹턴 Op. 9-2★·왈츠 Op. 64-2★·에튀드 Op. 10-5★·10-12★·마주르카 Op. 17-4★·「영웅」 폴로네즈★·피아노 협주곡 1번★(피아노+현악 4중주판)·발라드 1번·환상즉흥곡·「빗방울」 전주곡·녹턴 Op. 27-2, Liszt 「라 캄파넬라」★·피아노 협주곡 1번★, Mendelssohn 「핑갈의 동굴」, Brahms 헝가리 춤곡 5번★(Nikisch 1920)·「대학 축전 서곡」★·교향곡 3번, Tchaikovsky 「1812년」★, Dvořák 「아메리카」 4중주, Grieg 「페르 귄트」 모음곡 1번, Debussy 「달빛」, Rachmaninoff 피아노 협주곡 2번★.
+- 넣은 작품(★ = Listening List): Bach 첼로 모음곡 1번★·Goldberg 변주곡 중 아리아★(Kimiko Ishizaka, CC0)·토카타와 푸가★, Haydn 트럼펫 협주곡★·현악 4중주 "종달새", Mozart 「아이네 클라이네 나흐트무지크」★·교향곡 40번★·클라리넷 협주곡★·「피가로」 서곡★·"Voi che sapete"★(Melba)·「마술피리」 서곡·밤의 여왕 아리아★, Beethoven 「엘리제를 위하여」★·「비창」★·「월광」★·교향곡 3번★·5번★, Schubert 「마왕」★·「음악에게」★·소나타 D. 664, Chopin 녹턴 Op. 9-2★·왈츠 Op. 64-2★·에튀드 Op. 10-5★·10-12★·마주르카 Op. 17-4★·「영웅」 폴로네즈★·피아노 협주곡 1번★(피아노+현악 4중주판)·발라드 1번·환상즉흥곡·「빗방울」 전주곡·녹턴 Op. 27-2, Liszt 「라 캄파넬라」★·피아노 협주곡 1번★, Mendelssohn 「핑갈의 동굴」, Brahms 헝가리 춤곡 5번★(Nikisch 1920)·「대학 축전 서곡」★·교향곡 3번, Tchaikovsky 「1812년」★, Dvořák 「아메리카」 4중주, Grieg 「페르 귄트」 모음곡 1번, Debussy 「달빛」, Rachmaninoff 피아노 협주곡 2번★.
 - 못 넣은 것과 이유는 `web/music/CREDITS.md` 아래쪽(Partita 2번·인벤션 1번·놀람 교향곡·K. 545·오보에 협주곡·송어·겨울 나그네·세레나데·Aufenthalt·Adelaide·대공 3중주·마제파 2곡·리골레토 패러프레이즈·파가니니 랩소디).
+- **긴 모음은 하나만**: Goldberg 변주곡처럼 곡이 아주 많은 모음(31곡)은 전부 넣지 않고 목록이 가리킨 곡(아리아) 하나만 둔다(사용자 요청 2026-12-03). 교향곡·소나타·협주곡·모음곡처럼 악장이 몇 개인 작품은 악장별로 모두 넣는다("악장별로 나뉜 건 괜찮다"). 기본 곡에서 빠진 곡은 저장된 플레이리스트·즐겨찾기·대기열에서 저절로 지운다(`store.js`의 `pruneBuiltin`, 아이디가 `pd-`인 것만).
 - **음량**: 작품마다 EBU R128로 재서 −20 LUFS에 맞추되 최대치 −1 dBFS를 넘지 않게 한 배율만 곱한다(악장 사이 셈여림은 그대로). mp3 128 kbps(역사적 모노 녹음은 96 kbps 모노). GitHub Pages 한도 1 GB 안에 들게 이 정도로 둔다.
-- **다시 만들기/추가**: `sources.json`에 작품을 넣고(`commons`: Commons 파일 이름, `ia`: archive.org `항목/경로`) `.venv\Scripts\python.exe tools\build_catalog.py`(`--only 이름`으로 일부만). 원본은 `tools/catalog/.cache/`(git 제외)에 남는다. **Wikimedia 파일 서버는 연속으로 받으면 429와 `Retry-After: 600`을 준다** — 스크립트는 Commons 파일 사이 20초를 쉬고 Retry-After를 지킨다. 그래서 Goldberg 31곡처럼 많은 것은 archive.org 사본(같은 CC0 앨범)에서 받는다.
+- **다시 만들기/추가**: `sources.json`에 작품을 넣고(`commons`: Commons 파일 이름, `ia`: archive.org `항목/경로`) `.venv\Scripts\python.exe tools\build_catalog.py`(`--only 이름`으로 일부만). 원본은 `tools/catalog/.cache/`(git 제외)에 남는다. **Wikimedia 파일 서버는 연속으로 받으면 429와 `Retry-After: 600`을 준다** — 스크립트는 Commons 파일 사이 20초를 쉬고 Retry-After를 지킨다. 그래서 여러 곡을 받을 때는 같은 녹음의 archive.org 사본이 있으면 그쪽을 쓴다(Goldberg 아리아는 archive.org `OpenGoldbergVariations`).
 - 곡 아이디는 `작곡가-작품-NN`(slug)이라 다시 만들어도 같다 → 플레이리스트가 이어진다. 사이트에서는 `pd-` 앞붙이.
+
+## 로고와 앱 설치
+
+- 로고 `web/icons/logo.svg`: 음반 위에 톤암 자리로 연필이 놓인 모양(음악 + 공부). 검은 음반·크림색 라벨·호박색 연필. 둥근 사각형 속 글자 같은 흔한 모양은 피했다. 왼쪽 위 이름 옆, 탭 아이콘, 앱 아이콘, OS 미디어 표시에 쓴다.
+- 웹 앱 설치(Chrome·Edge "앱 설치", 휴대폰 "홈 화면에 추가"): `web/manifest.webmanifest`(id·start_url `./`, standalone, 배경·테마 색 `#16120e`), 아이콘 192·512(일반, 투명 배경), 마스커블 192·512(바탕을 채우고 로고를 0.7배로 — 원으로 잘려도 안전 영역 안), apple-touch-icon 180, favicon 32. Chrome 설치 검사(`Page.getInstallabilityErrors`) 오류 없음.
+- 설치한 앱의 제목 표시줄 색은 `<meta name="theme-color">`를 테마의 `--bg-2`로 바꿔 지금 테마를 따른다(`app.js`의 `applyTheme`).
+- 로고를 고치면 `node tools/render_icons.cjs web/icons/logo.svg web/icons`로 PNG를 다시 만든다(`... <폴더> preview`는 크기별·밝기별 확인 시트). 이미 설치한 앱의 아이콘은 Chrome이 다음 실행 때 매니페스트를 다시 읽어 바꾸며, 바뀌지 않으면 앱을 지우고 다시 설치한다.
 
 ## 폴더 구조
 
@@ -81,12 +90,14 @@ music/
 ├─ requirements.txt        mutagen, numpy, imageio-ffmpeg, yt-dlp  ← 주석에 한글 금지(pip가 cp949로 읽다 실패)
 ├─ tools/
 │  ├─ build_catalog.py     기본 곡 만들기(받기·음량·mp3·catalog.json·CREDITS.md)
+│  ├─ render_icons.cjs     로고 SVG → 아이콘 PNG(Playwright)
 │  ├─ catalog/sources.json 기본 곡 출처·라이선스·정식 명칭·분류(.cache/는 git 제외)
 │  ├─ split_mix.py         긴 믹스 → 곡별 mp3(draft / split / retag)
 │  ├─ tracklists/*.json    로컬 믹스 곡 목록(정식 명칭·연주자·확인 근거·분류)
 │  └─ test/e2e.cjs         기능 점검(Playwright)
 ├─ web/                    화면(그대로 Pages에 게시)
-│  ├─ index.html, icon.svg
+│  ├─ index.html, manifest.webmanifest(웹 앱 설치)
+│  ├─ icons/               logo.svg(원본), 앱 아이콘 PNG(일반·마스커블·애플·favicon)
 │  ├─ music/               기본 곡 mp3 + catalog.json + CREDITS.md
 │  ├─ css/ fonts.css · app.css(배치·부품) · themes.css(테마 색·풍경·섞기 창)
 │  ├─ fonts/               woff2 + OFL 라이선스
