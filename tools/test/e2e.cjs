@@ -133,16 +133,32 @@ const pl = (page, name) => sp(page, (n) => window.__sp.store.s.playlists.find((p
     await page.click('#btn-fav');
     ok(await sp(page, () => window.__sp.store.s.favorites.length === 1), '즐겨찾기 추가');
 
-    // 뽀모도로
-    await page.keyboard.press('p');
+    // 집중 타이머: 시작해도 음악은 저절로 켜지지 않는다
+    if (await sp(page, () => window.__sp.player.playing)) await page.click('#btn-play');
     await page.waitForTimeout(300);
-    ok(await sp(page, () => window.__sp.store.s.pomodoro.phase === 'focus' && window.__sp.store.s.pomodoro.running), '뽀모도로 집중 시작');
+    await page.keyboard.press('p');
+    await page.waitForTimeout(600);
+    ok(await sp(page, () => window.__sp.store.s.pomodoro.phase === 'focus' && window.__sp.store.s.pomodoro.running && !window.__sp.player.playing), '집중 타이머 시작: 음악은 저절로 켜지지 않음');
+    await page.click('#btn-play');
+    await page.waitForTimeout(300);
     await page.click('#pomo-skip');
     await page.waitForTimeout(600);
     ok(await sp(page, () => window.__sp.store.s.pomodoro.phase === 'short' && !window.__sp.player.playing), '건너뛰기 → 휴식, 음악 멈춤');
     await page.click('#pomo-skip');
     await page.waitForTimeout(600);
     ok(await sp(page, () => window.__sp.store.s.pomodoro.phase === 'focus' && window.__sp.player.playing), '휴식 끝 → 집중, 음악 다시');
+    // 휴식 중에 직접 틀었다 멈췄으면 다음 집중에도 그대로 멈춰 있다
+    await page.click('#pomo-skip');
+    await page.waitForTimeout(600);
+    await page.click('#btn-play');
+    await page.waitForTimeout(400);
+    await page.click('#btn-play');
+    await page.waitForTimeout(400);
+    await page.click('#pomo-skip');
+    await page.waitForTimeout(600);
+    ok(await sp(page, () => window.__sp.store.s.pomodoro.phase === 'focus' && !window.__sp.player.playing), '휴식 중 직접 멈춘 음악은 집중 때 저절로 켜지지 않음');
+    await page.click('#btn-play');
+    await page.waitForTimeout(300);
     await page.click('#pomo-close');
 
     // 배경 소리 → 풍경 테마 자동 전환 → 끄면 되돌아옴

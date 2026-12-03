@@ -128,7 +128,7 @@ function timerTab() {
     row('휴식 뒤 바로 집중', switchBtn(p.autoNext, (v) => { p.autoNext = v; store.save(); }), h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '끄면 휴식이 끝난 뒤 시작을 눌러야 합니다')),
     row('알림음', switchBtn(p.chime, (v) => { p.chime = v; store.save(); }), vol,
       h('button.text-btn', { onclick: () => player.chime('up', p.chimeVolume) }, '들어 보기')),
-    hint('집중을 시작하면 음악도 재생됩니다. 타이머는 아래 막대의 시계 단추나 P 키로 시작합니다.'),
+    hint('타이머를 시작해도 음악은 저절로 켜지지 않습니다. 휴식 때 일시정지된 음악만 다음 집중 때 이어집니다. 타이머는 아래 막대의 시계 단추나 P 키로 시작합니다.'),
   ];
 }
 

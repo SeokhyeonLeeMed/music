@@ -95,7 +95,8 @@ class Timers extends EventTarget {
     this.changed();
   }
 
-  /** 단계가 실제로 시작될 때 음악 처리 */
+  /** 단계가 실제로 시작될 때 음악 처리. 타이머를 시작해도 음악을 새로 틀지 않는다(2026-12-03 사용자 요구).
+   *  휴식 때 타이머가 멈춘 음악만 다음 집중 때 이어 튼다 */
   hooks(phase) {
     if (phase === 'focus') this.restoreMusic(true);
     else {
@@ -107,7 +108,7 @@ class Timers extends EventTarget {
 
   restoreMusic(startPlaying) {
     if (this.ducked) { player.duckTo(1, 2); this.ducked = false; }
-    if (startPlaying && (this.pausedByTimer || !player.playing)) player.play();
+    if (startPlaying && this.pausedByTimer && !player.playing) player.play();
     this.pausedByTimer = false;
   }
 
@@ -164,6 +165,8 @@ class Timers extends EventTarget {
 }
 
 export const timers = new Timers();
+// 휴식 중에 사용자가 직접 음악을 틀면 그 뒤로는 사용자 몫(다시 멈췄으면 집중 때 저절로 틀지 않는다)
+player.on('state', () => { if (player.playing) timers.pausedByTimer = false; });
 player.on('sleep-done', () => {
   timers.sleep = { mode: 'off', endsAt: 0, fading: false };
   timers.emit('sleep');
