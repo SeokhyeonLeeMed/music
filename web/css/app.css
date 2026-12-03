@@ -98,7 +98,7 @@ svg.i .fill { fill: currentColor; stroke: none; }
             text-wrap: balance; user-select: text; }
 .np-meta { font-size: 13px; color: var(--fg-2); margin-top: 6px; }
 
-/* 뽀모도로 */
+/* 집중 타이머 */
 .pomo { width: 100%; max-width: 420px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); flex: none; }
 .pomo-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--fg-2); }
 .pomo-phase { font-weight: 600; letter-spacing: .06em; color: var(--accent); }

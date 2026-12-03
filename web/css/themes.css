@@ -145,6 +145,8 @@
 .scene-hud .hud-wx { font-size: 13px; color: rgba(255,255,255,.86); margin-top: 2px; }
 @media (max-width: 860px) { .scene-hud { left: 16px; top: 48px; } .scene-hud .hud-time { font-size: 44px; } }
 .scene-tile { min-height: 54px; }
+.hud-sw { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.hud-sw-item { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--fg-2); cursor: pointer; }
 .scene-tile b { font-size: 13px; font-weight: 600; color: var(--fg); }
 .scene-tile span { font-size: 11px; color: var(--fg-3); }
 .scene-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }

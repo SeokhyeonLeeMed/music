@@ -1,4 +1,4 @@
-// 뽀모도로(집중/휴식)와 수면 타이머
+// 집중 타이머(뽀모도로식 집중/휴식)와 수면 타이머
 import { store } from './store.js';
 import { player } from './player.js';
 import { todayKey } from './util.js';

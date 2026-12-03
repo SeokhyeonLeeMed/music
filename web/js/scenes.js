@@ -1,5 +1,5 @@
 // "풍경" 테마: 배경 소리에 맞는 움직이는 그림(캔버스). 이미지 파일 없이 그린다.
-// 가장 나중에 켠 배경 소리가 풍경을 정하고, 아무것도 안 켰으면 고른 풍경(계절·실시간 서울·크리스마스)을 보여 준다.
+// 고른 풍경(현재 날씨·사계절·겨울 둘)을 보여 주고, ASMR을 고르면 가장 나중에 켠 배경 소리의 풍경을 보여 준다.
 import { weather, sunTimes, describe } from './weather.js';
 import * as land from './scenes-land.js';
 
@@ -399,11 +399,27 @@ class Noise {
 const MAKERS = {
   rain: () => new Rain(false), storm: () => new Rain(true), waves: () => new Waves(), fire: () => new Fire(),
   wind: () => new Wind(), stream: () => new land.Brook(), night: () => new land.SummerNight(true), calm: () => new land.SummerNight(false),
-  spring: () => new land.Lake('spring'), summer: () => new land.SummerNight(true), autumn: () => new land.Lake('autumn'), winter: () => new land.Winter(false), winterClear: () => new land.Winter(true),
+  spring: () => new land.Lake('spring'), summer: () => new land.SummerNight(true), autumn: () => new land.Lake('autumn'),
+  winter: () => new land.Winter(), winterClear: () => new land.WinterMorning(),
   white: () => new Noise('white'), pink: () => new Noise('pink'), brown: () => new Noise('brown'),
   live: () => new land.Live(), christmas: () => new land.Christmas(),
 };
 const NOISES = new Set(['white', 'pink', 'brown']);
+/** 일반 화면에서 판을 자를 때 남길 자리(0~1, 가로·세로). 지평선·물가 같은 중심이 보이게 */
+const ANCHOR = {
+  live: [0.56, 0.8], spring: [0.5, 0.7], autumn: [0.5, 0.7], summer: [0.5, 0.6], night: [0.5, 0.6], calm: [0.5, 0.6],
+  winter: [0.47, 0.7], winterClear: [0.45, 0.66], christmas: [0.4, 0.72], stream: [0.5, 0.66], waves: [0.5, 0.62],
+  fire: [0.5, 0.7], wind: [0.5, 0.66], rain: [0.5, 0.5], storm: [0.5, 0.5],
+};
+
+/** 고를 수 있는 풍경(설정 → 풍경, 무대 위 풍경 단추). asmr = 켠 배경 소리의 풍경 */
+export const VIEWS = [
+  ['live', '현재 날씨', '서울 시각·날씨'], ['spring', '봄', '벚꽃 호숫가'], ['summer', '여름', '반딧불 밤'], ['autumn', '가을', '단풍 호숫가'],
+  ['winter', '겨울(눈)', '눈 내리는 숲'], ['winterClear', '겨울(맑음)', '얼어붙은 아침'], ['asmr', 'ASMR', '배경 소리의 풍경'],
+];
+const VIEW_IDS = new Set(VIEWS.map((v) => v[0]));
+/** 예전 값(자동·크리스마스 등)을 지금 목록으로 */
+export const normView = (v) => (VIEW_IDS.has(v) ? v : v === 'christmas' ? 'winter' : 'live');
 
 /** 무대(stages.js의 다른 테마와 같은 모양) */
 export class SceneStage {
@@ -414,7 +430,7 @@ export class SceneStage {
     this.canvas.className = 'scene-canvas';
     this.shade = document.createElement('div');
     this.shade.className = 'scene-shade';
-    // 실시간 서울: 시계와 날씨
+    // 현재 날씨: 날짜·시계·날씨·일출 일몰(설정에서 하나씩 끌 수 있음)
     this.hud = document.createElement('div');
     this.hud.className = 'scene-hud';
     this.hud.hidden = true;
@@ -427,89 +443,116 @@ export class SceneStage {
     this.cur = null;
     this.prev = null;
     this.mix = 1;
+    this.FW = this.FH = 0;
     this.canvas.addEventListener('click', () => this.cb.onToggle());
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(root);
+    this.onWin = () => this.resize();
+    addEventListener('resize', this.onWin);
     this.resize();
   }
+  /** 풍경 판(CSS px): 전체 화면(집중 화면) 무대 모양으로 그려 두고, 일반 화면에서는 같은 배율로 잘라 보여 준다.
+   *  예전엔 무대 크기에 바로 맞춰 그려서, 집중 화면을 켜고 끌 때 그림이 가로나 세로 한쪽으로만 늘었다 줄었다. */
+  frameSize(cw, ch) {
+    const bar = document.getElementById('bar');
+    const fw = innerWidth || cw, fh = Math.max(1, (innerHeight || ch) - (bar?.offsetHeight || 0));
+    const A = Math.min(2.6, Math.max(0.42, fw / fh));
+    let W = cw / ch > A ? cw : ch * A, H = cw / ch > A ? cw / A : ch;
+    // 반올림 차이(몇 px)로 판을 다시 그리지 않게
+    if (this.fw && Math.abs(W - this.fw) <= 3 && Math.abs(H - this.fh) <= 3 && this.fw >= cw && this.fh >= ch) { W = this.fw; H = this.fh; }
+    this.fw = W; this.fh = H;
+    return [W, H];
+  }
   resize() {
-    const cw = this.root.clientWidth, ch = this.root.clientHeight;
-    // 화소 수 상한(약 240만): 큰 화면·고배율에서도 매 프레임 그리는 양을 묶어 둔다
-    const dpr = Math.min(2, devicePixelRatio || 1, Math.sqrt(2.4e6 / Math.max(1, cw * ch)));
+    const cw = Math.max(1, this.root.clientWidth), ch = Math.max(1, this.root.clientHeight);
+    const [W, H] = this.frameSize(cw, ch);
+    // 화소 수 상한(약 240만): 큰 화면·고배율에서도 매 프레임 그리는 양을 묶어 둔다(판 기준이라 집중 화면을 켜고 꺼도 같다)
+    const dpr = Math.min(2, devicePixelRatio || 1, Math.sqrt(2.4e6 / Math.max(1, W * H)));
     const w = Math.max(1, Math.round(cw * dpr)), h = Math.max(1, Math.round(ch * dpr));
-    if (w === this.canvas.width && h === this.canvas.height) return;
-    this.canvas.width = this.off.width = w;
-    this.canvas.height = this.off.height = h;
-    this.scenes.clear();
+    const FW = Math.max(w, Math.round(W * dpr)), FH = Math.max(h, Math.round(H * dpr));
+    if (w !== this.canvas.width || h !== this.canvas.height) {
+      this.canvas.width = this.off.width = w;
+      this.canvas.height = this.off.height = h;
+    }
+    if (FW !== this.FW || FH !== this.FH) { this.FW = FW; this.FH = FH; this.scenes.clear(); }
   }
   scene(id) {
     if (!this.scenes.has(id)) {
       const s = (MAKERS[id] || MAKERS.calm)();
-      s.init(this.canvas.width, this.canvas.height);
+      s.init(this.FW, this.FH);
       this.scenes.set(id, s);
     }
     return this.scenes.get(id);
   }
   setOptions(o) {
-    this.view = o?.view || 'auto';
+    this.view = normView(o?.view);
+    this.fallback = normView(o?.prevView) === 'asmr' ? 'live' : normView(o?.prevView);
     this.noiseColor = o?.noiseColor !== false;
+    this.hudOpt = { clock: true, date: true, weather: true, sun: true, ...(o?.hud || {}) };
+    this.hudAt = 0;
   }
   setTrack() {}
-  /** 아무 배경 소리도 안 켰을 때의 풍경: 계절(자동이면 날짜로), 실시간 서울, 크리스마스 */
-  base() { return this.view === 'auto' ? seasonOf('auto') : this.view; }
-  /** 지금 보여 줄 풍경: 가장 나중에 켠 배경 소리. 소음 색을 끄면 소음은 건너뛴다 */
+  /** 지금 보여 줄 풍경: 고른 풍경. ASMR이면 가장 나중에 켠 배경 소리(소음 색을 끄면 소음은 건너뜀), 소리가 없으면 그 전에 고른 풍경 */
   want(a) {
+    if (this.view !== 'asmr') return this.view;
     let p = a?.primary || null;
     if (p && !this.noiseColor && NOISES.has(p)) p = [...(a.active?.() || [])].reverse().find((id) => !NOISES.has(id)) || null;
-    return p || this.base();
+    return p || this.fallback;
   }
   sceneName(a) {
     const id = this.want(a);
-    if (id === 'live') { const w = weather(), d = describe(w?.code); return w ? `지금 서울 · ${d.name}` : '지금 서울'; }
+    if (id === 'live') { const w = weather(), d = describe(w?.code); return w ? `현재 날씨 · ${d.name}` : '현재 날씨'; }
     return SCENE_NAMES[id] || '';
   }
   updateHud(now) {
-    const on = this.cur === 'live';
-    if (this.hud.hidden === on) this.hud.hidden = !on;
+    const o = this.hudOpt || {};
+    const on = this.cur === 'live' && (o.clock || o.date || o.weather || o.sun);
+    if (this.hud.hidden === !!on) this.hud.hidden = !on;
     if (!on || now - this.hudAt < 1000) return;
     this.hudAt = now;
     const d = new Date(), w = weather(), st = sunTimes(d);
     const p2 = (x) => String(x).padStart(2, '0'), hm = (t) => { const x = new Date(t); return `${p2(x.getHours())}:${p2(x.getMinutes())}`; };
     const [dateEl, timeEl, wxEl] = this.hud.children;
+    dateEl.hidden = !o.date;
+    timeEl.hidden = !o.clock;
     dateEl.textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`;
     timeEl.textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
-    const parts = ['서울'];
-    if (w) { parts.push(describe(w.code).name); if (Number.isFinite(w.temp)) parts.push(`${Math.round(w.temp)}°`); }
-    if (st.rise && st.set) parts.push(`해 뜸 ${hm(st.rise)} · 해 짐 ${hm(st.set)}`);
+    const parts = [];
+    if (o.weather) { parts.push('서울'); if (w) { parts.push(describe(w.code).name); if (Number.isFinite(w.temp)) parts.push(`${Math.round(w.temp)}°`); } }
+    if (o.sun && st.rise && st.set) parts.push(`일출 ${hm(st.rise)}`, `일몰 ${hm(st.set)}`);
+    wxEl.hidden = !parts.length;
     wxEl.textContent = parts.join('  ·  ');
+  }
+  /** 판을 무대에 맞춰 자르는 자리: 풍경마다 중심(anchor, 0~1)이 다르다 */
+  place(g, id) {
+    const [ax, ay] = ANCHOR[id] || [0.5, 0.6];
+    g.setTransform(1, 0, 0, 1, -Math.round((this.FW - g.canvas.width) * ax), -Math.round((this.FH - g.canvas.height) * ay));
   }
   frame(dt, st) {
     const a = st.ambient;
     const want = this.want(a);
     if (want !== this.cur) { this.prev = this.cur; this.cur = want; this.mix = this.prev ? 0 : 1; }
     this.updateHud(performance.now());
-    const w = this.canvas.width, h = this.canvas.height;
+    const W = this.FW, H = this.FH;
     const step = st.reduceMotion ? 0 : dt;
     const info = (id) => ({ on: !!a?.isOn(id), level: a?.level(id) || 0, timeline: a?.timeline(id) });
-    this.scene(this.cur).draw(this.g, w, h, step, info(this.cur));
+    const cur = this.scene(this.cur);
+    this.place(this.g, this.cur);
+    cur.draw(this.g, W, H, step, info(this.cur));
+    this.g.setTransform(1, 0, 0, 1, 0, 0);
     if (this.mix < 1 && this.prev) {
       this.mix = Math.min(1, this.mix + dt / 1.2);
-      const og = this.off.getContext('2d');
-      this.scene(this.prev).draw(og, w, h, step, info(this.prev));
+      const og = this.off.getContext('2d'), prev = this.scene(this.prev);
+      this.place(og, this.prev);
+      prev.draw(og, W, H, step, info(this.prev));
+      og.setTransform(1, 0, 0, 1, 0, 0);
       this.g.globalAlpha = 1 - this.mix;
       this.g.drawImage(this.off, 0, 0);
       this.g.globalAlpha = 1;
       if (this.mix >= 1) this.prev = null;
     }
   }
-  destroy() { this.ro.disconnect(); this.canvas.remove(); this.shade.remove(); this.hud.remove(); }
+  destroy() { this.ro.disconnect(); removeEventListener('resize', this.onWin); this.canvas.remove(); this.shade.remove(); this.hud.remove(); }
 }
 
-/** 'auto'면 날짜로: 3~5월 봄, 6~8월 여름, 9~11월 가을, 12~2월 겨울 */
-export function seasonOf(setting = 'auto', d = new Date()) {
-  if (setting && setting !== 'auto') return setting;
-  const m = d.getMonth() + 1;
-  return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter';
-}
-export const SEASON_NAMES = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' };
-export const SCENE_NAMES = { live: '지금 서울', christmas: '눈 오는 크리스마스 밤', spring: '벚꽃 지는 호숫가', summer: '여름밤', autumn: '단풍 든 가을 호숫가', winter: '눈 내리는 겨울밤', winterClear: '눈 그친 겨울 별밤', calm: '여름밤', rain: '비 오는 밤', storm: '폭풍우', waves: '해 질 녘 바다', fire: '장작불', wind: '바람 부는 들판', stream: '숲속 시냇물', night: '반딧불 여름밤', white: '백색 소음', pink: '분홍 소음', brown: '갈색 소음' };
+export const SCENE_NAMES = { live: '현재 날씨', christmas: '눈 오는 크리스마스 밤', spring: '봄', summer: '여름', autumn: '가을', winter: '겨울(눈)', winterClear: '겨울(맑음)', calm: '여름밤', rain: '비 오는 밤', storm: '폭풍우', waves: '해 질 녘 바다', fire: '장작불', wind: '바람 부는 들판', stream: '숲속 시냇물', night: '반딧불 여름밤', white: '백색 소음', pink: '분홍 소음', brown: '갈색 소음' };

@@ -618,7 +618,7 @@ class Cassette {
       const line = wrap(mvt ? `${work} — ${mvt}` : work, '500 20px "SP Latin"', 570, 1)[0] || '';
       L.append(s('text', { x: 240, y: 192, 'font-family': 'SP Latin', 'font-weight': 500, 'font-size': 20, fill: '#2a2a2a' }, line));
       L.append(s('text', { x: 186, y: 374, 'font-family': 'SP Cond', 'font-weight': 600, 'font-size': 17, 'letter-spacing': 3, fill: lum(ink) > 0.4 ? '#111' : '#fff' },
-        `${(t.album || '').toUpperCase().slice(0, 44)}${t.performer ? `  ·  ${t.performer.toUpperCase()}` : ''}`));
+        (t.album || '').toUpperCase().slice(0, 44)));
       L.append(s('text', { x: 814, y: 374, 'text-anchor': 'end', 'font-family': 'SP Mono', 'font-size': 16, fill: lum(ink) > 0.4 ? '#111' : '#fff' }, fmtTime(t.duration)));
     }
     this.trackNo.textContent = t ? `TRACK ${String(t.trackNo || 0).padStart(2, '0')}` : '';
@@ -715,7 +715,6 @@ class Modern {
     const [work, mvt] = splitTitle(t.title);
     const lines = [...wrap(work, '500 26px "SP Latin"', 520, mvt ? 2 : 3), ...(mvt ? wrap(mvt, '400 26px "SP Latin"', 520, 2) : [])];
     lines.forEach((ln, i) => g.append(s('text', { x: 40, y: 400 + i * 36, 'font-family': 'SP Latin', 'font-weight': i < (mvt ? Math.min(2, lines.length - 1) : 3) ? 500 : 400, 'font-size': 26, fill: fg, opacity: i >= 2 && mvt ? 0.85 : 1 }, ln)));
-    if (t.performer) g.append(s('text', { x: 40, y: 566, 'font-family': 'SP Latin', 'font-size': 18, fill: fg, opacity: 0.75 }, t.performer));
   }
 
   frame(dt, st) {

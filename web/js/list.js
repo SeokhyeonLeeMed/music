@@ -228,7 +228,7 @@ export function renderList() {
       row.classList.add('missing');
       row.append(h('div.no', h('span.n', pos + 1)), h('div.t', h('div.t1', '없는 파일'), h('div.t2', '보관함에서 찾을 수 없습니다')), h('div.d', ''), h('span'), moreBtn());
     } else {
-      const sub = [t.composer || t.artist, t.performer].filter(Boolean).join(' · ');
+      const sub = t.composer || t.artist || '';
       row.append(
         h('div.no', h('span.n', showNo ? (t.trackNo || pos + 1) : pos + 1),
           h('button.play-mini', { title: '재생', html: icon('play'), tabindex: -1 })),
@@ -618,7 +618,7 @@ export function renderQueue() {
   const item = (id, { now, onX, onPlay, cls } = {}) => {
     const t = store.tracks.get(id);
     const el = h('div', { class: `q-item${now ? ' now' : ''}${cls ? ` ${cls}` : ''}` },
-      h('div', h('div.t1', t?.title || '없는 파일'), h('div.t2', [t?.composer, t?.performer].filter(Boolean).join(' · '))),
+      h('div', h('div.t1', t?.title || '없는 파일'), h('div.t2', t?.composer || t?.artist || '')),
       h('div.d', t ? fmtTime(t.duration) : ''),
       onX ? h('button.x', { title: '빼기', html: icon('close'), onclick: onX }) : h('span'));
     if (onPlay) el.addEventListener('dblclick', onPlay);

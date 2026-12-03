@@ -2,7 +2,7 @@
   "id": "/music/",
   "name": "Study Player",
   "short_name": "Study Player",
-  "description": "공부할 때 듣는 클래식 음악 플레이어 — 기본 곡, 배경 소리, 뽀모도로",
+  "description": "공부할 때 듣는 클래식 음악 플레이어 — 기본 곡, 배경 소리, 집중 타이머",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

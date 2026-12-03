@@ -563,7 +563,7 @@ class Player extends EventTarget {
     });
   }
 
-  // ── 알림음(뽀모도로) ──
+  // ── 알림음(집중 타이머) ──
   /** 직접 재생용 알림음 <audio>: 사용자 동작 안에서 한 번 틀어 두면(iOS 허락) 나중에 저절로 울릴 수 있다 */
   unlockChime() {
     if (!this.direct || this.chimeEl) return;

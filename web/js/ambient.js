@@ -1,4 +1,5 @@
 // 배경 소리(ASMR): 소음 3가지 + 자연의 소리 7가지를 섞어 듣는다. 음악과 따로 켜고 끈다.
+// 마지막으로 쓴 묶음(settings.ambient.last)을 남겨, 풍경에서 ASMR을 고르면 그대로 다시 켠다.
 //  - 빗소리·천둥 번개·파도·시냇물: 실제 녹음(web/ambient/*.mp3, 출처는 sounds.json). 끝을 앞에 겹쳐 이음매 없이 반복한다.
 //  - 나머지: ambient-dsp.js(Web Worker)가 처음 켤 때 한 번 합성한다.
 // 재생 방식
@@ -214,6 +215,28 @@ class Ambient extends EventTarget {
     }
     this.order = [...this.order.filter((x) => x !== id), id];
     if (this.direct) this.mix(true);
+    this.remember(true);
+    this.emit('change');
+  }
+
+  /** 마지막으로 쓴 묶음을 남긴다. 켤 때는 바로, 몇 개만 끌 때는 남은 묶음이 20초 넘게 이어질 때만
+   *  (하나씩 끄다 다 끈 경우 끄기 전 묶음이 남도록) */
+  remember(now) {
+    clearTimeout(this.lastTimer);
+    if (!this.active().length) return;
+    const set = () => { if (this.active().length) { this.cfg.last = this.active(); store.save(); } };
+    if (now) set();
+    else this.lastTimer = setTimeout(set, 20000);
+  }
+
+  /** 마지막 묶음 다시 켜기(없으면 빗소리). 사용자 누름 안에서 불러야 iOS에서 소리가 난다 */
+  async startLast() {
+    const ids = (this.cfg.last || []).filter((id) => SOUND[id]);
+    const want = ids.length ? ids : ['rain'];
+    await Promise.all(want.map((id) => (this.isOn(id) || this.isLoading(id) ? null : this.start(id))));
+    // 불러온 차례가 아니라 원래 켠 차례로(가장 나중 것이 풍경의 주인공)
+    this.order = [...this.order.filter((x) => !want.includes(x)), ...want];
+    this.remember(true);
     this.emit('change');
   }
 
@@ -229,6 +252,7 @@ class Ambient extends EventTarget {
       }
       this.voices.delete(id);
       if (this.direct) this.mix(true);
+      this.remember(false);
     }
     this.emit('change');
   }

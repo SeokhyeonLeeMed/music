@@ -1,4 +1,4 @@
-// 풍경(정교판): 겨울(눈 내림·맑음), 크리스마스, 봄·가을 호숫가, 숲속 시냇물, 여름밤, 실시간 서울.
+// 풍경(정교판): 겨울(눈 내리는 밤 숲·맑고 찬 아침), 크리스마스, 봄·가을 호숫가, 숲속 시냇물, 여름밤, 현재 날씨(서울).
 // 바탕은 init에서(서울은 빛·날씨가 바뀔 때) 한 번 그려 두고, 매 프레임에는 움직이는 것만 얹는다.
 // 모양은 씨앗 난수로 정해서 창 크기가 바뀌어도 같은 풍경이 나온다. 그림 도구는 scene-kit.js.
 import { weather, sunPos, moonPos, moonPhase, describe } from './weather.js';
@@ -286,55 +286,285 @@ function drawSparkles(g, sp, t, s) {
   g.globalAlpha = 1;
 }
 
-// ───────── 겨울(눈 내리는 밤 / 눈 그친 맑은 밤) ─────────
+// ───────── 겨울(눈): 눈 내리는 밤 숲 ─────────
+// 달빛 고인 빈터를 가운데 두고 눈 덮인 가문비 숲이 둘러싼다. 나무 그림자는 달 반대쪽으로 길게 눕는다.
 export class Winter {
-  constructor(clear = false) { this.clear = clear; }
   init(w, h) {
     this.w = w; this.h = h; this.t = 0;
-    const s = (this.s = Math.min(w, h) / 800), r = seeded(this.clear ? 2027 : 1207), clear = this.clear;
+    const s = (this.s = Math.min(w, h) / 800), r = seeded(1207);
     const portrait = w / h < 0.9;
     const bg = (this.bg = canvas(w, h)), g = bg.getContext('2d');
-    const sky = snowNight(g, w, h, r, { stars: clear ? 60 : 45, milky: clear, phase: clear ? 0.5 : 0.62, moonX: portrait ? 0.74 : 0.78, clouds: clear ? 2 : 8 });
-    // 오두막 뒤 숲(눈 덮인 가문비)
-    const cabX = w * (portrait ? 0.4 : 0.32), cabG = h * 0.8, cabS = Math.min(w * 0.42, 190 * s);
+    const moonX = portrait ? 0.72 : 0.78;
+    const sky = snowNight(g, w, h, r, { stars: 45, phase: 0.62, moonX, clouds: 8 });
+    const cx = w * (portrait ? 0.46 : 0.44), dir = moonX > 0.5 ? -1 : 1;
+    // 숲: 먼 것부터. 앞으로 올수록 빈터(가운데)를 넓게 비운다
     const trees = [];
-    for (let i = 0; i < (portrait ? 18 : 30); i++) {
-      const by = h * (0.71 + 0.085 * r()), k = (by - h * 0.7) / (h * 0.1);
-      trees.push({ x: r() * w, by, hh: h * (0.07 + 0.11 * r()) * (0.7 + 0.6 * k) });
+    for (let i = 0; i < (portrait ? 34 : 58); i++) {
+      const k = Math.pow(r(), 0.85), by = h * (0.705 + 0.15 * k), gap = w * (0.05 + 0.2 * k);
+      let x = r() * w;
+      if (Math.abs(x - cx) < gap) x = cx + (x < cx ? -1 : 1) * (gap + r() * w * 0.09);
+      trees.push({ x, by, k, hh: h * (0.045 + 0.06 * r()) * (0.8 + 2.4 * k) });
     }
     trees.sort((a, b) => a.by - b.by);
-    for (const tr of trees) spruce(g, tr.x, tr.by, tr.hh, { rng: r, color: '#13213a', lit: '#1d304f', lightSide: 1, snow: 0.85, snowColor: '#dde7f6', snowShade: '#8798bd', width: 0.3 });
-    // 오두막과 눈 위의 불빛
-    const cab = (this.cab = cabin(g, cabX, cabG, cabS, { rng: r }));
+    for (const tr of trees) {
+      // 달빛 그림자(가늘고 길게)
+      g.fillStyle = `rgba(26,38,82,${(0.18 + 0.16 * tr.k).toFixed(3)})`;
+      g.beginPath();
+      g.moveTo(tr.x - tr.hh * 0.12, tr.by); g.lineTo(tr.x + tr.hh * 0.12, tr.by);
+      g.lineTo(tr.x + dir * tr.hh * 1.25, tr.by + tr.hh * 0.1); g.closePath(); g.fill();
+      const far = 1 - tr.k;
+      spruce(g, tr.x, tr.by, tr.hh, {
+        rng: r, color: mixc('#0f1c33', '#41557f', far * 0.55), lit: mixc('#1d304f', '#5a6f9a', far * 0.5), lightSide: -dir,
+        snow: 0.85, snowColor: '#dde7f6', snowShade: '#8798bd', width: 0.3,
+      });
+    }
+    // 빈터: 달빛 고인 눈, 눈 덮인 바위, 어린 가문비
     g.globalCompositeOperation = 'lighter';
-    for (const wn of cab.windows.slice(0, 2)) lightPool(g, wn.x - 18 * s, cabG + 14 * s, 70 * s * cabS / 190 / s, 16 * s, '255,170,90', 0.22);
-    lightPool(g, cab.lantern[0], cabG + 6 * s, 44 * s, 10 * s, '255,190,120', 0.25);
+    lightPool(g, cx + dir * -w * 0.04, h * 0.84, w * 0.24, h * 0.045, '150,175,235', 0.16);
     g.globalCompositeOperation = 'source-over';
-    // 앞쪽 눈 둔덕, 발자국
+    const snowRock = (x, y, rw, rh) => rock(g, x, y, rw, rh, { rng: r, light: '#eef3fb', color: '#c3cee3', dark: '#7586ad', rim: 'rgba(255,255,255,0.55)' });
+    snowRock(cx - w * 0.11, h * 0.864, 52 * s, 24 * s);
+    snowRock(cx - w * 0.07, h * 0.87, 30 * s, 14 * s);
+    snowRock(cx + w * 0.13, h * 0.85, 38 * s, 17 * s);
+    for (const [fx, fy, fh] of [[0.03, 0.845, 0.075], [0.075, 0.857, 0.05], [-0.12, 0.84, 0.06]]) {
+      spruce(g, cx + w * fx, h * fy, h * fh, { rng: r, color: '#12203a', lit: '#1f3354', lightSide: -dir, snow: 0.95, snowColor: '#e4ecf8', snowShade: '#8a9bc0', width: 0.34 });
+    }
+    // 앞 눈 둔덕과 여우 발자국
     snowGround(g, w, h, h * 0.885, r, s, [[0, '#a5b4d4'], [0.35, '#bccae3'], [1, '#7d8eb6']]);
-    footprints(g, bez([cabX, cabG + 2 * s], [cabX + w * 0.05, h * 0.9], [cabX + w * 0.2, h * 1.02], 26), s);
-    // 앞쪽 큰 가문비(화면 가장자리를 감싼다)
-    const big = portrait ? [[0.97, 1.03, 0.5]] : [[0.035, 1.04, 0.74], [0.95, 1.05, 0.82], [0.84, 0.99, 0.4]];
-    for (const [fx, fy, fh] of big) spruce(g, w * fx, h * fy, h * fh, { rng: r, color: '#0b1527', lit: '#16253e', lightSide: 1, snow: 0.8, snowColor: '#d9e3f3', snowShade: '#6f80a8', width: 0.32 });
+    footprints(g, bez([w * 0.1, h * 1.02], [cx, h * 0.93], [cx + w * 0.24, h * 0.89], 30), s * 0.8, 'rgba(64,80,128,0.36)');
+    // 앞 큰 가문비(가장자리를 감싼다)
+    const big = portrait ? [[-0.02, 1.04, 0.62], [0.99, 1.03, 0.5]] : [[0.035, 1.04, 0.74], [0.95, 1.05, 0.82], [0.84, 0.99, 0.4]];
+    for (const [fx, fy, fh] of big) spruce(g, w * fx, h * fy, h * fh, { rng: r, color: '#0b1527', lit: '#16253e', lightSide: -dir, snow: 0.8, snowColor: '#d9e3f3', snowShade: '#6f80a8', width: 0.32 });
     grainOver(g, w, h, 0.035);
     vignette(g, w, h, 0.45);
     // 움직이는 것들
-    this.stars = makeStars(r, w, h * 0.5, s, clear ? 240 : 70, sky.far);
-    this.smoke = new Smoke(cab.chimney[0], cab.chimney[1], s * cabS / (190 * s));
-    this.winGlow = glow('rgba(255,170,85,1)', 64);
-    this.snow = clear ? null : new Snowfall(w, h, s, portrait ? 0.7 : 1);
-    this.meteor = clear ? new Meteor(w, h, s) : null;
-    this.sparkles = makeSparkles(r, w, h * 0.72, h, clear ? 160 : 60);
+    this.stars = makeStars(r, w, h * 0.5, s, 70, sky.far);
+    this.snow = new Snowfall(w, h, s, portrait ? 0.7 : 1);
+    this.sparkles = makeSparkles(r, w, h * 0.74, h, 60);
   }
   draw(g, w, h, dt) {
     const t = (this.t += dt);
     g.drawImage(this.bg, 0, 0);
-    drawStars(g, this.stars, t, this.clear ? 1 : 0.5);
-    if (this.meteor) this.meteor.draw(g, dt);
-    this.smoke.draw(g, dt);
-    windowGlow(g, this.cab.windows, t, this.winGlow);
+    drawStars(g, this.stars, t, 0.5);
     drawSparkles(g, this.sparkles, t, this.s);
-    if (this.snow) this.snow.draw(g, dt, 0.08);
+    this.snow.draw(g, dt, 0.08);
+  }
+}
+
+// ───────── 겨울(맑음): 맑고 찬 겨울 아침 ─────────
+// 낮게 뜬 해, 얼어붙은 호수(눈가루·금), 잎 다 진 숲과 큰 나무(가지에 서리), 눈밭에 길게 누운 파란 그림자,
+// 공중에 반짝이는 얼음 결정. 겨울(눈)과는 시간·장소·나무가 다 다르다.
+
+/** 잎 진 나무 + 서리: 같은 가지를 연한 색으로 조금 위에 먼저 그려 윗가장자리에 흰 테가 남게 */
+function frosty(g, x, base, hgt, o, s) {
+  const seed = Math.floor((o.rng || Math.random)() * 1e9);
+  g.save(); g.translate(0, -1.1 * Math.max(1, s)); g.globalAlpha = 0.75;
+  broadleaf(g, x, base, hgt, { ...o, rng: seeded(seed), bark: '#eef3f8', barkLit: null, leaves: null });
+  g.restore();
+  broadleaf(g, x, base, hgt, { ...o, rng: seeded(seed), leaves: null });
+}
+
+export class WinterMorning {
+  init(w, h) {
+    this.w = w; this.h = h; this.t = 0;
+    const s = (this.s = Math.min(w, h) / 800), r = seeded(2027);
+    const portrait = w / h < 0.9;
+    const yI = (this.yI = h * 0.605), yN = (this.yN = h * 0.79);
+    const bg = (this.bg = canvas(w, h)), g = bg.getContext('2d');
+    // 하늘: 위는 맑고 찬 파랑, 지평선 쪽은 낮은 해에 엷게 물듦
+    g.fillStyle = vgrad(g, 0, yI, [[0, '#5a80b6'], [0.42, '#8eadd3'], [0.74, '#c9d7e6'], [0.9, '#ece2d8'], [1, '#f3e2d0']]);
+    g.fillRect(0, 0, w, yI + 2);
+    const sx = (this.sx = w * (portrait ? 0.56 : 0.4)), sy = (this.sy = h * (portrait ? 0.45 : 0.47)), sr = Math.min(w, h) * 0.026;
+    const halo = g.createRadialGradient(sx, sy, sr * 0.8, sx, sy, sr * 20);
+    halo.addColorStop(0, 'rgba(255,248,232,0.85)'); halo.addColorStop(0.08, 'rgba(255,242,220,0.45)');
+    halo.addColorStop(0.35, 'rgba(250,236,214,0.12)'); halo.addColorStop(1, 'rgba(250,236,214,0)');
+    g.fillStyle = halo; g.fillRect(sx - sr * 20, sy - sr * 20, sr * 40, sr * 40);
+    const disk = g.createRadialGradient(sx, sy, 0, sx, sy, sr);
+    disk.addColorStop(0, '#ffffff'); disk.addColorStop(0.7, '#fffdf7'); disk.addColorStop(1, '#fff3dc');
+    g.fillStyle = disk; g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill();
+    // 새털구름(가늘고 비스듬한 흰 줄)
+    for (let i = 0; i < 7; i++) {
+      const cy = h * (0.08 + r() * 0.26), cx = r() * w, len = (180 + r() * 340) * s;
+      g.save(); g.translate(cx, cy); g.rotate(-0.12 + (r() - 0.5) * 0.1);
+      for (let j = 0; j < 14; j++) {
+        const gr = g.createLinearGradient(-len / 2, 0, len / 2, 0), a = 0.05 + 0.08 * r();
+        gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, `rgba(255,255,255,${a.toFixed(3)})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gr; g.fillRect(-len / 2 + (r() - 0.5) * len * 0.3, (r() - 0.5) * 18 * s, len * (0.5 + 0.5 * r()), Math.max(1, (1 + r() * 2) * s));
+      }
+      g.restore();
+    }
+    // 먼 산(눈 덮인 능선, 해 쪽 비탈이 밝다)
+    const r1 = ridgeLine(w, h * 0.535, h * 0.07, { seed: 61, scale: 0.24, oct: 6, sharp: 0.5, peaks: [{ x: 0.62, w: 0.1, h: 0.8 }, { x: 0.86, w: 0.07, h: 0.5 }] });
+    const fp = ridgePath(r1, h);
+    g.fillStyle = vgrad(g, h * 0.44, yI, [[0, '#a7b6cc'], [1, '#c3ccd8']]); g.fill(fp);
+    g.save(); g.clip(fp);
+    const nz = noise1(91);
+    for (let x = 0; x < w; x += 2 * s) {
+      const top = ridgeY(r1, x), slope = -(ridgeY(r1, x + 4) - ridgeY(r1, x - 4));
+      const v = fbm(nz, x / (w * 0.022), 3) + slope * 0.06, len = (20 + 70 * Math.abs(fbm(nz, x / (w * 0.05) + 3, 2))) * s;
+      g.strokeStyle = v > 0 ? `rgba(250,250,252,${Math.min(0.5, 0.3 * v).toFixed(3)})` : `rgba(92,104,134,${Math.min(0.3, -0.22 * v).toFixed(3)})`;
+      g.lineWidth = 1.6 * s;
+      g.beginPath(); g.moveTo(x, top - 1); g.lineTo(x + len * 0.25 * fbm(nz, x / (w * 0.08) + 9, 2), top + len); g.stroke();
+    }
+    g.restore();
+    // 찬 안개(지평선 가까이 엷게)
+    g.fillStyle = vgrad(g, h * 0.5, yI, [[0, 'rgba(236,240,246,0)'], [1, 'rgba(236,240,246,0.55)']]); g.fillRect(0, h * 0.5, w, yI - h * 0.5);
+    // 건너편 언덕의 잎 진 숲: 가는 줄기와 엷은 잔가지 덩이
+    const r2 = ridgeLine(w, h * 0.578, h * 0.022, { seed: 67, scale: 0.3, oct: 4 });
+    g.fillStyle = vgrad(g, h * 0.55, yI, [[0, '#9a96a6'], [1, '#867f8c']]); g.fill(ridgePath(r2, h));
+    const trunks = new Path2D(), fuzz = new Path2D(), fuzz2 = new Path2D();
+    for (let x = -4; x < w + 4; x += (1.4 + r() * 2.2) * s) {
+      const top = ridgeY(r2, x) - (6 + r() * 16) * s, bot = yI;
+      trunks.moveTo(x, bot); trunks.lineTo(x + (r() - 0.5) * 2 * s, top);
+      for (let j = 0; j < 3; j++) {
+        const px = x + (r() - 0.5) * 8 * s, py = top + r() * (bot - top) * 0.45, rad = (2 + r() * 4) * s;
+        const P = r() < 0.5 ? fuzz : fuzz2;
+        P.moveTo(px + rad, py); P.ellipse(px, py, rad, rad * 1.3, 0, 0, TAU);
+      }
+    }
+    g.fillStyle = 'rgba(112,100,116,0.22)'; g.fill(fuzz);
+    g.fillStyle = 'rgba(150,140,150,0.2)'; g.fill(fuzz2);
+    g.strokeStyle = 'rgba(88,78,92,0.55)'; g.lineWidth = Math.max(0.6, 0.8 * s); g.stroke(trunks);
+    // 건너편 물가의 눈 띠
+    g.fillStyle = '#eef2f7';
+    g.beginPath(); g.moveTo(0, yI + 2 * s);
+    for (let x = 0; x <= w + 6; x += 6) g.lineTo(x, yI - (1 + 1.5 * Math.abs(Math.sin(x / w * 23))) * s);
+    g.lineTo(w, yI + 2 * s); g.closePath(); g.fill();
+    // 얼음: 하늘·숲이 흐릿하게 비치고, 눈가루가 바람결로 쓸린 자국과 금이 있다
+    const snap = copyOf(bg);
+    g.fillStyle = vgrad(g, yI, yN, [[0, '#d5dfe9'], [0.45, '#b7c8d9'], [1, '#9db2c8']]); g.fillRect(0, yI, w, h - yI);
+    reflect(g, snap, w, yI, h * 0.06, 0.2, yI + h * 0.06);
+    g.fillStyle = 'rgba(226,234,243,0.5)'; g.fillRect(0, yI, w, yN - yI + 10 * s);
+    for (let i = 0; i < 18; i++) { // 눈이 쓸려 나간 맑은 얼음(조금 어둡고 푸르다)
+      const k = Math.pow(r(), 0.8), y = yI + 6 * s + k * (yN - yI), rw = (60 + r() * 260) * s * (0.4 + k), rh = (3 + r() * 8) * s * (0.4 + k);
+      g.fillStyle = `rgba(74,104,142,${(0.06 + 0.1 * r()).toFixed(3)})`;
+      g.beginPath(); g.ellipse(r() * w, y, rw, rh, 0, 0, TAU); g.fill();
+    }
+    for (let i = 0; i < 90; i++) {
+      const k = Math.pow(r(), 0.9), y = yI + 3 * s + k * (yN - yI), rw = (30 + r() * 220) * s * (0.35 + k), rh = (1.5 + r() * 5) * s * (0.4 + k);
+      g.fillStyle = `rgba(246,249,253,${(0.15 + 0.4 * r()).toFixed(2)})`;
+      g.beginPath(); g.ellipse(r() * w, y, rw, rh, (r() - 0.5) * 0.04, 0, TAU); g.fill();
+    }
+    for (let i = 0; i < 16; i++) { // 금(흰 선 + 그늘 선)
+      let x = r() * w, y = yI + (0.15 + 0.85 * r()) * (yN - yI);
+      const k = (y - yI) / (yN - yI), pts = [[x, y]];
+      const dx = r() < 0.5 ? -1 : 1;
+      for (let j = 0; j < 9; j++) { x += (16 + r() * 50) * s * (0.4 + k) * (r() < 0.2 ? -dx : dx); y += (r() - 0.5) * 7 * s * (0.4 + k); pts.push([x, y]); }
+      for (const [col, dy] of [['rgba(60,84,118,0.3)', 1], ['rgba(255,255,255,0.65)', 0]]) {
+        g.strokeStyle = col; g.lineWidth = Math.max(0.7, 1.1 * s * (0.5 + k));
+        g.beginPath(); pts.forEach(([px, py], j) => (j ? g.lineTo(px, py + dy) : g.moveTo(px, py + dy))); g.stroke();
+      }
+    }
+    // 해 아래 얼음이 번들거린다(물결 줄이 아니라 부드러운 빛)
+    g.save(); g.translate(sx, yI + (yN - yI) * 0.25); g.scale(1, 2.6);
+    const gl = g.createRadialGradient(0, 0, 0, 0, 0, 70 * s);
+    gl.addColorStop(0, 'rgba(255,250,238,0.55)'); gl.addColorStop(0.4, 'rgba(255,246,230,0.2)'); gl.addColorStop(1, 'rgba(255,246,230,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(0, 0, 70 * s, 0, TAU); g.fill();
+    g.restore();
+    // 이쪽 물가: 얇게 쌓인 눈 사이로 마른 풀이 비친다
+    const nb = new Path2D(), n = noise1(57);
+    nb.moveTo(0, h);
+    for (let x = 0; x <= w + 6; x += 6) nb.lineTo(x, yN + fbm(n, x / (w * 0.12), 3) * 7 * s);
+    nb.lineTo(w, h); nb.closePath();
+    g.fillStyle = vgrad(g, yN - 6 * s, h, [[0, '#e6ecf2'], [0.45, '#d4dde8'], [1, '#b3c0d1']]); g.fill(nb);
+    g.save(); g.clip(nb);
+    g.strokeStyle = 'rgba(84,108,146,0.35)'; g.lineWidth = 5 * s; g.stroke(nb); // 얼음과 땅이 만나는 그늘
+    g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1.6 * s; g.save(); g.translate(0, 3.5 * s); g.stroke(nb); g.restore();
+    for (let i = 0; i < 26; i++) { // 눈 결(밝은 둔덕·옅은 그늘)
+      const x = r() * w, y = yN + r() * (h - yN), rw = (60 + r() * 260) * s, rh = (4 + r() * 12) * s;
+      g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.3)' : 'rgba(120,145,185,0.12)';
+      g.beginPath(); g.ellipse(x, y, rw, rh, 0, 0, TAU); g.fill();
+    }
+    g.restore();
+    // 큰 나무 자리(해가 왼쪽 낮게 → 그림자는 오른쪽으로 길게)
+    // [x, 밑동, 높이, 기울기]
+    const left = portrait ? [[-0.02, 0.96, 0.44, -0.06]] : [[0.075, 0.955, 0.66, -0.06], [0.2, 0.915, 0.3, 0.04]];
+    const oak = portrait ? [1.02, 0.95, 0.38] : [0.885, 0.945, 0.6];
+    g.save(); g.clip(nb);
+    const shadow = (x, base, len, wd) => {
+      const gr = g.createLinearGradient(x, base, x + len, base + len * 0.05);
+      gr.addColorStop(0, 'rgba(78,108,164,0.45)'); gr.addColorStop(1, 'rgba(78,108,164,0)');
+      g.fillStyle = gr;
+      g.beginPath(); g.moveTo(x - wd, base); g.lineTo(x + wd, base); g.lineTo(x + len, base + len * 0.06 + wd * 2); g.lineTo(x + len, base + len * 0.04); g.closePath(); g.fill();
+    };
+    for (const [fx, fb, fh] of left) shadow(w * fx, h * fb, h * fh * 1.4, h * fh * 0.035);
+    shadow(w * oak[0], h * oak[1], h * oak[2] * 1.3, h * oak[2] * 0.04);
+    g.restore();
+    // 마른 풀·갈대(물가에 길게, 눈밭엔 짧게)
+    const grass = ['#b8a27a', '#9d8762', '#cbb994', '#857257'], gn = noise1(63);
+    for (let x = 0; x < w; x += (1.5 + r() * 4) * s) { // 물가 갈대: 무더기로 모였다 끊긴다
+      const d = fbm(gn, x / (w * 0.05), 3);
+      if (d < -0.05 || r() < 0.25) continue;
+      tuft(g, x, yN + (2 + r() * 6) * s, (6 + r() * 14 + 22 * d) * s, { rng: r, n: 5, color: grass[Math.floor(r() * 4)], width: Math.max(0.6, 0.9 * s), lean: 0.15 });
+    }
+    for (let c = 0; c < 46; c++) { // 눈 위로 비친 마른 풀(무더기)
+      const cx = r() * w, k0 = Math.pow(r(), 0.8), cy = yN + 14 * s + k0 * (h - yN - 14 * s);
+      for (let i = 0, m = 3 + Math.floor(r() * 8); i < m; i++) {
+        const k = (cy - yN) / (h - yN), x = cx + (r() - 0.5) * 60 * s * (0.4 + k), y = cy + (r() - 0.5) * 10 * s * (0.4 + k);
+        tuft(g, x, y, (4 + r() * 10) * s * (0.6 + k), { rng: r, n: 4, color: grass[Math.floor(r() * 4)], width: Math.max(0.5, 0.8 * s * (0.6 + k)), lean: 0.1 });
+      }
+    }
+    // 잎 다 진 큰 나무(양쪽) — 가지 윗가장자리에 서리
+    frosty(g, w * oak[0], h * oak[1], h * oak[2], { rng: r, bark: '#3d3532', barkLit: '#8a8078', lightSide: -1, spread: 0.64, up: 0.07, trunk: 0.28, width: 0.046, taper: 0.62, depth: 8 }, s);
+    for (const [fx, fb, fh, lean] of left) frosty(g, w * fx, h * fb, h * fh, { rng: r, bark: '#43393a', barkLit: '#8d8380', lightSide: -1, lean, spread: 0.7, up: 0.1, trunk: 0.3, width: 0.044, taper: 0.62, depth: fh > 0.4 ? 8 : 7 }, s);
+    // 앞 마른 풀 몇 포기(가까이, 크게)
+    for (let i = 0; i < 18; i++) tuft(g, r() * w, h * (0.97 + 0.04 * r()), (18 + r() * 26) * s, { rng: r, n: 7, color: grass[Math.floor(r() * 4)], width: Math.max(0.8, 1.3 * s), lean: 0.2 });
+    grainOver(g, w, h, 0.025);
+    vignette(g, w, h, 0.25);
+    // 움직이는 것들
+    this.dust = Array.from({ length: 120 }, () => ({ x: R() * w, y: rr(0.4, 0.95) * h, vx: rr(-5, 7) * s, vy: rr(-2, 3) * s, ph: R() * TAU, sp: rr(1.2, 3.6), z: R() }));
+    this.drift = Array.from({ length: 8 }, () => this.streak(true));
+    this.mist = Array.from({ length: 4 }, (_, i) => ({ x: R() * w, y: yI + (0.1 + 0.25 * i) * (yN - yI), v: rr(3, 8) * s, a: rr(0.05, 0.1) }));
+    this.mistSpr = glow('rgba(244,247,251,1)', 64);
+    this.glints = Array.from({ length: 50 }, () => ({ y: R(), x: R() * 2 - 1, ph: R() * TAU, sp: rr(1, 3) }));
+  }
+  /** 얼음 위로 바람에 쓸려 가는 눈가루 한 줄기 */
+  streak(any) {
+    const { w, s, yI, yN } = this, k = R();
+    return { k, y: yI + 4 * s + k * (yN - yI - 6 * s), x: any ? R() * w * 1.3 : -R() * w * 0.3, len: rr(60, 220) * s * (0.5 + k), v: rr(18, 46) * s * (0.5 + k), a: rr(0.08, 0.2) };
+  }
+  draw(g, w, h, dt) {
+    const t = (this.t += dt), { s, yI, yN, sx, sy } = this;
+    g.drawImage(this.bg, 0, 0);
+    // 얼음 위 엷은 김
+    for (const m of this.mist) {
+      m.x += m.v * dt; if (m.x > w * 1.3) m.x = -w * 0.3;
+      g.globalAlpha = m.a;
+      g.drawImage(this.mistSpr, m.x - w * 0.22, m.y - 14 * s, w * 0.44, 28 * s);
+    }
+    g.globalAlpha = 1;
+    // 쓸려 가는 눈가루
+    for (let i = 0; i < this.drift.length; i++) {
+      const d = this.drift[i];
+      d.x += d.v * dt;
+      if (d.x - d.len > w) { this.drift[i] = this.streak(false); continue; }
+      const th = Math.max(1, 1.2 * s * (0.5 + d.k));
+      for (let j = 0; j < 3; j++) { g.fillStyle = `rgba(250,252,255,${(d.a * (1 - j * 0.3)).toFixed(3)})`; g.fillRect(d.x - d.len * (1 - j * 0.25), d.y - j * th * 0.3, d.len * (1 - j * 0.25), th); }
+    }
+    // 해 아래 얼음 반짝임
+    g.globalCompositeOperation = 'lighter';
+    for (const p of this.glints) {
+      const a = Math.sin(t * p.sp + p.ph);
+      if (a < 0.65) continue;
+      const k = p.y, y = yI + 2 * s + k * (yN - yI - 4 * s), x = sx + p.x * (18 + 90 * k) * s;
+      g.fillStyle = `rgba(255,248,232,${((a - 0.65) * 1.8).toFixed(3)})`;
+      g.fillRect(x - (3 + 8 * k) * s, y, (6 + 16 * k) * s, Math.max(1, s));
+    }
+    // 공중의 얼음 결정(해 가까이일수록 밝다)
+    for (const p of this.dust) {
+      p.x += (p.vx + Math.sin(t * 0.3 + p.ph) * 3 * s) * dt; p.y += p.vy * dt;
+      if (p.x < -10) p.x = w + 10; else if (p.x > w + 10) p.x = -10;
+      if (p.y > h * 0.95) p.y = h * 0.4; else if (p.y < h * 0.4) p.y = h * 0.95;
+      const tw = Math.sin(t * p.sp + p.ph);
+      if (tw < 0.4) continue;
+      const near = Math.max(0, 1 - Math.hypot(p.x - sx, p.y - sy) / (w * 0.35));
+      const a = Math.min(1, (tw - 0.4) * 1.5 * (0.25 + 0.35 * p.z + 0.8 * near));
+      const q = (0.7 + 1.2 * p.z) * Math.max(1, s);
+      g.fillStyle = `rgba(255,252,240,${a.toFixed(3)})`;
+      g.fillRect(p.x, p.y, q, q);
+      if (a > 0.8 && p.z > 0.55 && p.y > yI) { const L = q * 2.2; g.fillRect(p.x - L + q / 2, p.y + q / 2 - 0.5, L * 2, 1); g.fillRect(p.x + q / 2 - 0.5, p.y - L + q / 2, 1, L * 2); }
+    }
+    g.globalCompositeOperation = 'source-over';
   }
 }
 

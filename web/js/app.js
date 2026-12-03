@@ -7,7 +7,7 @@ import { player } from './player.js';
 import { timers, PHASE_NAME } from './timer.js';
 import { THEMES } from './stages.js';
 import { ambient } from './ambient.js';
-import { seasonOf } from './scenes.js';
+import { normView } from './scenes.js';
 import { app, toast, openDialog, closeMenu, menuKey, menuOpen, closePopover, popoverOpen } from './ui.js';
 import * as list from './list.js';
 import * as dlg from './dialogs.js';
@@ -73,21 +73,28 @@ function updateThemeName() {
   if (name) themeNameTimer = setTimeout(() => el.classList.remove('show'), 3200);
 }
 
-/** 배경 소리를 켜면 풍경 테마로, 다 끄면 원래 테마로(설정에서 끌 수 있음) */
+/** ASMR이 아닌 풍경 중 마지막으로 고른 것 */
+const plainView = (sc) => (normView(sc.prevView) === 'asmr' ? 'live' : normView(sc.prevView));
+
+/** 배경 소리를 (아무것도 없다가) 켜면 풍경을 ASMR로, 다 끄면 원래 풍경·테마로(설정에서 끌 수 있음).
+ *  소리를 켠 채 다른 풍경을 고르면 그 풍경을 그대로 둔다. */
+let ambientWasOn = false;
 function onAmbientChange() {
-  const st = store.s.settings, ui = store.s.ui;
-  const on = ambient.active().length + [...ambient.loading].length > 0;
+  const st = store.s.settings, ui = store.s.ui, sc = st.scene;
+  const on = ambient.active().length + ambient.loading.size > 0;
+  const was = ambientWasOn;
+  ambientWasOn = on;
   $('#btn-ambient').classList.toggle('on', on);
-  if (on && st.ambient.autoScene && st.theme !== 'scene') {
-    ui.themeBeforeScene = st.theme;
-    st.theme = 'scene';
+  if (on && !was && st.ambient.autoScene) {
+    if (sc.view !== 'asmr') { sc.prevView = sc.view; sc.view = 'asmr'; }
+    if (st.theme !== 'scene') { ui.themeBeforeScene = st.theme; st.theme = 'scene'; }
     store.save();
     applyTheme();
-  } else if (!on && ui.themeBeforeScene && st.theme === 'scene') {
-    st.theme = ui.themeBeforeScene;
-    ui.themeBeforeScene = null;
-    store.save();
-    applyTheme();
+  } else if (!on && was) {
+    let changed = false;
+    if (sc.view === 'asmr') { sc.view = plainView(sc); changed = true; }
+    if (ui.themeBeforeScene && st.theme === 'scene') { st.theme = ui.themeBeforeScene; ui.themeBeforeScene = null; changed = true; }
+    if (changed) { store.save(); applyTheme(); }
   }
   updateThemeName();
 }
@@ -109,11 +116,10 @@ function renderNow() {
   $('#np-title').textContent = t ? t.title : '재생할 곡을 고르세요';
   const pb = store.s.playback;
   const meta = [];
-  if (t?.performer) meta.push(`연주 ${t.performer}`);
   if (t?.source !== 'builtin' && t?.album) meta.push(t.album);
   $('#np-meta').textContent = meta.join('  ·  ');
   $('#bar-title').textContent = t ? t.title : '—';
-  $('#bar-sub').textContent = t ? [t.composer || t.artist, t.performer].filter(Boolean).join(' · ') : '';
+  $('#bar-sub').textContent = t ? (t.composer || t.artist || '') : '';
   const fav = $('#btn-fav');
   fav.classList.toggle('on', !!t && store.isFav(t.id));
   setIcon(fav, t && store.isFav(t.id) ? 'heart-fill' : 'heart');
@@ -159,7 +165,7 @@ function renderTime() {
   $('#t-dur').textContent = fmtTime(d);
 }
 
-// ═════════ 뽀모도로(무대 아래) ═════════
+// ═════════ 집중 타이머(무대 아래) ═════════
 function renderPomo() {
   const box = $('#pomo');
   const p = store.s.pomodoro;
@@ -472,6 +478,10 @@ async function main() {
   if (backend.mode === 'browser') $('#btn-import span').textContent = '음악 폴더 열기';
   try {
     await store.load();
+    // 예전 풍경 값(자동·크리스마스)을 지금 목록으로. 다시 열면 배경 소리는 꺼져 있으니 ASMR이었으면 그 전 풍경으로
+    const sc = store.s.settings.scene;
+    sc.view = normView(sc.view);
+    if (sc.view === 'asmr') sc.view = plainView(sc);
   } catch (e) {
     const what = backend.mode === 'server' ? '서버에 연결하지 못했습니다' : '시작하지 못했습니다';
     document.body.replaceChildren(h('div', { style: { padding: '40px', fontSize: '15px' } }, `${what}: ${e.message}`));
