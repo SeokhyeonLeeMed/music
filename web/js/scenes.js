@@ -444,7 +444,6 @@ export class SceneStage {
     this.prev = null;
     this.mix = 1;
     this.FW = this.FH = 0;
-    this.canvas.addEventListener('click', () => this.cb.onToggle());
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(root);
     this.onWin = () => this.resize();

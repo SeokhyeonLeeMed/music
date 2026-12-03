@@ -502,7 +502,7 @@ async function main() {
   player.on('error', (t) => toast(t ? `재생할 수 없습니다: ${t.title}` : '파일을 찾을 수 없습니다'));
   player.on('needs-gesture', () => {
     toast('화면을 한 번 누르면 소리가 납니다');
-    addEventListener('pointerdown', () => { player.ctx?.resume(); if (!player.playing) player.play(); }, { once: true });
+    addEventListener('pointerdown', (e) => { player.ctx?.resume(); if (!player.playing && !e.target.closest?.('#btn-play')) player.play(); }, { once: true }); // 재생 단추는 단추가 맡는다(여기서 틀면 곧이어 단추가 끈다)
   });
   player.on('ended-all', () => toast('목록 끝까지 재생했습니다'));
   timers.on('change', renderPomo);

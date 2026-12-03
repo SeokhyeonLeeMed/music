@@ -229,10 +229,6 @@ class Turntable {
       s('path', { d: wedge(118, 152, 300), fill: `url(#${id}-sheen)` })));
     // 축
     this.topLayer.append(s('circle', { cx: C.x, cy: C.y, r: 8, fill: `url(#${id}-knob)`, stroke: 'rgba(0,0,0,.5)' }));
-    // 음반 위를 누르면 재생/정지
-    const hit = s('circle', { cx: C.x, cy: C.y, r: 336, class: 'hit tt-btn' });
-    hit.addEventListener('click', () => this.cb.onToggle());
-    svg.append(hit);
 
     // 스트로브 등
     this.lamp = s('circle', { cx: 655, cy: 668, r: 7, fill: '#3a1c0c' });
@@ -341,7 +337,7 @@ class Turntable {
 
   setupArmDrag() {
     const arm = this.arm;
-    // 끌어야만 탐색한다. 톡 누르면 재생/정지, 터치가 스크롤로 바뀌면(pointercancel) 아무것도 안 한다.
+    // 끌어야만 탐색한다. 톡 누르면 아무 일 없고(재생/정지는 단추로만), 터치가 스크롤로 바뀌면(pointercancel) 아무것도 안 한다.
     // (전에는 누르기만 해도 그 각도로 탐색해, 손가락 위치에 따라 곡 끝으로 가서 다음 곡으로 넘어갔다)
     arm.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
@@ -372,7 +368,6 @@ class Turntable {
         arm.classList.remove('drag');
         this.tip.setAttribute('visibility', 'hidden');
         if (ok && moved && this.dragP != null) this.cb.onSeekFrac(Math.min(this.dragP, 0.99), true, 'arm');
-        else if (ok && !moved) this.cb.onToggle();
         this.dragP = null;
       };
       const up = () => end(true), cancel = () => end(false);
@@ -558,9 +553,6 @@ class Cassette {
     svg.append(this.screws, this.shellEdge);
     // 덮개 유리
     svg.append(s('rect', { x: 86, y: 44, width: 828, height: 478, rx: 12, fill: `url(#${id}-glass)`, 'pointer-events': 'none' }));
-    const hit = s('rect', { x: 86, y: 44, width: 828, height: 478, class: 'hit cs-btn' });
-    hit.addEventListener('click', () => this.cb.onToggle());
-    svg.append(hit);
 
     // 형광 표시창
     svg.append(s('rect', { x: 86, y: 552, width: 828, height: 172, rx: 6, fill: '#040606', stroke: 'rgba(255,255,255,.08)', 'stroke-width': 2 }));
@@ -684,9 +676,6 @@ class Modern {
       this.bars.append(r);
     }
     svg.append(s('clipPath', { id: `${this.id}-c` }, s('rect', { x: 0, y: 0, width: 600, height: 600 })), this.cover, this.bars);
-    const hit = s('rect', { x: 0, y: 0, width: 600, height: 600, class: 'hit tt-btn' });
-    hit.addEventListener('click', () => this.cb.onToggle());
-    svg.append(hit);
     root.append(svg);
   }
 

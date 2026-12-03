@@ -286,6 +286,7 @@ class Ambient extends EventTarget {
     if (!els) return;
     if (!act.length) {
       this.mixTok++;
+      clearInterval(this.syncTimer);
       for (const el of els) el.pause();
       if (this.mixOn) this.mixOn.urls.forEach((u) => URL.revokeObjectURL(u));
       this.mixOn = null;
@@ -338,17 +339,56 @@ class Ambient extends EventTarget {
       B.play().catch(() => {});
       this.mixOn = { A, B, urls, p0: p0 / sr, secs, pair };
       this.pair = pair;
+      clearInterval(this.syncTimer);
+      this.syncTimer = setInterval(() => this.syncPair(), 1000);
       if (!old) return;
-      let done = false;
+      // 옛 쌍은 새 쌍이 제자리에서 소리를 낼 때 멈춘다. 새 A는 처음 2초가 조용하고 그동안 B가 소리를 내므로,
+      // B가 반 바퀴 자리에 있는지까지 확인한다(iOS에서 자리 옮기기가 늦거나 먹지 않으면 그 사이 소리가 비었다)
+      let done = false, tries = 0;
       const stopOld = () => {
         if (done) return;
         done = true;
         if (this.mixOn?.A !== old.A) { old.A.pause(); old.B.pause(); }
         old.urls.forEach((u) => URL.revokeObjectURL(u));
       };
-      A.addEventListener('playing', stopOld, { once: true });
-      setTimeout(stopOld, 1500);
+      const check = () => {
+        if (done) return;
+        if (tok !== this.mixTok) { done = true; old.urls.forEach((u) => URL.revokeObjectURL(u)); return; } // 더 새 섞음이 그 자리를 넘겨받음
+        const ok = !A.paused && !B.paused && Math.abs(this.pairDrift()) < 0.15;
+        if (ok || ++tries > 40) { stopOld(); return; }
+        if (tries % 5 === 0) this.resyncB();
+        setTimeout(check, 100);
+      };
+      setTimeout(check, 100);
     });
+  }
+
+  /** 직접 재생: B가 A보다 반 바퀴 앞인지(초, 0이면 딱 맞음) */
+  pairDrift() {
+    const m = this.mixOn;
+    if (!m) return 0;
+    const n = m.secs, want = (m.A.currentTime + n / 2) % n;
+    let d = (((m.B.currentTime - want) % n) + n) % n;
+    if (d > n / 2) d -= n;
+    return d;
+  }
+  resyncB() {
+    const m = this.mixOn;
+    if (!m) return;
+    try { m.B.currentTime = (m.A.currentTime + m.secs / 2 + 0.02) % m.secs; } catch { /* 아직 못 옮김 */ }
+  }
+
+  /** 1초마다: A·B가 반 바퀴 어긋남을 지키는지 본다. 되감을 때마다 생기는 틈이 쌓이거나 처음 자리 옮기기가 먹지 않으면
+   *  A가 조용해지는 순간(되감기 앞뒤) B도 조용해 소리가 "작아졌다 다시 커졌다". 어긋났으면 B가 소리를 내지 않을 때
+   *  (A가 되감기는 자리에서 3초 넘게 떨어져 있을 때 — 그동안 B의 세기는 0) 맞춘다. 멈춘 쪽은 다시 튼다. */
+  syncPair() {
+    const m = this.mixOn;
+    if (!m || m.A.paused && m.B.paused) return;
+    if (m.A.paused) m.A.play().catch(() => {});
+    if (m.B.paused) m.B.play().catch(() => {});
+    const n = m.secs, a = m.A.currentTime;
+    const quietB = Math.min(a, n - a) > 3;
+    if (quietB && Math.abs(this.pairDrift()) > 0.08) this.resyncB();
   }
 
   /** 직접 재생: 지금 섞음 안에서 듣고 있는 자리(초) */
