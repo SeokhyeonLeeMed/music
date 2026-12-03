@@ -1,10 +1,13 @@
 // 배경 소리(ASMR): 소음 3가지 + 자연의 소리 7가지를 섞어 듣는다. 음악과 따로 켜고 끈다.
-//  - 빗소리·천둥 번개·파도: 실제 녹음(web/ambient/*.mp3, 출처는 sounds.json). 끝을 앞에 겹쳐 이음매 없이 반복한다.
+//  - 빗소리·천둥 번개·파도·시냇물: 실제 녹음(web/ambient/*.mp3, 출처는 sounds.json). 끝을 앞에 겹쳐 이음매 없이 반복한다.
 //  - 나머지: ambient-dsp.js(Web Worker)가 처음 켤 때 한 번 합성한다.
 // 재생 방식
 //  - 보통: Web Audio(소리마다 AudioBufferSourceNode + gain)
 //  - 직접 재생(iOS, 화면이 꺼져도 재생): 켠 소리를 하나로 섞어 WAV로 만들어 <audio loop>로 튼다.
 //    iOS는 화면이 꺼지면 Web Audio를 멈추지만 <audio>는 계속 재생한다. 그래서 반복 길이는 모두 120초의 약수.
+//    <audio loop>는 끝에서 처음으로 돌아갈 때 잠깐 멈춘다(2026-12-03 사용자: "다시 시작될 때 끊긴다").
+//    그래서 같은 섞음을 <audio> 둘(A·B)에 반 바퀴 어긋나게 걸고, 각자 되감기는 자리 앞뒤에서는 소리를 0으로,
+//    그동안 다른 쪽이 같은 소리를 맡도록 세기를 미리 곱해 둔다(같은 세기 교차). 화면이 꺼져 스크립트가 멈춰도 이어진다.
 import { player } from './player.js';
 import { store } from './store.js';
 import { wavBlob, silentUrl } from './util.js';
@@ -18,7 +21,7 @@ export const SOUNDS = [
   { id: 'waves', name: '파도', group: 'nature', icon: 'wave', rec: true },
   { id: 'fire', name: '장작불', group: 'nature', icon: 'fire', secs: 60 },
   { id: 'wind', name: '바람', group: 'nature', icon: 'wind', secs: 60 },
-  { id: 'stream', name: '시냇물', group: 'nature', icon: 'stream', secs: 30 },
+  { id: 'stream', name: '시냇물', group: 'nature', icon: 'stream', rec: true },
   { id: 'night', name: '여름밤 풀벌레', group: 'nature', icon: 'moon', secs: 30 },
 ];
 export const SOUND = Object.fromEntries(SOUNDS.map((s) => [s.id, s]));
@@ -84,12 +87,19 @@ class Ambient extends EventTarget {
 
   ensure() {
     if (this.direct) {
-      if (!this.el) {
-        this.el = new Audio();
-        this.el.loop = true;
-        // 사용자 동작(이 함수를 부른 누름) 안에서 한 번 틀어 iOS 재생 허락을 받아 둔다
-        this.el.src = silentUrl();
-        this.el.play().catch(() => {});
+      if (!this.els) {
+        // A·B 두 쌍: 다시 섞을 때 새 쌍이 소리를 낸 뒤 옛 쌍을 멈춘다(바꾸는 순간 끊기지 않게).
+        // 사용자 동작(이 함수를 부른 누름) 안에서 한 번씩 틀어 iOS 재생 허락을 받아 둔다
+        const silent = silentUrl();
+        this.els = Array.from({ length: 4 }, () => {
+          const el = new Audio();
+          el.loop = true;
+          el.src = silent;
+          el.play().then(() => { if (el.src === silent) el.pause(); }, () => {});
+          return el;
+        });
+        this.pair = 0;
+        this.mixTok = 0;
       }
       return;
     }
@@ -248,7 +258,15 @@ class Ambient extends EventTarget {
 
   mixNow() {
     const act = [...this.voices.entries()];
-    if (!act.length) { this.el?.pause(); return; }
+    const els = this.els;
+    if (!els) return;
+    if (!act.length) {
+      this.mixTok++;
+      for (const el of els) el.pause();
+      if (this.mixOn) this.mixOn.urls.forEach((u) => URL.revokeObjectURL(u));
+      this.mixOn = null;
+      return;
+    }
     // 섞은 길이 = 켠 소리 중 가장 긴 반복(모두 120초의 약수라 서로 맞물린다)
     const secs = Math.max(...act.map(([, v]) => Math.round(v.data.duration)));
     const sr = DIRECT_SR, n = secs * sr, L = new Float32Array(n), R = new Float32Array(n);
@@ -262,22 +280,64 @@ class Ambient extends EventTarget {
       }
     }
     for (let i = 0; i < n; i++) { L[i] = Math.tanh(L[i]); R[i] = Math.tanh(R[i]); } // 여럿 겹쳐도 찢어지지 않게
-    const url = URL.createObjectURL(wavBlob(L, R, sr));
-    const el = this.el;
-    // 이어 듣던 자리: 새 길이 안의 같은 자리(소리마다 반복 길이가 새 길이의 약수라 어긋나지 않는다)
-    const pos = this.mixUrl && !el.paused ? el.currentTime % secs : 0;
-    if (this.mixUrl) URL.revokeObjectURL(this.mixUrl);
-    this.mixUrl = url;
-    el.src = url;
-    el.loop = true;
-    const go = () => { try { el.currentTime = pos; } catch { /* 아직 */ } el.play().catch(() => {}); };
-    if (pos) el.addEventListener('loadedmetadata', go, { once: true }); else go();
+    // 이어 듣던 자리(소리마다 반복 길이가 새 길이의 약수라 같은 자리에서 이어진다). A는 거기서 시작해 거기서 되감긴다
+    const old = this.mixOn;
+    const p0 = Math.floor((((old ? this.mixPos() : 0) % secs) + secs) % secs * sr) % n;
+    const half = Math.floor(n / 2), quiet = Math.round(0.35 * sr), fade = Math.round(1.6 * sr);
+    // A의 세기: 되감기는 자리(p0) 앞뒤 quiet 동안 0, fade 동안 올라 1. B = √(1 − A²)라 둘을 더하면 늘 같은 세기
+    const gainA = (c) => {
+      const d0 = (c - p0 + n) % n, d = Math.min(d0, n - d0);
+      return d < quiet ? 0 : d < quiet + fade ? Math.sin(((d - quiet) / fade) * Math.PI / 2) : 1;
+    };
+    const AL = new Float32Array(n), AR = new Float32Array(n), BL = new Float32Array(n), BR = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const ca = (p0 + i) % n, ga = gainA(ca);
+      AL[i] = L[ca] * ga; AR[i] = R[ca] * ga;
+      const cb = (p0 + half + i) % n, gb = Math.sqrt(Math.max(0, 1 - gainA(cb) ** 2));
+      BL[i] = L[cb] * gb; BR[i] = R[cb] * gb;
+    }
+    const urls = [URL.createObjectURL(wavBlob(AL, AR, sr)), URL.createObjectURL(wavBlob(BL, BR, sr))];
+    const pair = old ? 1 - old.pair : this.pair;
+    const A = els[pair * 2], B = els[pair * 2 + 1];
+    A.loop = B.loop = true;
+    A.src = urls[0]; B.src = urls[1];
+    const tok = ++this.mixTok;
+    const ready = (el) => new Promise((res) => {
+      if (el.readyState >= 1) { res(); return; }
+      el.addEventListener('loadedmetadata', res, { once: true });
+      setTimeout(res, 4000);
+    });
+    Promise.all([ready(A), ready(B)]).then(() => {
+      if (tok !== this.mixTok) { urls.forEach((u) => URL.revokeObjectURL(u)); return; }
+      try { A.currentTime = 0; B.currentTime = half / sr; } catch { /* 아직 */ }
+      A.play().catch(() => {});
+      B.play().catch(() => {});
+      this.mixOn = { A, B, urls, p0: p0 / sr, secs, pair };
+      this.pair = pair;
+      if (!old) return;
+      let done = false;
+      const stopOld = () => {
+        if (done) return;
+        done = true;
+        if (this.mixOn?.A !== old.A) { old.A.pause(); old.B.pause(); }
+        old.urls.forEach((u) => URL.revokeObjectURL(u));
+      };
+      A.addEventListener('playing', stopOld, { once: true });
+      setTimeout(stopOld, 1500);
+    });
+  }
+
+  /** 직접 재생: 지금 섞음 안에서 듣고 있는 자리(초) */
+  mixPos() {
+    const m = this.mixOn;
+    if (!m) return 0;
+    return (m.p0 + (m.A.currentTime || 0)) % m.secs;
   }
 
   /** 반복 버퍼 안의 지금 위치(초) */
   pos(v) {
     const d = v.data;
-    const t = this.direct ? (this.el ? this.el.currentTime : 0) + v.off : player.ctx.currentTime - v.t0;
+    const t = this.direct ? this.mixPos() + v.off : player.ctx.currentTime - v.t0;
     return ((t % d.duration) + d.duration) % d.duration;
   }
 

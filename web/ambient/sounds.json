@@ -62,6 +62,23 @@
   },
   "note": "교외의 봄 뇌우(AT3035 두 개, TASCAM DR-100). 비가 고르고 천둥이 서너 번 오는 644~764초를 썼다"
  },
+ "stream": {
+  "file": "stream.mp3",
+  "loop": 60.0,
+  "pre": 0.5,
+  "xfade": 3.0,
+  "smooth": 0.3,
+  "events": [],
+  "edit": "30.0초부터 60초를 잘라 반복하게 이음, 음량 조정",
+  "source": {
+   "title": "Snowmelt flowing into lake at Okanagan Mountain Provincial Park.flac",
+   "url": "https://commons.wikimedia.org/wiki/File:Snowmelt_flowing_into_lake_at_Okanagan_Mountain_Provincial_Park.flac",
+   "author": "Extemporalist",
+   "license": "CC0",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  "note": "캐나다 오카나간 산에서 눈 녹은 물이 호수로 졸졸 흘러드는 소리(32분). 새소리·바람 없이 고른 30~94초를 썼다"
+ },
  "waves": {
   "file": "waves.mp3",
   "loop": 60.0,

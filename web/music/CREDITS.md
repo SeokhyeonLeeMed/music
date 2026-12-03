@@ -104,6 +104,22 @@ CC BY·CC BY-SA 녹음은 아래처럼 연주자와 라이선스를 밝히고, �
   - 사용자 요청(재즈). 미 공군 군악대 녹음 — 곡은 단원 작곡(공무 중 저작물). 앨범 Compositions(2012)
 - **Alan Baylock — Hickory and Twine** · 재즈 · 연주 U.S. Air Force Band Airmen of Note · [Public domain (US government work)](https://creativecommons.org/publicdomain/mark/1.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Hickory_and_Twine_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3)
   - 사용자 요청(재즈). 미 공군 군악대 녹음 — 곡은 단원 작곡(공무 중 저작물). 앨범 Compositions(2012)
+- **Erik Satie — Gymnopédies: No. 1, Lent et douloureux** · 피아노 독주 · 연주 Robin Alciatore · [Public domain (Musopen)](https://creativecommons.org/publicdomain/mark/1.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg)
+  - 사용자 요청(히사이시 조 같은 곡) — 히사이시 곡은 저작권이 살아 있어 못 넣고, 비슷한 결의 잔잔한 퍼블릭 도메인 곡으로 넣었다(2026-12-03).
+- **Claude Debussy — Deux arabesques, L. 66: No. 1 in E major** · 피아노 독주 · 연주 Patrizia Prati · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Claude_Debussy_-_Premi%C3%A8re_Arabesque_-_Patrizia_Prati.ogg)
+  - 사용자 요청(히사이시 조 같은 곡) — 히사이시 곡은 저작권이 살아 있어 못 넣고, 비슷한 결의 잔잔한 퍼블릭 도메인 곡으로 넣었다(2026-12-03). 마드리드 낭만주의 박물관 실황(2016).
+- **Claude Debussy — Préludes, Book 1, L. 117: No. 8, La fille aux cheveux de lin** · 피아노 독주 · 연주 Patrizia Prati · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Claude_Debussy_-_I_Livre_Prelude_VIII..._(...La_fille_aux_cheveux_de_lin)_-_Patrizia_Prati.ogg)
+  - 사용자 요청(히사이시 조 같은 곡) — 히사이시 곡은 저작권이 살아 있어 못 넣고, 비슷한 결의 잔잔한 퍼블릭 도메인 곡으로 넣었다(2026-12-03). 마드리드 낭만주의 박물관 실황(2016).
+- **Maurice Ravel — Pavane pour une infante défunte, M. 19** · 피아노 독주 · 연주 Thérèse Dussaut · [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Maurice_Ravel_-_Th%C3%A9r%C3%A8se_Dussaut_-_Pavane_pour_une_infante_d%C3%A9funte.ogg)
+  - 사용자 요청(히사이시 조 같은 곡) — 히사이시 곡은 저작권이 살아 있어 못 넣고, 비슷한 결의 잔잔한 퍼블릭 도메인 곡으로 넣었다(2026-12-03). 1976년 시애틀 녹음(Pandora Music). 작품은 1900년 출판.
+- **Robert Schumann — Kinderszenen, Op. 15: No. 7, Träumerei** · 피아노 독주 · 연주 Musopen · [Public domain (Musopen)](https://creativecommons.org/publicdomain/mark/1.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Robert_Schumann_-_scenes_from_childhood,_op._15_-_vii._dreaming.ogg)
+  - 사용자 요청(히사이시 조 같은 곡) — 히사이시 곡은 저작권이 살아 있어 못 넣고, 비슷한 결의 잔잔한 퍼블릭 도메인 곡으로 넣었다(2026-12-03).
+- **Edward Elgar — Salut d'amour, Op. 12** · 실내악 · 연주 Emanuel Salvador (violin), Pau Casan (piano) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Edward_Elgar_-_Salut_d%27amour,_Op._12_-_Emanuel_Salvador_and_Pau_Casan_(2011).ogg)
+  - 사용자 요청(히사이시 조 같은 곡) — 히사이시 곡은 저작권이 살아 있어 못 넣고, 비슷한 결의 잔잔한 퍼블릭 도메인 곡으로 넣었다(2026-12-03).
+- **Jules Massenet — Thaïs: Méditation** · 실내악 · 연주 Bomsori Kim (violin), Pallavi Mahidhara (piano) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Meditation_from_Thais_-_Bomsori_Kim.opus)
+  - 사용자 요청(히사이시 조 같은 곡) — 히사이시 곡은 저작권이 살아 있어 못 넣고, 비슷한 결의 잔잔한 퍼블릭 도메인 곡으로 넣었다(2026-12-03). Premiere Performances of Hong Kong 실황(2018).
+- **Camille Saint-Saëns — Le carnaval des animaux: No. 13, Le cygne** · 실내악 · 연주 Matilda Colliard (cello), Stefano Ligoratti (piano) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · 출처: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Camille_Saint-Sa%C3%ABns_-_Le_Cygne_(No._13)_-_Matilda_Colliard_and_Stefano_Ligoratti.ogg)
+  - 사용자 요청(히사이시 조 같은 곡) — 히사이시 곡은 저작권이 살아 있어 못 넣고, 비슷한 결의 잔잔한 퍼블릭 도메인 곡으로 넣었다(2026-12-03). 작품은 1922년 출판.
 
 ★ = Listening List(Fall 2026)에 있는 작품(목록의 발췌 대신 작품 전체를 넣었다).
 

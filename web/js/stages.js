@@ -341,11 +341,14 @@ class Turntable {
 
   setupArmDrag() {
     const arm = this.arm;
+    // 끌어야만 탐색한다. 톡 누르면 재생/정지, 터치가 스크롤로 바뀌면(pointercancel) 아무것도 안 한다.
+    // (전에는 누르기만 해도 그 각도로 탐색해, 손가락 위치에 따라 곡 끝으로 가서 다음 곡으로 넘어갔다)
     arm.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       e.preventDefault();
       arm.setPointerCapture(e.pointerId);
-      arm.classList.add('drag');
+      const x0 = e.clientX, y0 = e.clientY;
+      let moved = false;
       const lo = this.angForProgress(0), hi = this.angForProgress(1);
       const upd = (ev) => {
         const p = this.toLocal(ev);
@@ -357,20 +360,25 @@ class Turntable {
         this.tip.setAttribute('visibility', 'visible');
         this.tip.lastChild.textContent = fmtTime(this.dragP * (this.cb.duration() || 0));
       };
-      upd(e);
-      const mv = (ev) => upd(ev);
-      const up = () => {
+      const mv = (ev) => {
+        if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 8) return;
+        if (!moved) { moved = true; arm.classList.add('drag'); }
+        upd(ev);
+      };
+      const end = (ok) => {
         arm.removeEventListener('pointermove', mv);
         arm.removeEventListener('pointerup', up);
-        arm.removeEventListener('pointercancel', up);
+        arm.removeEventListener('pointercancel', cancel);
         arm.classList.remove('drag');
         this.tip.setAttribute('visibility', 'hidden');
-        if (this.dragP != null) this.cb.onSeekFrac(this.dragP, true);
+        if (ok && moved && this.dragP != null) this.cb.onSeekFrac(Math.min(this.dragP, 0.99), true, 'arm');
+        else if (ok && !moved) this.cb.onToggle();
         this.dragP = null;
       };
+      const up = () => end(true), cancel = () => end(false);
       arm.addEventListener('pointermove', mv);
       arm.addEventListener('pointerup', up);
-      arm.addEventListener('pointercancel', up);
+      arm.addEventListener('pointercancel', cancel);
     });
   }
 

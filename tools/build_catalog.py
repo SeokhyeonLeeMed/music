@@ -170,6 +170,7 @@ def main() -> None:
     ap.add_argument("--only", help="작품 이름에 이 글자가 든 것만")
     ap.add_argument("--cat", help="이 분류(쉼표로 여럿)만, 예: jazz,christmas")
     ap.add_argument("--no-encode", action="store_true", help="받기만")
+    ap.add_argument("--missing", action="store_true", help="mp3가 아직 없는 작품만(새로 넣은 곡)")
     args = ap.parse_args()
     spec = json.loads(SRC.read_text(encoding="utf-8"))
     works = spec["works"]
@@ -181,6 +182,10 @@ def main() -> None:
     cmap = commons_urls(titles)
 
     def sel(w: dict) -> bool:
+        if args.missing:
+            wslug = slug(f"{surname(w['composer'])}-{w['work']}")
+            nums = [m.get("n", i + 1) for i, m in enumerate(w["movements"])]
+            return any(not (OUT / slug(surname(w["composer"])) / f"{wslug}-{n:02d}.mp3").exists() for n in nums)
         return (not args.only or args.only.lower() in (w["work"] + w["composer"]).lower()) and                (not args.cat or w["category"] in args.cat.split(","))
 
     prefetch(works, cmap, sel)

@@ -1,4 +1,4 @@
-"""배경 소리 녹음(빗소리·천둥 번개·파도) 만들기.
+"""배경 소리 녹음(빗소리·천둥 번개·파도·시냇물) 만들기.
 
 Wikimedia Commons의 자유 이용 녹음(CC0·CC BY·CC BY-SA)에서 한 토막을 잘라 web/ambient/<id>.mp3로 만들고,
 반복 길이·겹침·천둥 시각·출처를 web/ambient/sounds.json에 적는다. 이음매는 사이트가 재생할 때 만든다:
@@ -39,6 +39,11 @@ SOURCES = {
         "commons": "Spring thunderstorm in surburbs.ogg",
         "start": 644.0, "loop": 120, "lufs": -26.0, "smooth": 0.15, "events": True,
         "why": "교외의 봄 뇌우(AT3035 두 개, TASCAM DR-100). 비가 고르고 천둥이 서너 번 오는 644~764초를 썼다",
+    },
+    "stream": {
+        "commons": "Snowmelt flowing into lake at Okanagan Mountain Provincial Park.flac",
+        "start": 30.0, "loop": 60, "lufs": -27.0, "smooth": 0.3,
+        "why": "캐나다 오카나간 산에서 눈 녹은 물이 호수로 졸졸 흘러드는 소리(32분). 새소리·바람 없이 고른 30~94초를 썼다",
     },
     "waves": {
         "commons": "Oceanwavescrushing.ogg",
@@ -242,7 +247,7 @@ def main() -> None:
     meta = {k: meta[k] for k in SOURCES if k in meta}
     meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     lines = ["# 배경 소리 녹음 출처", "",
-             "빗소리·천둥 번개·파도는 Wikimedia Commons의 자유 이용 녹음에서 한 토막을 잘라 반복하게 이은 것이다.",
+             "빗소리·천둥 번개·파도·시냇물은 Wikimedia Commons의 자유 이용 녹음에서 한 토막을 잘라 반복하게 이은 것이다.",
              "CC BY·CC BY-SA 녹음은 아래처럼 녹음한 사람과 라이선스를 밝히고, 고친 파일도 같은 라이선스로 둔다.", ""]
     for id_, m in meta.items():
         s = m["source"]

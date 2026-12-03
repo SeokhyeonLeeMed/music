@@ -33,8 +33,8 @@ class Player extends EventTarget {
     this.lastSave = 0;
     const a = this.audio;
     a.addEventListener('ended', () => this.onEnded());
-    a.addEventListener('error', () => this.onError());
-    a.addEventListener('playing', () => { this.errors = 0; });
+    a.addEventListener('error', () => this.onError(a.error));
+    a.addEventListener('playing', () => { this.errors = 0; this.missing = 0; });
     a.addEventListener('loadedmetadata', () => {
       if (this.pendingSeek != null) {
         a.currentTime = clamp(this.pendingSeek, 0, Math.max(0, a.duration - 0.5));
@@ -261,7 +261,16 @@ class Player extends EventTarget {
     this.pb.current = id;
     this.pb.time = startAt;
     this.pendingSeek = startAt > 0 ? startAt : null;
-    if (!t) { this.emit('track', null); this.onError(); return; }
+    this.retries = 0;
+    this.resumes = 0;
+    if (!t) { // 목록에 있지만 지금 없는 곡(예: 아직 열지 않은 내 폴더 곡): 조용히 건너뛴다
+      this.emit('track', null);
+      this.missing = (this.missing || 0) + 1;
+      this.logPlay('missing', { id });
+      if (autoplay && this.missing < Math.max(2, this.pb.list.length)) setTimeout(() => this.next({ auto: true, why: 'missing' }), 0);
+      else { this.setPlaying(false); this.emit('error', null); }
+      return;
+    }
     const tok = (this.loadTok = (this.loadTok || 0) + 1);
     const go = (url) => {
       if (tok !== this.loadTok) return;
@@ -306,8 +315,9 @@ class Player extends EventTarget {
     return pb.list[pb.order[pb.pos]];
   }
 
-  next({ auto = false } = {}) {
+  next({ auto = false, why = auto ? 'auto' : 'user' } = {}) {
     const pb = this.pb;
+    this.logPlay(`next:${why}`, { at: Math.round(this.time) });
     const keepPlaying = auto || this.playing;
     if (pb.queue.length) {
       const id = pb.queue.shift();
@@ -380,19 +390,64 @@ class Player extends EventTarget {
       this.stopAfterTrack = false;
       this.setPlaying(false);
       this.emit('sleep-done');
-      this.next({ auto: false });
+      this.next({ auto: false, why: 'sleep' });
+      return;
+    }
+    // 끝까지 듣지 않았는데 끝났다고 하면(받던 파일이 끊긴 경우 등) 그 자리부터 다시 받는다
+    const a = this.audio, at = a.currentTime || 0;
+    const full = Math.max(isFinite(a.duration) ? a.duration : 0, store.tracks.get(this.cur)?.duration || 0);
+    if (full > 20 && at < full - 5 && this.resumes < 2) {
+      this.resumes++;
+      this.logPlay('ended-early', { at: Math.round(at), dur: Math.round(full) });
+      this.reloadAt(at);
       return;
     }
     if (store.s.repeat === 'one') { this.seek(0); this.play(); return; }
-    this.next({ auto: true });
+    this.next({ auto: true, why: 'ended' });
   }
 
-  onError() {
-    const t = this.track();
+  /** 같은 곡을 t초부터 다시 받아 이어서(잠깐 끊긴 연결·잘린 파일) */
+  reloadAt(t) {
+    const id = this.cur;
+    if (!id) return;
+    const tok = (this.loadTok = (this.loadTok || 0) + 1);
+    const go = (url) => {
+      if (tok !== this.loadTok || this.cur !== id) return;
+      this.pendingSeek = t > 1 ? t : null;
+      this.audio.src = /^https?:|^[^:]+$/.test(url) ? url + (url.includes('?') ? '&' : '?') + 'r=' + Date.now() : url;
+      if (this.playing) this.play();
+    };
+    const u = backend.audioUrl(id);
+    if (typeof u === 'string') go(u);
+    else u.then(go, () => {});
+  }
+
+  onError(err) {
+    const code = err?.code || 0;
+    if (code === 1 || !this.cur) return; // 1 = 사용자가(곡을 바꾸느라) 받기를 멈춘 것
+    const t = this.track(), at = this.audio.currentTime || 0;
+    // 잠깐 끊긴 것일 수 있으니 같은 곡을 그 자리에서 두 번까지 다시 받아 본다
+    if (t && this.retries < 2) {
+      this.retries++;
+      this.logPlay('retry', { code, at: Math.round(at) });
+      const id = this.cur;
+      setTimeout(() => { if (this.cur === id) this.reloadAt(at); }, 1500 * this.retries);
+      return;
+    }
+    this.logPlay('error', { code, at: Math.round(at) });
     this.emit('error', t);
     this.errors++;
-    if (this.errors < 5 && this.pb.list.length > 1) setTimeout(() => this.next({ auto: true }), 600);
+    if (this.errors < 5 && this.pb.list.length > 1) setTimeout(() => this.next({ auto: true, why: 'error' }), 600);
     else this.setPlaying(false);
+  }
+
+  /** 곡이 왜 바뀌었는지 최근 40개를 남긴다(설정 → 정보 → 재생 기록) */
+  logPlay(kind, o = {}) {
+    try {
+      const L = JSON.parse(localStorage.getItem('sp-playlog') || '[]');
+      L.push({ t: Date.now(), kind, title: this.track()?.title || '', ...o });
+      localStorage.setItem('sp-playlog', JSON.stringify(L.slice(-40)));
+    } catch { /* 저장 못 해도 됨 */ }
   }
 
   onTime() {
@@ -494,7 +549,7 @@ class Player extends EventTarget {
     set('play', () => this.play());
     set('pause', () => this.pause());
     set('previoustrack', () => this.prev());
-    set('nexttrack', () => this.next());
+    set('nexttrack', () => this.next({ why: 'remote' }));
     set('seekto', (d) => this.seek(d.seekTime));
     set('seekbackward', (d) => this.seekBy(-(d.seekOffset || 10)));
     set('seekforward', (d) => this.seekBy(d.seekOffset || 10));

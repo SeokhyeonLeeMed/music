@@ -2,6 +2,14 @@
 import { debounce, uid } from './util.js';
 import { backend } from './backend.js';
 
+/** 2026-12-03에 더한 잔잔한 곡(히사이시 조 결의 퍼블릭 도메인 곡) — 이미 있는 "잔잔한 곡" 플레이리스트에 넣어 준다 */
+const CALM_2026_12_03 = new Set([
+  'satie-gymnopedies-no-1-lent-et-douloureux-01', 'debussy-deux-arabesques-l-66-no-1-in-e-major-01',
+  'debussy-preludes-book-1-l-117-no-8-la-fille-aux-cheveux-de-l-01', 'ravel-pavane-pour-une-infante-defunte-m-19-01',
+  'schumann-kinderszenen-op-15-no-7-traumerei-01', 'elgar-salut-d-amour-op-12-01', 'massenet-thais-meditation-01',
+  'saint-saens-le-carnaval-des-animaux-no-13-le-cygne-01',
+]);
+
 /** 분류(왼쪽 "분류" 아래, 플레이리스트보다 밑에 나온다) */
 export const CATEGORIES = [
   ['piano', '피아노 독주'], ['orchestra', '관현악'], ['concerto', '협주곡'], ['chamber', '실내악'],
@@ -74,6 +82,29 @@ class Store extends EventTarget {
     this.s = merge(DEFAULT_STATE, st || {});
     this.pruneBuiltin();
     if (this.firstRun) this.seed();
+    else this.addNewCalm();
+  }
+
+  /** 나중에 더한 잔잔한 기본 곡을 이미 만들어 둔 "잔잔한 곡" 플레이리스트에 한 번만 넣는다.
+   *  `calmSeen` = 이미 넣어 준(또는 처음부터 있던) 곡 — 사용자가 뺀 곡은 다시 넣지 않는다. */
+  addNewCalm() {
+    const calm = this.lib.tracks.filter((t) => t.source === 'builtin' && t.calm).map((t) => t.id);
+    if (!calm.length) return;
+    const bare = (id) => id.replace(/^pd-/, '');
+    if (!Array.isArray(this.s.calmSeen)) this.s.calmSeen = calm.filter((id) => !CALM_2026_12_03.has(bare(id)));
+    const fresh = calm.filter((id) => !this.s.calmSeen.includes(id));
+    if (!fresh.length) return;
+    const p = this.s.playlists.find((x) => x.name === '잔잔한 곡');
+    if (p) {
+      const add = fresh.filter((id) => !p.trackIds.includes(id));
+      let at = 0; // 기본 곡 다음, 내 폴더 곡 앞(처음 만들 때와 같은 차례)
+      p.trackIds.forEach((id, i) => { if (this.tracks.get(id)?.source === 'builtin') at = i + 1; });
+      p.trackIds.splice(at, 0, ...add);
+      p.updated = Date.now();
+      this.changed('playlists', p.id);
+    }
+    this.s.calmSeen.push(...fresh);
+    this.save();
   }
 
   /** 기본 곡 목록에서 빠진 곡(예: Goldberg 변주 30곡)을 플레이리스트·즐겨찾기·대기열에서 지운다.
@@ -132,6 +163,7 @@ class Store extends EventTarget {
       .map((t) => t.id);
     const ids = [...builtin, ...local];
     if (ids.length) { this.createPlaylist('잔잔한 곡', ids); this.s.seeded = true; }
+    this.s.calmSeen = builtin;
     this.save();
   }
 

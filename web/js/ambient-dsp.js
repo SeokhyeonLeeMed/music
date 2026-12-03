@@ -137,27 +137,6 @@ function wind(n, sr, seed) {
   return out;
 }
 
-function stream(n, sr, seed) {
-  const r = rng(seed), out = new Float32Array(n);
-  const pink = pinkGen(r);
-  const hp = new Biquad().set('hp', 450, 0.7, sr), lp = new Biquad().set('lp', 4200, 0.7, sr);
-  const fl = smoothRandom(r, n, sr, 7);
-  for (let i = 0; i < n; i++) out[i] = lp.run(hp.run(pink())) * 0.09 * (0.75 + 0.5 * fl[i]);
-  // 물방울(민나르트 거품): 위로 미끄러지는 짧은 사인
-  const count = Math.floor(n / sr * 140);
-  for (let b = 0; b < count; b++) {
-    const at = Math.floor(r() * n), f0 = 450 * Math.pow(5, r()), len = Math.floor(sr * (0.006 + r() * 0.022));
-    const amp = 0.006 + 0.08 * Math.pow(r(), 2.5), rise = 0.4 + r() * 0.9;
-    let ph = 0;
-    for (let k = 0; k < len && at + k < n; k++) {
-      const t = k / len;
-      ph += TAU * f0 * (1 + rise * t) / sr;
-      out[at + k] += Math.sin(ph) * amp * Math.exp(-t * 4) * Math.min(1, k / 20);
-    }
-  }
-  return out;
-}
-
 function night(n, sr, seed, side) {
   const r = rng(seed), out = new Float32Array(n);
   const pink = pinkGen(r), lp = new Biquad().set('lp', 700, 0.7, sr);
@@ -193,8 +172,6 @@ function make(id, sr, seconds) {
       L = fire(N, sr, 17); R = fire(N, sr, 23); break;
     case 'wind':
       L = wind(N, sr, 31); R = wind(N, sr, 37); break;
-    case 'stream':
-      L = stream(N, sr, 41); R = stream(N, sr, 43); break;
     case 'night':
       L = night(N, sr, 51, 0); R = night(N, sr, 51, 1); break;
     default:

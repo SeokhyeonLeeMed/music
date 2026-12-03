@@ -88,7 +88,28 @@ function playTab() {
       if (directMode() !== player.direct) toast('새로 고침하면 적용됩니다', { label: '새로 고침', run: () => { store.save.flush?.(); setTimeout(() => location.reload(), 300); } });
     })),
     hint('켜면 음악과 배경 소리를 브라우저의 기본 재생기로 틀어, iPhone·iPad 홈 화면 앱에서 화면을 꺼도 계속 나옵니다(잠금 화면에서 재생·다음 곡도 됨). 대신 이퀄라이저, 부드러운 멈춤, 실제 레벨미터, 휴식 때 소리 줄이기가 빠지고, iPhone·iPad에서는 소리 크기를 기기 버튼으로 조절합니다. 자동은 iPhone·iPad에서만 켭니다.'),
+    row('재생 기록', h('button.btn', { onclick: openPlayLog }, '곡이 바뀐 까닭 보기')),
   ];
+}
+
+/** 곡이 왜 바뀌었는지(끝남·다음 단추·잠금 화면·오류·다시 받기) 최근 40개 — 곡이 저절로 넘어갈 때 원인 찾기용 */
+function openPlayLog() {
+  let L = [];
+  try { L = JSON.parse(localStorage.getItem('sp-playlog') || '[]'); } catch { L = []; }
+  const KIND = {
+    'next:ended': '곡이 끝나 다음 곡', 'next:user': '다음 단추', 'next:remote': '잠금 화면·이어폰의 다음', 'next:error': '재생 오류로 건너뜀',
+    'next:missing': '없는 곡이라 건너뜀', 'next:sleep': '수면 타이머', 'next:auto': '다음 곡', 'ended-early': '중간에 끊겨 그 자리부터 다시',
+    retry: '오류 → 다시 받기', error: '오류(다시 받아도 실패)', missing: '없는 곡',
+  };
+  const p2 = (x) => String(x).padStart(2, '0');
+  const rows = L.slice().reverse().map((e) => {
+    const d = new Date(e.t);
+    const extra = [e.at != null ? `${fmtTime(e.at)} 지점` : '', e.code ? `오류 ${e.code}` : ''].filter(Boolean).join(', ');
+    return h('div.form-row', h('label', `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`),
+      h('div.ctl', h('span', `${KIND[e.kind] || e.kind}${extra ? ` (${extra})` : ''} — ${e.title || ''}`)));
+  });
+  openDialog({ title: '재생 기록', body: h('div.dlg-body', rows.length ? rows : [hint('아직 기록이 없습니다.')],
+    hint('곡이 저절로 넘어가면 이 화면을 찍어 보내 주세요. 기록은 이 기기에만 남습니다.')) });
 }
 
 function timerTab() {
@@ -426,7 +447,7 @@ export function renderAmbientPop(pop) {
     h('div.amb-sub', '자연의 소리'), tiles('nature'),
     mixBox,
     h('div.amb-mix', { style: { marginTop: '12px' } }, h('span', '전체 크기'), masterIn, h('span')),
-    h('div.pop-note', '음악과 따로 켜고 끕니다. 여러 소리를 함께 켜면 섞여 들립니다. 빗소리·천둥 번개·파도는 실제 녹음이고, 나머지는 이 기기에서 바로 만든 소리입니다. ',
+    h('div.pop-note', '음악과 따로 켜고 끕니다. 여러 소리를 함께 켜면 섞여 들립니다. 빗소리·천둥 번개·파도·시냇물은 실제 녹음이고, 나머지는 이 기기에서 바로 만든 소리입니다. ',
       h('button.text-btn', { type: 'button', onclick: () => openAmbientCredits() }, '녹음 출처')));
   draw();
   pop._tick = draw;
@@ -449,8 +470,8 @@ async function openAmbientCredits() {
 
 // ═════════ 풍경 고르기 ═════════
 export function sceneViews() {
-  return [['auto', `자동`, `지금 ${SEASON_NAMES[seasonOf('auto')]}`], ['spring', '봄', '벚꽃 지는 저녁'], ['summer', '여름', '반딧불 여름밤'],
-    ['autumn', '가을', '낙엽 지는 저녁'], ['winter', '겨울', '눈 내리는 밤'], ['live', '지금 서울', '시계 · 서울 날씨'], ['christmas', '크리스마스', '눈 오는 밤 트리']];
+  return [['auto', `자동`, `지금 ${SEASON_NAMES[seasonOf('auto')]}`], ['spring', '봄', '벚꽃 지는 호숫가'], ['summer', '여름', '반딧불 여름밤'],
+    ['autumn', '가을', '단풍 든 호숫가'], ['winter', '겨울', '눈 내리는 밤'], ['winterClear', '겨울(맑음)', '눈 그친 별밤'], ['live', '지금 서울', '시계 · 서울 날씨'], ['christmas', '크리스마스', '눈 오는 밤 트리']];
 }
 function sceneSelect() {
   const sel = h('select.select');
@@ -473,7 +494,7 @@ export function renderScenePop(pop) {
   pop.replaceChildren(
     h('div.pop-h', h('span', '풍경')), grid,
     h('div.pop-row', switchBtn(st.scene.noiseColor, (v) => { st.scene.noiseColor = v; saveTheme(); }), h('span', '소음을 켜면 배경도 그 색으로')),
-    h('div.pop-note', '배경 소리를 켜면 그 소리의 풍경이 먼저 나옵니다. 지금 서울은 서울 날씨를 15분마다 새로 받습니다(Open-Meteo).'));
+    h('div.pop-note', '배경 소리를 켜면 그 소리의 풍경이 먼저 나옵니다. 지금 서울은 서울 날씨를 15분마다 새로 받고(Open-Meteo), 해와 달을 실제 방위·고도 자리에 띄웁니다.'));
 }
 
 export function bindPopovers() {

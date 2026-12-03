@@ -38,19 +38,38 @@ function refresh() {
 /** 지금 날씨(없으면 null). 부를 때마다 필요하면 새로 받는다 */
 export function weather() { refresh(); return cur; }
 
-/** 해의 고도(도). 간단한 천문 계산(오차 1도 안쪽) */
-export function sunAltitude(date = new Date(), lat = SEOUL.lat, lon = SEOUL.lon) {
-  const rad = Math.PI / 180;
+const RAD = Math.PI / 180;
+/** 적경·적위(라디안)와 시간각으로 고도·방위(도). 방위는 북 0 → 동 90 → 남 180 → 서 270 */
+function horizontal(ha, dec, lat) {
+  const p = lat * RAD;
+  const alt = Math.asin(Math.sin(p) * Math.sin(dec) + Math.cos(p) * Math.cos(dec) * Math.cos(ha)) / RAD;
+  const az = (Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(p) - Math.tan(dec) * Math.cos(p)) / RAD + 180 + 360) % 360;
+  return { alt, az };
+}
+
+/** 해의 고도·방위(도). 간단한 천문 계산(오차 1도 안쪽) */
+export function sunPos(date = new Date(), lat = SEOUL.lat, lon = SEOUL.lon) {
   const d = date.getTime() / 86400000 - 10957.5; // 2000-01-01 12:00 UTC부터 날 수
-  const g = (357.529 + 0.98560028 * d) * rad;
+  const g = (357.529 + 0.98560028 * d) * RAD;
   const q = 280.459 + 0.98564736 * d;
-  const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;
-  const e = (23.439 - 0.00000036 * d) * rad;
+  const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * RAD;
+  const e = (23.439 - 0.00000036 * d) * RAD;
   const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
   const dec = Math.asin(Math.sin(e) * Math.sin(L));
   const gmst = ((18.697374558 + 24.06570982441908 * d) % 24 + 24) % 24;
-  const ha = (gmst * 15 + lon) * rad - ra;
-  return Math.asin(Math.sin(lat * rad) * Math.sin(dec) + Math.cos(lat * rad) * Math.cos(dec) * Math.cos(ha)) / rad;
+  return horizontal((gmst * 15 + lon) * RAD - ra, dec, lat);
+}
+export const sunAltitude = (date = new Date(), lat = SEOUL.lat, lon = SEOUL.lon) => sunPos(date, lat, lon).alt;
+
+/** 달의 고도·방위(도). 낮은 정밀도(오차 1~2도) */
+export function moonPos(date = new Date(), lat = SEOUL.lat, lon = SEOUL.lon) {
+  const d = date.getTime() / 86400000 - 10957.5, e = 23.4397 * RAD;
+  const L = (218.316 + 13.176396 * d) * RAD, M = (134.963 + 13.064993 * d) * RAD, F = (93.272 + 13.22935 * d) * RAD;
+  const l = L + 6.289 * RAD * Math.sin(M), b = 5.128 * RAD * Math.sin(F);
+  const ra = Math.atan2(Math.sin(l) * Math.cos(e) - Math.tan(b) * Math.sin(e), Math.cos(l));
+  const dec = Math.asin(Math.sin(b) * Math.cos(e) + Math.cos(b) * Math.sin(e) * Math.sin(l));
+  const theta = (280.16 + 360.9856235 * d + lon) * RAD;
+  return horizontal(theta - ra, dec, lat);
 }
 
 const kstMidnight = (t) => Math.floor((t + 9 * 3600e3) / 86400e3) * 86400e3 - 9 * 3600e3;

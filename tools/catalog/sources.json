@@ -1363,6 +1363,151 @@
    ],
    "total": 1,
    "note": "사용자 요청(재즈). 미 공군 군악대 녹음 — 곡은 단원 작곡(공무 중 저작물). 앨범 Compositions(2012)"
+  },
+  {
+   "composer": "Erik Satie",
+   "work": "Gymnopédies: No. 1, Lent et douloureux",
+   "category": "piano",
+   "performer": "Robin Alciatore",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Erik Satie - gymnopedies - la 1 ere. lent et douloureux.ogg",
+     "calm": true,
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(히사이시 조 같은 곡) — 히사이시 곡은 저작권이 살아 있어 못 넣고, 비슷한 결의 잔잔한 퍼블릭 도메인 곡으로 넣었다(2026-12-03)."
+  },
+  {
+   "composer": "Claude Debussy",
+   "work": "Deux arabesques, L. 66: No. 1 in E major",
+   "category": "piano",
+   "performer": "Patrizia Prati",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Claude Debussy - Première Arabesque - Patrizia Prati.ogg",
+     "calm": true,
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(히사이시 조 같은 곡) — 히사이시 곡은 저작권이 살아 있어 못 넣고, 비슷한 결의 잔잔한 퍼블릭 도메인 곡으로 넣었다(2026-12-03). 마드리드 낭만주의 박물관 실황(2016)."
+  },
+  {
+   "composer": "Claude Debussy",
+   "work": "Préludes, Book 1, L. 117: No. 8, La fille aux cheveux de lin",
+   "category": "piano",
+   "performer": "Patrizia Prati",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Claude Debussy - I Livre Prelude VIII... (...La fille aux cheveux de lin) - Patrizia Prati.ogg",
+     "calm": true,
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(히사이시 조 같은 곡) — 히사이시 곡은 저작권이 살아 있어 못 넣고, 비슷한 결의 잔잔한 퍼블릭 도메인 곡으로 넣었다(2026-12-03). 마드리드 낭만주의 박물관 실황(2016)."
+  },
+  {
+   "composer": "Maurice Ravel",
+   "work": "Pavane pour une infante défunte, M. 19",
+   "category": "piano",
+   "performer": "Thérèse Dussaut",
+   "license": "CC BY-SA 2.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Maurice Ravel - Thérèse Dussaut - Pavane pour une infante défunte.ogg",
+     "calm": true,
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(히사이시 조 같은 곡) — 히사이시 곡은 저작권이 살아 있어 못 넣고, 비슷한 결의 잔잔한 퍼블릭 도메인 곡으로 넣었다(2026-12-03). 1976년 시애틀 녹음(Pandora Music). 작품은 1900년 출판."
+  },
+  {
+   "composer": "Robert Schumann",
+   "work": "Kinderszenen, Op. 15: No. 7, Träumerei",
+   "category": "piano",
+   "performer": "Musopen",
+   "license": "Public domain (Musopen)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Robert Schumann - scenes from childhood, op. 15 - vii. dreaming.ogg",
+     "calm": true,
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(히사이시 조 같은 곡) — 히사이시 곡은 저작권이 살아 있어 못 넣고, 비슷한 결의 잔잔한 퍼블릭 도메인 곡으로 넣었다(2026-12-03)."
+  },
+  {
+   "composer": "Edward Elgar",
+   "work": "Salut d'amour, Op. 12",
+   "category": "chamber",
+   "performer": "Emanuel Salvador (violin), Pau Casan (piano)",
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Edward Elgar - Salut d'amour, Op. 12 - Emanuel Salvador and Pau Casan (2011).ogg",
+     "calm": true,
+     "n": 1,
+     "to": 155.5
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(히사이시 조 같은 곡) — 히사이시 곡은 저작권이 살아 있어 못 넣고, 비슷한 결의 잔잔한 퍼블릭 도메인 곡으로 넣었다(2026-12-03)."
+  },
+  {
+   "composer": "Jules Massenet",
+   "work": "Thaïs: Méditation",
+   "category": "chamber",
+   "performer": "Bomsori Kim (violin), Pallavi Mahidhara (piano)",
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Meditation from Thais - Bomsori Kim.opus",
+     "calm": true,
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(히사이시 조 같은 곡) — 히사이시 곡은 저작권이 살아 있어 못 넣고, 비슷한 결의 잔잔한 퍼블릭 도메인 곡으로 넣었다(2026-12-03). Premiere Performances of Hong Kong 실황(2018)."
+  },
+  {
+   "composer": "Camille Saint-Saëns",
+   "work": "Le carnaval des animaux: No. 13, Le cygne",
+   "category": "chamber",
+   "performer": "Matilda Colliard (cello), Stefano Ligoratti (piano)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Camille Saint-Saëns - Le Cygne (No. 13) - Matilda Colliard and Stefano Ligoratti.ogg",
+     "calm": true,
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(히사이시 조 같은 곡) — 히사이시 곡은 저작권이 살아 있어 못 넣고, 비슷한 결의 잔잔한 퍼블릭 도메인 곡으로 넣었다(2026-12-03). 작품은 1922년 출판."
   }
  ],
  "missing": [
