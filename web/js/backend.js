@@ -1,8 +1,8 @@
 // 두 가지 실행 방식을 같은 화면 코드로 돌리기 위한 층.
 //  - server  : 로컬 앱(server.py). 보관함 폴더 읽기·태그 쓰기·탐색기 열기까지 된다.
 //  - browser : GitHub Pages 같은 정적 사이트. 사용자가 고른 음악 폴더를 브라우저가 직접 읽는다.
-//              음악 파일은 어디에도 올라가지 않는다. 상태는 이 브라우저(localStorage)에만 저장된다.
-import { api } from './util.js';
+//              음악 파일은 어디에도 올라가지 않는다. 상태는 이 브라우저(localStorage)에만 저장된다(막혀 있으면 이번 방문 동안만 — util.js의 kv).
+import { api, kv } from './util.js';
 import { readTags } from './tags.js';
 
 const AUDIO_RE = /\.(mp3|m4a|aac|flac|ogg|oga|opus|wav|webm)$/i;
@@ -118,10 +118,10 @@ const browser = {
   arts: new Map(),
 
   async loadState() {
-    try { return JSON.parse(localStorage.getItem(STATE_KEY) || 'null') || {}; } catch { return {}; }
+    return kv.json(STATE_KEY, null) || {};
   },
   saveState(s) {
-    try { localStorage.setItem(STATE_KEY, JSON.stringify(s)); } catch (e) { console.warn(e); }
+    kv.set(STATE_KEY, JSON.stringify(s));
     return Promise.resolve();
   },
   saveStateNow(s) { browser.saveState(s); },
@@ -132,7 +132,7 @@ const browser = {
   },
 
   async scan() {
-    const meta = JSON.parse(localStorage.getItem(META_KEY) || '{}');
+    const meta = kv.json(META_KEY, {});
     const found = [];
     const hidden = new Set();
     browser.pending = [];
@@ -246,9 +246,9 @@ const browser = {
   artUrl: (id) => browser.arts.get(id) || null,
 
   async updateTags(id, fields) {
-    const meta = JSON.parse(localStorage.getItem(META_KEY) || '{}');
+    const meta = kv.json(META_KEY, {});
     meta[id] = { ...(meta[id] || {}), ...fields };
-    localStorage.setItem(META_KEY, JSON.stringify(meta));
+    kv.set(META_KEY, JSON.stringify(meta));
     const t = browser.tracks.find((x) => x.id === id);
     Object.assign(t, fields);
     return { ...t };

@@ -205,6 +205,7 @@ music/
 - `backend.js`: 주소가 `*.github.io`면 사이트 판, 아니면 `api/ping`이 이 앱이면 서버 판. 주소는 모두 상대 경로(`api/…`, `music/…`).
 - 폴더: `showDirectoryPicker` 핸들을 IndexedDB(`study-player`/`roots`)에 둔다. 없으면 `<input webkitdirectory>`(그 방문만). 상태 localStorage `study-player:state`, 곡 정보 편집 `study-player:meta`.
 - `.gitignore`는 mp3를 막고 `web/music/**/*.mp3`만 예외로 푼다.
+- **저장이 막힌 브라우저**(2026-12-03 사용자: 아이패드 하나에서만 "서버에 연결하지 못했습니다: The operation is insecure"): Safari의 "모든 쿠키 차단"(설정 → 앱 → Safari → 고급)이나 스크린 타임·기관 관리 설정이 켜져 있으면 `localStorage`를 건드리기만 해도 SecurityError가 난다. 예전에는 `scan()`의 곡 정보 편집 읽기가 이를 받지 않아 시작이 통째로 멈췄다. 이제 저장소는 모두 `util.js`의 `kv`를 거친다 — 막혔으면 이번 방문 동안만 메모리에 두고(`kv.ok = false`), 시작할 때 "플레이리스트·설정이 저장되지 않습니다" + "까닭"(설정 끄는 길) 알림. 시작 실패 문구도 사이트 판에서는 "시작하지 못했습니다"로. 시험: Playwright에서 `localStorage` getter가 SecurityError를 던지게 해 확인.
 
 ## 설계 규칙·함정
 

@@ -1,5 +1,5 @@
 // 시작점: 불러오기, 테마, 아래 재생 막대, 무대 그림 루프, 단축키, 파일 가져오기
-import { $, h, fmtTime, clamp, drag, surname, IS_IOS } from './util.js';
+import { $, h, fmtTime, clamp, drag, surname, IS_IOS, kv } from './util.js';
 import { backend, detectBackend } from './backend.js';
 import { hydrateIcons, setIcon } from './icons.js';
 import { store } from './store.js';
@@ -8,7 +8,7 @@ import { timers, PHASE_NAME } from './timer.js';
 import { THEMES } from './stages.js';
 import { ambient } from './ambient.js';
 import { seasonOf } from './scenes.js';
-import { app, toast, closeMenu, menuKey, menuOpen, closePopover, popoverOpen } from './ui.js';
+import { app, toast, openDialog, closeMenu, menuKey, menuOpen, closePopover, popoverOpen } from './ui.js';
 import * as list from './list.js';
 import * as dlg from './dialogs.js';
 
@@ -452,6 +452,15 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+/** 저장소(localStorage)가 막힌 브라우저 — 대개 Safari의 "모든 쿠키 차단" */
+function storageHelp() {
+  const p = (t) => h('p.form-hint', t);
+  openDialog({ title: '저장이 막혀 있습니다', body: h('div.dlg-body',
+    p('이 브라우저가 사이트의 저장 공간을 막고 있어, 플레이리스트·즐겨찾기·설정·재생 위치가 이번 방문 동안만 남고 앱을 닫으면 사라집니다. 음악과 배경 소리는 그대로 됩니다.'),
+    p('iPhone·iPad: 설정 → 앱 → Safari → 고급 → "모든 쿠키 차단"을 끄십시오(iOS 17 이하는 설정 → Safari → 고급, 더 예전은 설정 → Safari의 "개인 정보 보호 및 보안"). 끈 뒤 홈 화면 앱을 완전히 닫았다가 다시 여십시오.'),
+    p('스크린 타임의 콘텐츠 제한이나 학교·회사 관리 기기의 설정이 막고 있을 때도 같습니다.')) });
+}
+
 // ═════════ 시작 ═════════
 async function main() {
   hydrateIcons();
@@ -464,7 +473,8 @@ async function main() {
   try {
     await store.load();
   } catch (e) {
-    document.body.replaceChildren(h('div', { style: { padding: '40px', fontSize: '15px' } }, `서버에 연결하지 못했습니다: ${e.message}`));
+    const what = backend.mode === 'server' ? '서버에 연결하지 못했습니다' : '시작하지 못했습니다';
+    document.body.replaceChildren(h('div', { style: { padding: '40px', fontSize: '15px' } }, `${what}: ${e.message}`));
     return;
   }
   applyTheme();
@@ -515,7 +525,8 @@ async function main() {
   addEventListener('beforeunload', () => { player.savePos(); store.save.flush?.(); backend.saveStateNow(store.s); });
   addEventListener('contextmenu', (e) => { if (!e.target.closest('input, textarea, .row, .nav-item')) e.preventDefault(); });
   if (backend.mode === 'browser') store.seedIfEmpty();
-  if (store.firstRun && store.lib.tracks.length) toast('처음 켰습니다. 곡을 두 번 누르면 재생됩니다');
+  if (store.firstRun && store.lib.tracks.length && kv.ok) toast('처음 켰습니다. 곡을 두 번 누르면 재생됩니다');
+  if (backend.mode === 'browser' && !kv.ok) toast('이 기기에서는 플레이리스트·설정이 저장되지 않습니다', { label: '까닭', run: storageHelp });
   window.__sp = { store, player, timers, get stage() { return stage; } };
 }
 

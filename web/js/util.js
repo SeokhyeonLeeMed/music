@@ -77,6 +77,25 @@ export function surname(name) {
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** 이 브라우저 저장소(localStorage). Safari의 "모든 쿠키 차단"이나 기관 관리 기기에서는 localStorage를 건드리기만 해도
+ *  SecurityError("The operation is insecure")가 난다 — 그때는 이번 방문 동안만 메모리에 두고 `kv.ok = false`. */
+const memKV = new Map();
+export const kv = {
+  ok: (() => {
+    try { localStorage.setItem('sp-probe', '1'); localStorage.removeItem('sp-probe'); return true; } catch { return false; }
+  })(),
+  get(k) {
+    if (kv.ok) { try { return localStorage.getItem(k); } catch { /* 막힘 */ } }
+    return memKV.has(k) ? memKV.get(k) : null;
+  },
+  set(k, v) {
+    memKV.set(k, v);
+    if (kv.ok) { try { localStorage.setItem(k, v); } catch (e) { console.warn(e); } }
+  },
+  /** JSON으로 읽기(없거나 깨졌으면 d) */
+  json(k, d) { try { return JSON.parse(kv.get(k) || 'null') ?? d; } catch { return d; } },
+};
+
 const HDR = { 'X-Study-Player': '1' };
 async function req(method, url, body, extra = {}) {
   const opt = { method, headers: { ...HDR, ...extra } };

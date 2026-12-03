@@ -1,5 +1,5 @@
 // 설정 창, 곡 추가 창, 곡 정보 창, 타이머·이퀄라이저 팝오버
-import { $, h, fmtTime, clamp, drag, IS_IOS } from './util.js';
+import { $, h, fmtTime, clamp, drag, IS_IOS, kv } from './util.js';
 import { backend } from './backend.js';
 import { icon, hydrateIcons } from './icons.js';
 import { store, CATEGORIES, CATEGORY_NAME } from './store.js';
@@ -94,8 +94,7 @@ function playTab() {
 
 /** 곡이 왜 바뀌었는지(끝남·다음 단추·잠금 화면·오류·다시 받기) 최근 40개 — 곡이 저절로 넘어갈 때 원인 찾기용 */
 function openPlayLog() {
-  let L = [];
-  try { L = JSON.parse(localStorage.getItem('sp-playlog') || '[]'); } catch { L = []; }
+  const L = kv.json('sp-playlog', []);
   const KIND = {
     'next:ended': '곡이 끝나 다음 곡', 'next:user': '다음 단추', 'next:remote': '잠금 화면·이어폰의 다음', 'next:error': '재생 오류로 건너뜀',
     'next:missing': '없는 곡이라 건너뜀', 'next:sleep': '수면 타이머', 'next:auto': '다음 곡', 'ended-early': '중간에 끊겨 그 자리부터 다시',

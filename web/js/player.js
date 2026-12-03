@@ -1,6 +1,6 @@
 // 재생 엔진: <audio> 하나 + Web Audio(이퀄라이저·페이드·볼륨·레벨 측정) + 재생 순서(셔플·반복·대기열)
 import { store } from './store.js';
-import { clamp, shuffle as shuffled, IS_IOS, wavBlob, silentUrl } from './util.js';
+import { clamp, shuffle as shuffled, IS_IOS, wavBlob, silentUrl, kv } from './util.js';
 import { backend } from './backend.js';
 
 export const EQ_FREQS = [80, 250, 1000, 4000, 12000];
@@ -444,9 +444,9 @@ class Player extends EventTarget {
   /** 곡이 왜 바뀌었는지 최근 40개를 남긴다(설정 → 정보 → 재생 기록) */
   logPlay(kind, o = {}) {
     try {
-      const L = JSON.parse(localStorage.getItem('sp-playlog') || '[]');
+      const L = kv.json('sp-playlog', []);
       L.push({ t: Date.now(), kind, title: this.track()?.title || '', ...o });
-      localStorage.setItem('sp-playlog', JSON.stringify(L.slice(-40)));
+      kv.set('sp-playlog', JSON.stringify(L.slice(-40)));
     } catch { /* 저장 못 해도 됨 */ }
   }
 
