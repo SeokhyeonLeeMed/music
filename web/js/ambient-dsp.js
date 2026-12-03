@@ -1,4 +1,5 @@
 // 배경 소리 합성기(Web Worker). 녹음 파일 없이 소리를 계산해 이음매 없는 반복 버퍼를 만든다.
+// (빗소리·천둥 번개·파도는 실제 녹음을 쓴다 — ambient.js, web/ambient/)
 // 받는 것: {id, sr, seconds}  돌려주는 것: {id, left, right, env, envRate, events}
 //   env   : 소리 세기(0~1)를 초당 envRate번 적은 것 — 화면(파도 높이, 불빛 깜빡임)이 소리에 맞춰 움직이게
 //   events: 천둥처럼 한 번씩 일어나는 일의 시각(초) — 번개를 천둥보다 조금 먼저 번쩍이게
@@ -88,82 +89,6 @@ function noiseColor(kind, n, seed) {
   const amp = kind === 'white' ? 0.22 : kind === 'pink' ? 0.6 : 0.55;
   const out = new Float32Array(n);
   for (let i = 0; i < n; i++) out[i] = g() * amp;
-  return out;
-}
-
-function rain(n, sr, seed, heavy) {
-  const r = rng(seed), out = new Float32Array(n);
-  const pink = pinkGen(r), brown = brownGen(r);
-  const hp = new Biquad().set('hp', 500, 0.7, sr), lp = new Biquad().set('lp', 8500, 0.7, sr);
-  const low = new Biquad().set('lp', 380, 0.7, sr);
-  const wob = smoothRandom(r, n, sr, 0.3);
-  const hiss = heavy ? 0.2 : 0.13, rum = heavy ? 0.16 : 0.07;
-  for (let i = 0; i < n; i++) out[i] = lp.run(hp.run(pink())) * hiss * (0.8 + 0.4 * wob[i]) + low.run(brown()) * rum;
-  // 빗방울: 짧은 째깍(넓은 대역)과 똑(감쇠 사인)
-  const count = Math.floor((n / sr) * (heavy ? 230 : 95));
-  for (let d = 0; d < count; d++) {
-    const at = Math.floor(r() * n), amp = 0.02 + 0.22 * Math.pow(r(), 3.5);
-    if (r() < 0.55) {
-      const len = Math.floor(sr * (0.0015 + r() * 0.004)), tau = len / 3;
-      let prev = 0;
-      for (let k = 0; k < len && at + k < n; k++) {
-        const w = r() * 2 - 1, hpv = w - prev; prev = w;
-        out[at + k] += hpv * amp * 0.6 * Math.exp(-k / tau);
-      }
-    } else {
-      const f = 1800 + r() * 3800, len = Math.floor(sr * (0.004 + r() * 0.008)), tau = len / 4;
-      for (let k = 0; k < len && at + k < n; k++) out[at + k] += Math.sin(TAU * f * k / sr) * amp * 0.5 * Math.exp(-k / tau);
-    }
-  }
-  return out;
-}
-
-function thunder(out, n, sr, r, at, strength) {
-  const brown = brownGen(r), lp = new Biquad().set('lp', 160 + r() * 120, 0.8, sr), lp2 = new Biquad().set('lp', 240, 0.7, sr);
-  const crackHp = new Biquad().set('hp', 900, 0.7, sr);
-  const len = Math.floor(sr * (5 + r() * 3));
-  const bumps = Array.from({ length: 5 + Math.floor(r() * 4) }, () => ({ t: r() * 3.2, a: 0.4 + r() * 0.6, d: 0.6 + r() * 1.6 }));
-  for (let k = 0; k < len; k++) {
-    const i = (at + k) % n, t = k / sr;
-    let env = 0;
-    for (const b of bumps) if (t >= b.t) env += b.a * Math.exp(-(t - b.t) / b.d) * Math.min(1, (t - b.t) / 0.08);
-    const body = lp2.run(lp.run(brown())) * env * 0.9;
-    const crack = t < 0.35 ? crackHp.run(r() * 2 - 1) * 0.25 * Math.exp(-t / 0.1) : 0;
-    out[i] += (body + crack) * strength;
-  }
-}
-
-function waves(n, sr, seed, delay) {
-  const r = rng(seed), out = new Float32Array(n);
-  const pink = pinkGen(r), brown = brownGen(r);
-  // 파도마다 차오름(3~4초) → 부서짐 → 쓸려 나감
-  const envRate = 200, m = Math.ceil(n / sr * envRate) + 1, env = new Float32Array(m), wash = new Float32Array(m);
-  let t0 = r() * 2;
-  const total = n / sr;
-  const R = rng(seed ^ 77);
-  while (t0 < total + 12) {
-    const rise = 3 + R() * 1.5, decay = 2.2 + R() * 1.5, peak = 0.6 + R() * 0.4;
-    for (let k = 0; k < m; k++) {
-      const t = k / envRate + delay - t0;
-      if (t < 0 || t > rise + decay * 5) continue;
-      const v = t < rise ? peak * Math.pow(t / rise, 2.2) : peak * Math.exp(-(t - rise) / decay);
-      env[k] = Math.max(env[k], v);
-      const tw = t - rise - 0.3;
-      if (tw > 0) wash[k] = Math.max(wash[k], peak * Math.exp(-tw / 1.6) * Math.min(1, tw / 0.4));
-    }
-    t0 += 7.5 + R() * 4;
-  }
-  let a1 = 0, a2 = 0;
-  const hp = new Biquad().set('hp', 1800, 0.7, sr);
-  for (let i = 0; i < n; i++) {
-    const k = i / sr * envRate, k0 = Math.floor(k), f = k - k0;
-    const e = env[k0] + (env[k0 + 1] - env[k0]) * f, w = wash[k0] + (wash[k0 + 1] - wash[k0]) * f;
-    const fc = 180 + 2600 * Math.pow(e, 1.6);
-    const c = Math.exp(-TAU * fc / sr);
-    const x = brown() * 0.55 + pink() * 0.45;
-    a1 = x + (a1 - x) * c; a2 = a1 + (a2 - a1) * c;
-    out[i] = a2 * (0.06 + 0.42 * e) + hp.run(pink()) * 0.13 * w;
-  }
   return out;
 }
 
@@ -264,21 +189,6 @@ function make(id, sr, seconds) {
   switch (id) {
     case 'white': case 'pink': case 'brown':
       L = noiseColor(id, N, 11); R = noiseColor(id, N, 29); break;
-    case 'rain':
-      L = rain(N, sr, 3, false); R = rain(N, sr, 7, false); break;
-    case 'storm': {
-      L = rain(N, sr, 5, true); R = rain(N, sr, 9, true);
-      const r = rng(2024);
-      for (const t of [seconds * 0.15 + r() * 3, seconds * 0.62 + r() * 4]) {
-        const at = Math.floor(t * sr);
-        thunder(L, N, sr, rng(Math.floor(t * 1000)), at, 1);
-        thunder(R, N, sr, rng(Math.floor(t * 1000)), at + Math.floor(sr * 0.012), 0.95);
-        events.push(t);
-      }
-      break;
-    }
-    case 'waves':
-      L = waves(N, sr, 13, 0); R = waves(N, sr, 13, 0.18); break;
     case 'fire':
       L = fire(N, sr, 17); R = fire(N, sr, 23); break;
     case 'wind':

@@ -31,7 +31,8 @@ UA = "StudyPlayerCatalog/1.0 (personal study music player; python urllib)"
 TARGET_LUFS = -20.0
 CEILING_DB = -1.0
 COMMONS_GAP = 20  # Commons 파일 사이 간격(초)
-CAT_KO = {"piano": "피아노 독주", "orchestra": "관현악", "concerto": "협주곡", "chamber": "실내악", "solo": "기악 독주", "vocal": "성악"}
+CAT_KO = {"piano": "피아노 독주", "orchestra": "관현악", "concerto": "협주곡", "chamber": "실내악", "solo": "기악 독주", "vocal": "성악", "jazz": "재즈", "christmas": "크리스마스 캐롤"}
+GENRE = {"jazz": "Jazz", "christmas": "Christmas"}
 
 
 def ffmpeg() -> str:
@@ -95,12 +96,12 @@ def cache_path(url: str) -> Path:
     return CACHE / (hashlib.sha1(url.encode()).hexdigest()[:16] + ext)
 
 
-def prefetch(works: list[dict], cmap: dict, only: str | None) -> None:
+def prefetch(works: list[dict], cmap: dict, sel) -> None:
     """archive.org는 여러 개를 한꺼번에, Commons는 한 줄로 천천히 받는다(둘은 동시에)."""
     from concurrent.futures import ThreadPoolExecutor
     todo = []
     for w in works:
-        if only and only.lower() not in (w["work"] + w["composer"]).lower():
+        if not sel(w):
             continue
         for m in w["movements"]:
             url, _ = src_url(m, cmap)
@@ -132,6 +133,12 @@ def slug(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")[:60]
 
 
+def surname(composer: str) -> str:
+    """폴더·아이디에 쓸 작곡가 성: 마지막 낱말, 단 Jr.·Sr.·II 같은 꼬리는 건너뜀"""
+    words = [x for x in composer.split() if x.rstrip(".,").lower() not in {"jr", "sr", "ii", "iii"}]
+    return words[-1] if words else composer
+
+
 def loudness(path: Path) -> tuple[float, float, float]:
     """(통합 음량 LUFS, 실제 최대 dBFS, 길이 초)"""
     r = subprocess.run([ffmpeg(), "-hide_banner", "-nostats", "-i", str(path), "-af", "ebur128=peak=true", "-f", "null", "-"],
@@ -161,6 +168,7 @@ def stereo_corr(path: Path) -> float | None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", help="작품 이름에 이 글자가 든 것만")
+    ap.add_argument("--cat", help="이 분류(쉼표로 여럿)만, 예: jazz,christmas")
     ap.add_argument("--no-encode", action="store_true", help="받기만")
     args = ap.parse_args()
     spec = json.loads(SRC.read_text(encoding="utf-8"))
@@ -172,7 +180,10 @@ def main() -> None:
     print(f"Commons 주소 확인: {len(titles)}개")
     cmap = commons_urls(titles)
 
-    prefetch(works, cmap, args.only)
+    def sel(w: dict) -> bool:
+        return (not args.only or args.only.lower() in (w["work"] + w["composer"]).lower()) and                (not args.cat or w["category"] in args.cat.split(","))
+
+    prefetch(works, cmap, sel)
     catalog, credits, order = [], [], 0
     old = {}
     cat_file = OUT / "catalog.json"
@@ -180,8 +191,8 @@ def main() -> None:
         old = {t["id"]: t for t in json.loads(cat_file.read_text(encoding="utf-8"))["tracks"]}
 
     for w in works:
-        wslug = slug(f"{w['composer'].split()[-1]}-{w['work']}")
-        selected = not args.only or args.only.lower() in (w["work"] + w["composer"]).lower()
+        wslug = slug(f"{surname(w['composer'])}-{w['work']}")
+        selected = sel(w)
         # 받기
         srcs = []
         for m in w["movements"]:
@@ -201,7 +212,7 @@ def main() -> None:
         # 음량 재기(작품 전체에 한 배율)
         nums = [m.get("n", i + 1) for i, m in enumerate(w["movements"])]  # 악장 번호(일부만 넣어도 아이디가 그대로)
         total = w.get("total", len(srcs))
-        outs = [OUT / slug(w["composer"].split()[-1]) / f"{wslug}-{n:02d}.mp3" for n in nums]
+        outs = [OUT / slug(surname(w["composer"])) / f"{wslug}-{n:02d}.mp3" for n in nums]
         if selected and not args.no_encode:
             for _, _, _, d in srcs:  # 위상이 뒤집힌 녹음은 텅 빈 소리가 나고 휴대폰 스피커(모노)에서 지워진다
                 c = stereo_corr(d)
@@ -217,11 +228,16 @@ def main() -> None:
                 out.parent.mkdir(parents=True, exist_ok=True)
                 mono = w.get("mono")
                 title = w["work"] + (f": {m['t']}" if m.get("t") else "")
-                cmd = [ffmpeg(), "-v", "error", "-y", "-i", str(dest), "-map", "0:a:0", "-af", f"volume={gain:.2f}dB",
+                # 실황 녹음의 끝 박수·말소리 자르기: "to"(초)에서 끝내고 0.8초 동안 줄인다
+                cut, af = [], f"volume={gain:.2f}dB"
+                if m.get("to"):
+                    cut = ["-to", f"{m['to']:.2f}"]
+                    af += f",afade=t=out:st={m['to'] - 0.8:.2f}:d=0.8"
+                cmd = [ffmpeg(), "-v", "error", "-y", "-i", str(dest), *cut, "-map", "0:a:0", "-af", af,
                        "-ac", "1" if mono else "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "96k" if mono else "128k",
                        "-map_metadata", "-1", "-id3v2_version", "3",
                        "-metadata", f"title={title}", "-metadata", f"artist={w['composer']}", "-metadata", f"composer={w['composer']}",
-                       "-metadata", f"album={w['work']}", "-metadata", f"track={nums[i]}/{total}", "-metadata", "genre=Classical",
+                       "-metadata", f"album={w['work']}", "-metadata", f"track={nums[i]}/{total}", "-metadata", f"genre={GENRE.get(w['category'], 'Classical')}",
                        "-metadata", f"comment={w['license']} — {page}", str(out)]
                 subprocess.run(cmd, check=True)
         # 목록

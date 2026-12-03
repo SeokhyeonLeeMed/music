@@ -1,8 +1,10 @@
 // 배경 소리(ASMR): 소음 3가지 + 자연의 소리 7가지를 섞어 듣는다. 음악과 따로 켜고 끈다.
-// 소리는 ambient-dsp.js(Web Worker)가 처음 켤 때 한 번 합성하고, 이음매 없이 반복한다.
+//  - 빗소리·천둥 번개·파도: 실제 녹음(web/ambient/*.mp3, 출처는 sounds.json). 끝을 앞에 겹쳐 이음매 없이 반복한다.
+//  - 나머지: ambient-dsp.js(Web Worker)가 처음 켤 때 한 번 합성한다.
+// 재생 방식
 //  - 보통: Web Audio(소리마다 AudioBufferSourceNode + gain)
-//  - 직접 재생(iOS, 화면이 꺼져도 재생): 켠 소리를 60초 하나로 섞어 WAV로 만들어 <audio loop>로 튼다.
-//    iOS는 화면이 꺼지면 Web Audio를 멈추지만 <audio>는 계속 재생한다. 그래서 길이는 모두 60초의 약수.
+//  - 직접 재생(iOS, 화면이 꺼져도 재생): 켠 소리를 하나로 섞어 WAV로 만들어 <audio loop>로 튼다.
+//    iOS는 화면이 꺼지면 Web Audio를 멈추지만 <audio>는 계속 재생한다. 그래서 반복 길이는 모두 120초의 약수.
 import { player } from './player.js';
 import { store } from './store.js';
 import { wavBlob, silentUrl } from './util.js';
@@ -11,17 +13,55 @@ export const SOUNDS = [
   { id: 'white', name: '백색 소음', group: 'noise', icon: 'noise', secs: 12 },
   { id: 'pink', name: '분홍 소음', group: 'noise', icon: 'noise', secs: 12 },
   { id: 'brown', name: '갈색 소음', group: 'noise', icon: 'noise', secs: 12 },
-  { id: 'rain', name: '빗소리', group: 'nature', icon: 'rain', secs: 60 },
-  { id: 'storm', name: '천둥 번개', group: 'nature', icon: 'storm', secs: 60 },
-  { id: 'waves', name: '파도', group: 'nature', icon: 'wave', secs: 60 },
+  { id: 'rain', name: '빗소리', group: 'nature', icon: 'rain', rec: true },
+  { id: 'storm', name: '천둥 번개', group: 'nature', icon: 'storm', rec: true },
+  { id: 'waves', name: '파도', group: 'nature', icon: 'wave', rec: true },
   { id: 'fire', name: '장작불', group: 'nature', icon: 'fire', secs: 60 },
   { id: 'wind', name: '바람', group: 'nature', icon: 'wind', secs: 60 },
   { id: 'stream', name: '시냇물', group: 'nature', icon: 'stream', secs: 30 },
   { id: 'night', name: '여름밤 풀벌레', group: 'nature', icon: 'moon', secs: 30 },
 ];
 export const SOUND = Object.fromEntries(SOUNDS.map((s) => [s.id, s]));
-const MIX_SECS = 60;
 const DIRECT_SR = 44100;
+const REC_DIR = new URL('../ambient/', import.meta.url);
+
+/** 끝(fade만큼)을 앞에 같은 세기로 겹쳐 이음매 없는 n개짜리 반복을 만든다 */
+function loopify(ch, off, n, fade) {
+  const out = new Float32Array(n);
+  out.set(ch.subarray(off, off + n));
+  for (let i = 0; i < fade; i++) {
+    const t = i / fade;
+    out[i] = ch[off + i] * Math.sin(t * Math.PI / 2) + ch[off + n + i] * Math.cos(t * Math.PI / 2);
+  }
+  return out;
+}
+
+/** 소리 세기(0~1)를 초당 rate번: 화면(파도 높이, 비 굵기)이 소리를 따라가게. smooth초로 부드럽게 */
+function envelope(chs, sr, rate, smooth) {
+  const n = chs[0].length, hop = Math.floor(sr / rate), m = Math.floor(n / hop), env = new Float32Array(m);
+  for (let k = 0; k < m; k++) {
+    let sum = 0;
+    for (const c of chs) for (let i = k * hop; i < (k + 1) * hop; i += 4) sum += c[i] * c[i];
+    env[k] = Math.sqrt(sum / (hop / 4) / chs.length);
+  }
+  const w = Math.max(1, Math.round(smooth * rate)), out = new Float32Array(m);
+  for (let k = 0; k < m; k++) { // 앞뒤로 이어 붙여(반복이니까) 평균
+    let sum = 0;
+    for (let j = -w; j <= w; j++) sum += env[(k + j + m) % m];
+    out[k] = sum / (2 * w + 1);
+  }
+  const sorted = Array.from(out).sort((a, b) => a - b);
+  const lo = sorted[Math.floor(m * 0.05)], hi = sorted[Math.floor(m * 0.98)] || 1;
+  for (let k = 0; k < m; k++) out[k] = Math.max(0, Math.min(1, (out[k] - lo) / Math.max(1e-6, hi - lo)));
+  return out;
+}
+
+function decode(ctx, buf) {
+  return new Promise((res, rej) => {
+    const p = ctx.decodeAudioData(buf, res, rej); // 옛 Safari는 콜백만
+    if (p && p.then) p.then(res, rej);
+  });
+}
 
 class Ambient extends EventTarget {
   constructor() {
@@ -65,8 +105,43 @@ class Ambient extends EventTarget {
 
   get sr() { return this.direct ? DIRECT_SR : player.ctx.sampleRate; }
 
+  /** 녹음 목록(sounds.json): 파일, 반복 길이, 겹침, 천둥 시각, 출처 */
+  meta() {
+    if (!this.metaP) {
+      this.metaP = fetch(new URL('sounds.json', REC_DIR)).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`sounds.json ${r.status}`))));
+      this.metaP.catch(() => { this.metaP = null; });
+    }
+    return this.metaP;
+  }
+
+  async loadRecording(id) {
+    const m = (await this.meta())[id];
+    if (!m) throw new Error(`녹음 없음: ${id}`);
+    const r = await fetch(new URL(m.file, REC_DIR));
+    if (!r.ok) throw new Error(`${m.file} ${r.status}`);
+    const buf = await r.arrayBuffer();
+    const sr = this.sr;
+    // 직접 재생은 44.1 kHz로 섞으니 그 빈도로 풀고, Web Audio는 재생 장치 빈도로 푼다
+    const ctx = this.direct ? new OfflineAudioContext(2, 1, sr) : player.ctx;
+    const ab = await decode(ctx, buf);
+    const n = Math.round(m.loop * sr), off = Math.round(m.pre * sr);
+    const fade = Math.max(0, Math.min(Math.round(m.xfade * sr), ab.length - off - n));
+    const ch = (i) => ab.getChannelData(Math.min(i, ab.numberOfChannels - 1));
+    const left = loopify(ch(0), off, n, fade), right = loopify(ch(1), off, n, fade);
+    const envRate = 30;
+    return { left, right, env: envelope([left, right], sr, envRate, m.smooth ?? 0.15), envRate, events: m.events || [], duration: n / sr };
+  }
+
   request(id) {
     if (this.cache.has(id)) return Promise.resolve(this.cache.get(id));
+    if (SOUND[id].rec) {
+      const key = `rec:${id}`;
+      if (!this.waiting.has(key)) {
+        const p = this.loadRecording(id).then((d) => { this.cache.set(id, d); return d; }).finally(() => this.waiting.delete(key));
+        this.waiting.set(key, p);
+      }
+      return this.waiting.get(key);
+    }
     return new Promise((res, rej) => {
       const list = this.waiting.get(id);
       if (list) { list.push([res, rej]); return; }
@@ -165,7 +240,7 @@ class Ambient extends EventTarget {
     store.save();
   }
 
-  /** 직접 재생: 켠 소리를 60초 하나로 섞어 <audio loop>에 건다(크기를 바꿀 때는 손을 뗀 뒤 한 번만) */
+  /** 직접 재생: 켠 소리를 하나로 섞어 <audio loop>에 건다(크기를 바꿀 때는 손을 뗀 뒤 한 번만) */
   mix(now) {
     clearTimeout(this.mixTimer);
     this.mixTimer = setTimeout(() => this.mixNow(), now ? 0 : 350);
@@ -174,7 +249,9 @@ class Ambient extends EventTarget {
   mixNow() {
     const act = [...this.voices.entries()];
     if (!act.length) { this.el?.pause(); return; }
-    const sr = DIRECT_SR, n = MIX_SECS * sr, L = new Float32Array(n), R = new Float32Array(n);
+    // 섞은 길이 = 켠 소리 중 가장 긴 반복(모두 120초의 약수라 서로 맞물린다)
+    const secs = Math.max(...act.map(([, v]) => Math.round(v.data.duration)));
+    const sr = DIRECT_SR, n = secs * sr, L = new Float32Array(n), R = new Float32Array(n);
     const master = this.cfg.master * this.cfg.master;
     for (const [id, v] of act) {
       const g = this.gainOf(id) * master, d = v.data, len = d.left.length, off = Math.floor(v.off * sr) % len;
@@ -187,7 +264,8 @@ class Ambient extends EventTarget {
     for (let i = 0; i < n; i++) { L[i] = Math.tanh(L[i]); R[i] = Math.tanh(R[i]); } // 여럿 겹쳐도 찢어지지 않게
     const url = URL.createObjectURL(wavBlob(L, R, sr));
     const el = this.el;
-    const pos = this.mixUrl && !el.paused ? el.currentTime % MIX_SECS : 0;
+    // 이어 듣던 자리: 새 길이 안의 같은 자리(소리마다 반복 길이가 새 길이의 약수라 어긋나지 않는다)
+    const pos = this.mixUrl && !el.paused ? el.currentTime % secs : 0;
     if (this.mixUrl) URL.revokeObjectURL(this.mixUrl);
     this.mixUrl = url;
     el.src = url;

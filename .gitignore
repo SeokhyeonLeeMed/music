@@ -12,3 +12,5 @@ tools/catalog/.cache/
 *.wav
 *.webm
 !web/music/**/*.mp3
+!web/ambient/*.mp3
+tools/.cache/

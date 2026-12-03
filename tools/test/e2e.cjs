@@ -37,6 +37,12 @@ const pl = (page, name) => sp(page, (n) => window.__sp.store.s.playlists.find((p
     ok((await pl(page, '잔잔한 곡'))?.trackIds.length === calm + 14, `처음 실행: "잔잔한 곡" = 기본 곡 ${calm} + 내 폴더 14`);
     const cats = await page.$$eval('#nav-categories .nav-item .label', (els) => els.map((e) => e.textContent));
     ok(cats.includes('피아노 독주') && cats.includes('관현악'), `분류: ${cats.join(', ')}`);
+    // 사용자 요구: 크리스마스 캐롤은 재즈풍이어도 재즈 분류에 넣지 않는다
+    const carol = /Christmas|Manger|Herald|Three Kings|Tell It on the Mountain|Midnight Clear|Joy to the World|Wenceslas/;
+    const jz = await sp(page, (src) => { const re = new RegExp(src); const ts = [...window.__sp.store.tracks.values()];
+      return { jazz: ts.filter((t) => t.category === 'jazz').length, xmas: ts.filter((t) => t.category === 'christmas').length,
+        mixed: ts.filter((t) => t.category === 'jazz' && re.test(t.title)).length, stray: ts.filter((t) => t.category !== 'christmas' && t.source === 'builtin' && re.test(t.title)).length }; }, carol.source);
+    ok(cats.includes('재즈') && cats.includes('크리스마스 캐롤') && jz.jazz > 0 && jz.xmas > 0 && !jz.mixed && !jz.stray, `재즈 ${jz.jazz}곡, 캐롤 ${jz.xmas}곡(재즈 분류에 캐롤 ${jz.mixed})`);
     ok(await sp(page, () => { const n = document.querySelector('#nav-playlists'), c = document.querySelector('#nav-categories'); return !!(n.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING); }), '분류는 플레이리스트보다 아래');
 
     // 재생(기본 곡)

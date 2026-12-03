@@ -5,7 +5,7 @@ import { backend } from './backend.js';
 /** 분류(왼쪽 "분류" 아래, 플레이리스트보다 밑에 나온다) */
 export const CATEGORIES = [
   ['piano', '피아노 독주'], ['orchestra', '관현악'], ['concerto', '협주곡'], ['chamber', '실내악'],
-  ['solo', '기악 독주'], ['vocal', '성악'], ['other', '기타'],
+  ['solo', '기악 독주'], ['vocal', '성악'], ['jazz', '재즈'], ['christmas', '크리스마스 캐롤'], ['other', '기타'],
 ];
 export const CATEGORY_NAME = Object.fromEntries(CATEGORIES);
 
@@ -24,7 +24,7 @@ export const DEFAULT_STATE = {
     eq: { on: false, preset: 'flat', gains: [0, 0, 0, 0, 0] },
     pomodoro: { focus: 25, short: 5, long: 15, every: 4, breakMusic: 'pause', autoNext: true, chime: true, chimeVolume: 0.6 },
     ambient: { vol: {}, master: 0.8, autoScene: true },
-    scene: { season: 'auto' },
+    scene: { view: 'auto', noiseColor: true },
   },
   ui: { focus: false, pomoVisible: false, sideOpen: false, themeBeforeScene: null },
   volume: 0.8,

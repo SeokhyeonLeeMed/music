@@ -1073,6 +1073,296 @@
    ],
    "total": 1,
    "note": "사용자 요청. 작품은 1924년 발표라 미국에서 2020년부터 퍼블릭 도메인. 2018년 해병대 군악대 220주년 연주회 실황"
+  },
+  {
+   "composer": "Traditional",
+   "work": "Good King Wenceslas and His Merry Band (arr. Mike Crotty)",
+   "category": "christmas",
+   "performer": "U.S. Air Force Band Airmen of Note",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Good King Wenceslas and His Merry Band - Airmen of Note - United States Air Force Band.mp3",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈풍 캐롤). 미 공군 군악대 녹음·편곡(공무 중 저작물) — 곡은 전래 캐롤(가사 J. M. Neale 1853). 앨범 Christmas Time is Here(1998)"
+  },
+  {
+   "composer": "James R. Murray",
+   "work": "Away in a Manger (arr. Alan Baylock)",
+   "category": "christmas",
+   "performer": "U.S. Air Force Band Airmen of Note",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Away in a Manger - Airmen of Note - United States Air Force Band.mp3",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈풍 캐롤). 미 공군 군악대 녹음·편곡(공무 중 저작물) — 곡은 1887년 작. 앨범 Christmas Time is Here(1998)"
+  },
+  {
+   "composer": "Felix Mendelssohn",
+   "work": "Hark! The Herald Angels Sing (arr. Ben Patterson)",
+   "category": "christmas",
+   "performer": "U.S. Air Force Band Airmen of Note",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Hark, the Herald Angels Sing - Airmen of Note - United States Air Force Band.mp3",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈풍 캐롤). 미 공군 군악대 녹음·편곡(공무 중 저작물) — 곡은 1840년 작. 앨범 A Holiday Note From Home(2005)"
+  },
+  {
+   "composer": "Traditional",
+   "work": "O Christmas Tree (arr. Rich Sigler)",
+   "category": "christmas",
+   "performer": "U.S. Air Force Band Airmen of Note",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "O Christmas Tree - Airmen of Note - United States Air Force Band.mp3",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈풍 캐롤). 미 공군 군악대 녹음·편곡(공무 중 저작물) — 곡은 독일 전래(O Tannenbaum). 앨범 A Holiday Note From Home(2005)"
+  },
+  {
+   "composer": "John Henry Hopkins Jr.",
+   "work": "We Three Kings (arr. Jeff Martin)",
+   "category": "christmas",
+   "performer": "U.S. Air Force Band Airmen of Note",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "We Three Kings - Airmen of Note - United States Air Force Band.mp3",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈풍 캐롤). 미 공군 군악대 녹음·편곡(공무 중 저작물) — 곡은 1857년 작. 앨범 A Holiday Note From Home(2005)"
+  },
+  {
+   "composer": "Traditional",
+   "work": "Go Tell It on the Mountain (arr. Alan Baylock)",
+   "category": "christmas",
+   "performer": "U.S. Air Force Band Airmen of Note",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Go Tell It on the Mountain - Airmen of Note - United States Air Force Band.mp3",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈풍 캐롤). 미 공군 군악대 녹음·편곡(공무 중 저작물) — 곡은 흑인 영가. 앨범 A Holiday Note From Home(2005)"
+  },
+  {
+   "composer": "Richard Storrs Willis",
+   "work": "It Came Upon the Midnight Clear (arr. Frank Pappajohn)",
+   "category": "christmas",
+   "performer": "U.S. Air Force Band Diplomats",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "It Came Upon the Midnight Clear - Diplomats - United States Air Force Band.mp3",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈풍 캐롤). 미 공군 군악대 녹음·편곡(공무 중 저작물) — 곡은 1850년 작. 재즈 피아노 편곡. 앨범 Do You Hear What I Hear?(2002)"
+  },
+  {
+   "composer": "Lowell Mason",
+   "work": "Joy to the World (arr. Dennis Hoffmann, Frank Pappajohn)",
+   "category": "christmas",
+   "performer": "U.S. Air Force Band Diplomats",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Joy to the World - Diplomats - United States Air Force Band.mp3",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈풍 캐롤). 미 공군 군악대 녹음·편곡(공무 중 저작물) — 곡은 1839년 작. 재즈 편곡. 앨범 Do You Hear What I Hear?(2002)"
+  },
+  {
+   "composer": "Hoagy Carmichael",
+   "work": "Stardust",
+   "category": "jazz",
+   "performer": "U.S. Army Blues",
+   "license": "CC0 (US Army recording)",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "US Army Blues - 05 - Stardust.ogg",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈). 미 육군 재즈 밴드 녹음(공무 중 저작물, Commons 표기 CC0). 곡은 1928년 출판이라 미국에서 2024년부터 퍼블릭 도메인"
+  },
+  {
+   "composer": "Ben Bernie, Maceo Pinkard",
+   "work": "Sweet Georgia Brown",
+   "category": "jazz",
+   "performer": "U.S. Army Field Band Jazz Ambassadors (Dixieland Band)",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "US Army Jazz Ambassadors Sweet Georgia Brown.opus",
+     "n": 1,
+     "to": 587.4
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈). 미 육군 군악대 실황(2017). 곡은 1925년 발표라 미국에서 2021년부터 퍼블릭 도메인 끝 박수·안내 말은 잘랐다(587.4초)."
+  },
+  {
+   "composer": "Traditional",
+   "work": "Arirang (arr. Ben Patterson)",
+   "category": "jazz",
+   "performer": "U.S. Air Force Band Airmen of Note",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Arirang - Airmen of Note - United States Air Force Band.mp3",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈). 미 공군 군악대 녹음 — 곡은 한국 민요. 앨범 Global Reach(2018)"
+  },
+  {
+   "composer": "Traditional",
+   "work": "Sakura (arr. Jeff Martin)",
+   "category": "jazz",
+   "performer": "U.S. Air Force Band Airmen of Note",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Sakura - Airmen of Note - United States Air Force Band.mp3",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈). 미 공군 군악대 녹음 — 곡은 일본 민요. 앨범 Global Reach(2018)"
+  },
+  {
+   "composer": "Kevin Cerovich",
+   "work": "Sheridan Square",
+   "category": "jazz",
+   "performer": "U.S. Air Force Band Airmen of Note",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Sheridan Square - Airmen of Note - United States Air Force Band.mp3",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈). 미 공군 군악대 녹음 — 곡은 단원 작곡(공무 중 저작물). 앨범 Air Power!(2019)"
+  },
+  {
+   "composer": "Jeff Martin",
+   "work": "Eagle Eyes",
+   "category": "jazz",
+   "performer": "U.S. Air Force Band Airmen of Note",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Eagle Eyes - Airmen of Note - United States Air Force Band.mp3",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈). 미 공군 군악대 녹음 — 곡은 단원 작곡(공무 중 저작물). 앨범 Air Power!(2019)"
+  },
+  {
+   "composer": "Alan Baylock",
+   "work": "Skyscrapers",
+   "category": "jazz",
+   "performer": "U.S. Air Force Band Airmen of Note",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Skyscrapers - Airmen of Note - United States Air Force Band.mp3",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈). 미 공군 군악대 녹음 — 곡은 단원 작곡(공무 중 저작물). 앨범 Air Power!(2019)"
+  },
+  {
+   "composer": "Ben Patterson",
+   "work": "Little Dreamer, Big Dreams",
+   "category": "jazz",
+   "performer": "U.S. Air Force Band Airmen of Note",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Little Dreamer, Big Dreams - Airmen of Note - United States Air Force Band.mp3",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈). 미 공군 군악대 녹음 — 곡은 단원 작곡(공무 중 저작물). 앨범 Compositions(2012)"
+  },
+  {
+   "composer": "Alan Baylock",
+   "work": "Hickory and Twine",
+   "category": "jazz",
+   "performer": "U.S. Air Force Band Airmen of Note",
+   "license": "Public domain (US government work)",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "movements": [
+    {
+     "t": null,
+     "commons": "Hickory and Twine - Airmen of Note - United States Air Force Band.mp3",
+     "n": 1
+    }
+   ],
+   "total": 1,
+   "note": "사용자 요청(재즈). 미 공군 군악대 녹음 — 곡은 단원 작곡(공무 중 저작물). 앨범 Compositions(2012)"
   }
  ],
  "missing": [

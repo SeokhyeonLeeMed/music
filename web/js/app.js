@@ -2,12 +2,12 @@
 import { $, h, fmtTime, clamp, drag, surname, IS_IOS } from './util.js';
 import { backend, detectBackend } from './backend.js';
 import { hydrateIcons, setIcon } from './icons.js';
-import { store, CATEGORY_NAME } from './store.js';
+import { store } from './store.js';
 import { player } from './player.js';
 import { timers, PHASE_NAME } from './timer.js';
 import { THEMES } from './stages.js';
 import { ambient } from './ambient.js';
-import { SCENE_NAMES, seasonOf } from './scenes.js';
+import { seasonOf } from './scenes.js';
 import { app, toast, closeMenu, menuKey, menuOpen, closePopover, popoverOpen } from './ui.js';
 import * as list from './list.js';
 import * as dlg from './dialogs.js';
@@ -51,16 +51,26 @@ function applyTheme() {
   }
   $('#stage-visual').style.aspectRatio = { turntable: '1100 / 760', cassette: '1000 / 760', modern: '600 / 700' }[st.theme] || '';
   $('#stage').classList.toggle('scene-mode', st.theme === 'scene');
+  $('#btn-scene').hidden = st.theme !== 'scene';
   stage.setOptions(st[st.theme] || {});
   stage.setTrack(player.track());
   updateThemeName();
 }
 darkMQ.addEventListener('change', () => { if (store.s.settings.modern.mode === 'system') applyTheme(); });
 
+/** 테마·풍경 이름은 바뀔 때만 3초쯤 보였다가 사라진다 */
+let themeNameTimer = 0;
 function updateThemeName() {
   const th = store.s.settings.theme;
-  $('#stage-theme-name').textContent = th === 'scene' ? (SCENE_NAMES[ambient.primary() || seasonOf(store.s.settings.scene.season)] || '')
-    : { turntable: 'Turntable', cassette: 'Cassette Deck', modern: '' }[th] || '';
+  const name = th === 'scene' ? (stage?.sceneName?.(ambientInfo) || '')
+    : { turntable: 'Turntable', cassette: 'Cassette Deck', modern: 'Modern' }[th] || '';
+  const el = $('#stage-theme-name');
+  if (el.dataset.name === name) return;
+  el.dataset.name = name;
+  el.textContent = name;
+  clearTimeout(themeNameTimer);
+  el.classList.toggle('show', !!name);
+  if (name) themeNameTimer = setTimeout(() => el.classList.remove('show'), 3200);
 }
 
 /** 배경 소리를 켜면 풍경 테마로, 다 끄면 원래 테마로(설정에서 끌 수 있음) */
@@ -100,8 +110,7 @@ function renderNow() {
   const pb = store.s.playback;
   const meta = [];
   if (t?.performer) meta.push(`연주 ${t.performer}`);
-  if (t?.source === 'builtin') meta.push(CATEGORY_NAME[t.category] || '기본 곡');
-  else if (t?.album) meta.push(t.album);
+  if (t?.source !== 'builtin' && t?.album) meta.push(t.album);
   $('#np-meta').textContent = meta.join('  ·  ');
   $('#bar-title').textContent = t ? t.title : '—';
   $('#bar-sub').textContent = t ? [t.composer || t.artist, t.performer].filter(Boolean).join(' · ') : '';
@@ -414,6 +423,7 @@ function focusSearch() {
 // ═════════ 그림 루프 ═════════
 const ambientInfo = {
   get primary() { return ambient.primary(); },
+  active: () => ambient.active(),
   isOn: (id) => ambient.isOn(id),
   level: (id) => ambient.level(id),
   timeline: (id) => ambient.timeline(id),

@@ -26,6 +26,7 @@ svg.i .fill { fill: currentColor; stroke: none; }
 .app {
   display: grid;
   height: 100vh;
+  height: 100dvh;
   grid-template-columns: 232px minmax(400px, 1.12fr) minmax(400px, 1fr);
   grid-template-rows: minmax(0, 1fr) 88px;
   grid-template-areas: "side stage list" "bar bar bar";
@@ -84,7 +85,9 @@ svg.i .fill { fill: currentColor; stroke: none; }
 }
 .stage-tools { position: absolute; top: 10px; left: 20px; right: 20px; display: flex; align-items: center; gap: 4px; height: 36px; z-index: 2; }
 .stage-theme-name { flex: 1; text-align: center; font-family: var(--font-label); font-size: 11px;
-                    letter-spacing: .22em; color: var(--fg-3); text-transform: uppercase; }
+                    letter-spacing: .22em; color: var(--fg-3); text-transform: uppercase;
+                    opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
+.stage-theme-name.show { opacity: 1; transition: opacity .3s ease; }
 #btn-side { visibility: hidden; }
 .stage-visual { width: 100%; flex: 0 1 auto; min-height: 0; aspect-ratio: 1100 / 760; display: flex; align-items: center;
                 justify-content: center; }
@@ -275,6 +278,7 @@ input, textarea { user-select: text; }
 .popover {
   position: fixed; z-index: 30; background: var(--panel); border: 1px solid var(--line-strong);
   border-radius: var(--radius); padding: 16px; width: 320px; color: var(--fg);
+  max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow-y: auto;
 }
 .pop-h { font-size: 12px; font-weight: 600; color: var(--fg-3); letter-spacing: .04em; margin: 0 0 10px; display: flex;
          align-items: center; justify-content: space-between; }
@@ -415,6 +419,12 @@ kbd { font-family: var(--font-num); font-size: 11px; border: 1px solid var(--lin
   .search { width: 120px; }
   .list-actions .btn span { display: none; }
   .side { bottom: 0; }
+  /* 집중 화면(폰·세로 태블릿): 무대 + 아래 막대만 */
+  .app.focus { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "stage" "bar"; }
+  .app.focus .stage { border-bottom: 0; padding: 44px 16px 14px; }
+  .app.focus .np-title { font-size: 19px; }
+  .app.focus .pomo:not([hidden]) { display: block; }
+  .app.focus .pomo-time { font-size: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .eqbars.on i { animation: none; height: 70%; } }
 .reduce-motion .eqbars.on i { animation: none; height: 70%; }

@@ -1,0 +1,82 @@
+{
+ "rain": {
+  "file": "rain.mp3",
+  "loop": 60.0,
+  "pre": 0.5,
+  "xfade": 3.0,
+  "smooth": 0.4,
+  "events": [],
+  "edit": "30.0초부터 60초를 잘라 반복하게 이음, 음량 조정",
+  "source": {
+   "title": "Falling Rain SFX 1 2016-11-19.oga",
+   "url": "https://commons.wikimedia.org/wiki/File:Falling_Rain_SFX_1_2016-11-19.oga",
+   "author": "valvalion",
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0"
+  },
+  "note": "고르게 쏟아지는 빗소리(72분짜리 효과음). 새소리·천둥·빗물 떨어지는 소리가 없는 30~94초를 썼다"
+ },
+ "storm": {
+  "file": "storm.mp3",
+  "loop": 120.0,
+  "pre": 0.5,
+  "xfade": 3.0,
+  "smooth": 0.15,
+  "events": [
+   {
+    "t": 26.1,
+    "k": 0.71
+   },
+   {
+    "t": 37.7,
+    "k": 0.25
+   },
+   {
+    "t": 49.35,
+    "k": 1.0
+   },
+   {
+    "t": 79.45,
+    "k": 0.25
+   },
+   {
+    "t": 88.8,
+    "k": 0.97
+   },
+   {
+    "t": 99.0,
+    "k": 0.25
+   },
+   {
+    "t": 108.75,
+    "k": 0.25
+   }
+  ],
+  "edit": "644.0초부터 120초를 잘라 반복하게 이음, 음량 조정",
+  "source": {
+   "title": "Spring thunderstorm in surburbs.ogg",
+   "url": "https://commons.wikimedia.org/wiki/File:Spring_thunderstorm_in_surburbs.ogg",
+   "author": "Judson McCranie",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "note": "교외의 봄 뇌우(AT3035 두 개, TASCAM DR-100). 비가 고르고 천둥이 서너 번 오는 644~764초를 썼다"
+ },
+ "waves": {
+  "file": "waves.mp3",
+  "loop": 60.0,
+  "pre": 0.5,
+  "xfade": 3.0,
+  "smooth": 0.35,
+  "events": [],
+  "edit": "39.1초부터 60초를 잘라 반복하게 이음, 음량 조정",
+  "source": {
+   "title": "Oceanwavescrushing.ogg",
+   "url": "https://commons.wikimedia.org/wiki/File:Oceanwavescrushing.ogg",
+   "author": "Luftrum",
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0"
+  },
+  "note": "덴마크 칼룬보르 피오르 자갈 해변에서 2 m 거리로 녹음한 파도. 물결 사이 골짜기끼리 잇도록 시작점을 골랐다"
+ }
+}

@@ -6,6 +6,7 @@ import { store, CATEGORIES, CATEGORY_NAME } from './store.js';
 import { player, EQ_FREQS, EQ_PRESETS, directMode } from './player.js';
 import { timers, PHASE_NAME } from './timer.js';
 import { ambient, SOUNDS } from './ambient.js';
+const SOUND_NAME = Object.fromEntries(SOUNDS.map((x) => [x.id, x.name]));
 import { seasonOf, SEASON_NAMES } from './scenes.js';
 import { THEMES, themePreview, WOOD_OPTIONS, VINYL_OPTIONS, SHELL_OPTIONS, VFD_OPTIONS } from './stages.js';
 import { app, toast, openDialog, closeDialog, seg, switchBtn, togglePopover, placePop, popoverOpen } from './ui.js';
@@ -51,9 +52,10 @@ function themeTab() {
   } else if (st.theme === 'scene') {
     opts.push(row('배경 소리와 함께', switchBtn(st.ambient.autoScene, (v) => { st.ambient.autoScene = v; store.save(); }),
       h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '배경 소리를 켜면 풍경으로 바꾸고, 다 끄면 원래 테마로 돌아갑니다')),
-    row('계절', seg([['auto', `자동(지금 ${SEASON_NAMES[seasonOf('auto')]})`], ['spring', '봄'], ['summer', '여름'], ['autumn', '가을'], ['winter', '겨울']],
-      st.scene.season, (v) => { st.scene.season = v; saveTheme(); })),
-    hint('풍경은 가장 나중에 켠 배경 소리를 따릅니다(빗소리 → 비 오는 밤, 파도 → 해 질 녘 바다, 장작불, 바람 부는 들판, 숲속 시냇물, 여름밤 풀벌레 → 반딧불 여름밤, 소음 세 가지). 아무 소리도 켜지 않으면 계절 풍경(봄 벚꽃, 여름밤, 가을 낙엽, 겨울 눈)이 나옵니다. 자동은 날짜를 따릅니다.'));
+    row('풍경', sceneSelect()),
+    row('소음 색 배경', switchBtn(st.scene.noiseColor, (v) => { st.scene.noiseColor = v; saveTheme(); }),
+      h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '백색·분홍·갈색 소음을 켜면 배경도 그 색으로 바꿉니다')),
+    hint('풍경은 가장 나중에 켠 배경 소리를 따릅니다(빗소리 → 비 오는 밤, 파도 → 해 질 녘 바다, 장작불, 바람 부는 들판, 숲속 시냇물, 여름밤 풀벌레 → 반딧불 여름밤, 소음 세 가지). 아무 소리도 켜지 않으면 고른 풍경이 나옵니다. 자동은 날짜를 따른 계절, 지금 서울은 지금 시각과 서울 날씨(해 뜨고 짐, 구름, 비·눈)를 따릅니다. 무대 위 풍경 단추로도 고를 수 있습니다.'));
   } else {
     const sw = h('div.swatches');
     const pick = h('input', { type: 'color', class: 'swatch-color', value: st.modern.accent, title: '직접 고르기' });
@@ -393,7 +395,7 @@ export function renderAmbientPop(pop) {
     for (const snd of SOUNDS.filter((x) => x.group === group)) {
       const b = h('button', { class: 'amb-tile', type: 'button', 'data-icon': snd.icon, dataset: { id: snd.id } }, h('span', snd.name));
       b.addEventListener('click', () => {
-        ambient.toggle(snd.id).catch((e) => toast(`소리를 만들지 못했습니다: ${e.message}`));
+        ambient.toggle(snd.id).catch((e) => toast(`소리를 불러오지 못했습니다: ${e.message}`));
       });
       grid.append(b);
     }
@@ -420,16 +422,63 @@ export function renderAmbientPop(pop) {
   pop.replaceChildren(
     h('div.pop-h', h('span', '배경 소리'), h('button.text-btn', { onclick: () => ambient.stopAll() }, '모두 끄기')),
     h('div.amb-sub', { style: { marginTop: 0 } }, '소음'), tiles('noise'),
+    h('div.pop-row', { style: { marginTop: '8px' } }, switchBtn(S().scene.noiseColor, (v) => { S().scene.noiseColor = v; saveTheme(); }), h('span', '풍경 배경도 소음 색으로')),
     h('div.amb-sub', '자연의 소리'), tiles('nature'),
     mixBox,
     h('div.amb-mix', { style: { marginTop: '12px' } }, h('span', '전체 크기'), masterIn, h('span')),
-    h('div.pop-note', '음악과 따로 켜고 끕니다. 여러 소리를 함께 켜면 섞여 들립니다. 소리는 이 기기에서 바로 만들어지고(파일 없음), 처음 켤 때만 잠깐 걸립니다.'));
+    h('div.pop-note', '음악과 따로 켜고 끕니다. 여러 소리를 함께 켜면 섞여 들립니다. 빗소리·천둥 번개·파도는 실제 녹음이고, 나머지는 이 기기에서 바로 만든 소리입니다. ',
+      h('button.text-btn', { type: 'button', onclick: () => openAmbientCredits() }, '녹음 출처')));
   draw();
   pop._tick = draw;
 }
 
+async function openAmbientCredits() {
+  const list = h('div');
+  openDialog({ title: '배경 소리 녹음 출처', body: list });
+  try {
+    const meta = await ambient.meta();
+    for (const id of Object.keys(meta)) {
+      const m = meta[id], src = m.source;
+      list.append(h('div.credit',
+        h('b', `${SOUND_NAME[id] || id}`), ' — ', h('a', { href: src.url, target: '_blank', rel: 'noopener' }, src.title),
+        h('div', `녹음 ${src.author} · `, h('a', { href: src.license_url, target: '_blank', rel: 'noopener' }, src.license),
+          m.edit ? ` · ${m.edit}` : '')));
+    }
+  } catch (e) { list.append(h('p', `출처를 읽지 못했습니다: ${e.message}`)); }
+}
+
+// ═════════ 풍경 고르기 ═════════
+export function sceneViews() {
+  return [['auto', `자동`, `지금 ${SEASON_NAMES[seasonOf('auto')]}`], ['spring', '봄', '벚꽃 지는 저녁'], ['summer', '여름', '반딧불 여름밤'],
+    ['autumn', '가을', '낙엽 지는 저녁'], ['winter', '겨울', '눈 내리는 밤'], ['live', '지금 서울', '시계 · 서울 날씨'], ['christmas', '크리스마스', '눈 오는 밤 트리']];
+}
+function sceneSelect() {
+  const sel = h('select.select');
+  for (const [v, name, sub] of sceneViews()) sel.append(h('option', { value: v, selected: S().scene.view === v || null }, `${name} — ${sub}`));
+  sel.addEventListener('change', () => { S().scene.view = sel.value; saveTheme(); });
+  return sel;
+}
+export function renderScenePop(pop) {
+  const st = S();
+  const grid = h('div.amb-grid');
+  for (const [v, name, sub] of sceneViews()) {
+    const b = h('button', { class: `amb-tile scene-tile${st.scene.view === v ? ' on' : ''}`, type: 'button' }, h('b', name), h('span', sub));
+    b.addEventListener('click', () => {
+      st.scene.view = v;
+      for (const x of grid.children) x.classList.toggle('on', x === b);
+      saveTheme();
+    });
+    grid.append(b);
+  }
+  pop.replaceChildren(
+    h('div.pop-h', h('span', '풍경')), grid,
+    h('div.pop-row', switchBtn(st.scene.noiseColor, (v) => { st.scene.noiseColor = v; saveTheme(); }), h('span', '소음을 켜면 배경도 그 색으로')),
+    h('div.pop-note', '배경 소리를 켜면 그 소리의 풍경이 먼저 나옵니다. 지금 서울은 서울 날씨를 15분마다 새로 받습니다(Open-Meteo).'));
+}
+
 export function bindPopovers() {
   $('#btn-ambient').addEventListener('click', (e) => togglePopover($('#pop-ambient'), e.currentTarget, renderAmbientPop));
+  $('#btn-scene').addEventListener('click', (e) => togglePopover($('#pop-scene'), e.currentTarget, renderScenePop));
   ambient.on('change', () => { const p = popoverOpen(); if (p && p.id === 'pop-ambient') { p._tick(); hydrateIcons(p); } });
   $('#btn-timer').addEventListener('click', (e) => togglePopover($('#pop-timer'), e.currentTarget, renderTimerPop));
   $('#btn-eq').addEventListener('click', (e) => togglePopover($('#pop-eq'), e.currentTarget, renderEqPop));

@@ -90,7 +90,9 @@ export function placePop(pop, anchor) {
   const br = anchor.getBoundingClientRect(), r = pop.getBoundingClientRect();
   const x = Math.max(8, Math.min(br.left + br.width / 2 - r.width / 2, innerWidth - r.width - 8));
   pop.style.left = `${x}px`;
-  pop.style.top = `${Math.max(8, br.top - r.height - 10)}px`;
+  // 위에 자리가 없으면(무대 위쪽 단추) 아래로
+  const above = br.top - r.height - 10;
+  pop.style.top = `${above >= 8 ? above : Math.min(br.bottom + 8, innerHeight - r.height - 8)}px`;
 }
 export function closePopover() {
   if (!openPop) return;

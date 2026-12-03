@@ -1,6 +1,6 @@
 /* 글꼴: 모두 web/fonts에 들어 있다(오프라인). Noto Sans·Arial·맑은 고딕은 쓰지 않는다.
    라틴(악센트 포함) = IBM Plex Sans, 한글 = IBM Plex Sans KR 또는 나눔스퀘어 네오(unicode-range로 한글만),
-   숫자·시간 = IBM Plex Mono, 라벨 = IBM Plex Sans Condensed. 모두 SIL OFL. */
+   숫자·시간 = Chivo Mono(0 가운데 점·빗금 없음, 숫자 너비 같음), 라벨 = IBM Plex Sans Condensed. 모두 SIL OFL. */
 @font-face { font-family: 'SP Latin'; src: url('../fonts/IBMPlexSans-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: block; }
 @font-face { font-family: 'SP Latin'; src: url('../fonts/IBMPlexSans-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: block; }
 @font-face { font-family: 'SP Latin'; src: url('../fonts/IBMPlexSans-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: block; }
@@ -13,9 +13,9 @@
 @font-face { font-family: 'SP Nanum'; src: url('../fonts/NanumSquareNeoTTF-bRg.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: block; unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF, U+3000-303F, U+FF01-FF60; }
 @font-face { font-family: 'SP Nanum'; src: url('../fonts/NanumSquareNeoTTF-cBd.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: block; unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF, U+3000-303F, U+FF01-FF60; }
 @font-face { font-family: 'SP Nanum'; src: url('../fonts/NanumSquareNeoTTF-dEb.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: block; unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF, U+3000-303F, U+FF01-FF60; }
-@font-face { font-family: 'SP Mono'; src: url('../fonts/IBMPlexMono-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: block; }
-@font-face { font-family: 'SP Mono'; src: url('../fonts/IBMPlexMono-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: block; }
-@font-face { font-family: 'SP Mono'; src: url('../fonts/IBMPlexMono-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: block; }
+@font-face { font-family: 'SP Mono'; src: url('../fonts/ChivoMono-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: block; }
+@font-face { font-family: 'SP Mono'; src: url('../fonts/ChivoMono-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: block; }
+@font-face { font-family: 'SP Mono'; src: url('../fonts/ChivoMono-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: block; }
 @font-face { font-family: 'SP Cond'; src: url('../fonts/IBMPlexSansCondensed-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: block; }
 @font-face { font-family: 'SP Cond'; src: url('../fonts/IBMPlexSansCondensed-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: block; }
 @font-face { font-family: 'SP Cond'; src: url('../fonts/IBMPlexSansCondensed-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: block; }
