@@ -1310,7 +1310,7 @@ export class Live {
     this.falls = []; this.flash = 0; this.nextBolt = 4; this.bolt = null;
     // 움직이는 차(건너편 강변도로·다리)
     this.road = Array.from({ length: this.portrait ? 14 : 26 }, () => ({ x: R() * w, v: rr(30, 70) * s * (R() < 0.5 ? 1 : -1) }));
-    this.cars = Array.from({ length: 12 }, () => ({ u: R(), lane: R() < 0.5 ? 0 : 1, v: rr(0.05, 0.09) }));
+    this.cars = Array.from({ length: 12 }, (_, i) => ({ u: R(), lane: R() < 0.5 ? 0 : 1, v: rr(0.05, 0.09), col: ['#c9ccd1', '#2d3138', '#8a2f2a', '#e8e9eb'][i % 4] }));
     this.sunSpr = glow('rgba(255,236,200,1)', 128);
     this.warmSpr = glow('rgba(255,150,80,1)', 128);
     this.moonSpr = glow('rgba(200,215,255,1)', 128);
@@ -1324,16 +1324,18 @@ export class Live {
   // 모양(씨앗 난수): 산 능선, 남산, 탑, 건물 줄, 다리, 둔치 나무
   geo() {
     const { w, h, s, yT, yB } = this, r = seeded(20261203);
-    this.far = ridgeLine(w, h * 0.595, h * 0.07, { seed: 11, scale: 0.22, oct: 6, sharp: 0.6, peaks: [{ x: 0.3, w: 0.06, h: 1.3 }, { x: 0.37, w: 0.05, h: 0.9 }, { x: 0.86, w: 0.1, h: 0.5 }] });
-    this.mid = ridgeLine(w, h * 0.64, h * 0.03, { seed: 23, scale: 0.3, oct: 4, peaks: [{ x: 0.08, w: 0.12, h: 0.6 }] });
-    this.nam = { x: w * (this.portrait ? 0.62 : 0.64), top: h * 0.565, half: w * (this.portrait ? 0.3 : 0.17), base: yT - h * 0.01 };
+    // 산 모양의 가로 단위는 높이에 묶는다(가로 1.8 : 세로 1 화면에서 예전과 같음). 화면 비율이 바뀌면 늘지 않고 양옆만 더/덜 보인다
+    const span = (this.ridgeSpan = h * 1.8), origin = w * 0.46 - span * 0.46;
+    this.far = ridgeLine(w, h * 0.595, h * 0.07, { span, origin, seed: 11, scale: 0.22, oct: 6, sharp: 0.6, peaks: [{ x: 0.3, w: 0.06, h: 1.3 }, { x: 0.37, w: 0.05, h: 0.9 }, { x: 0.86, w: 0.1, h: 0.5 }] });
+    this.mid = ridgeLine(w, h * 0.64, h * 0.03, { span, origin, seed: 23, scale: 0.3, oct: 4, peaks: [{ x: 0.08, w: 0.12, h: 0.6 }] });
+    this.nam = { x: w * (this.portrait ? 0.62 : 0.64), top: h * 0.565, half: h * 0.28, base: yT - h * 0.01 };
     this.lotte = { x: w * (this.portrait ? 0.17 : 0.2), base: yT - h * 0.012, H: h * 0.36, half: Math.max(6, 13 * s) };
-    const span = Math.max(w, 700);
+    const bspan = Math.max(w, 700);
     const mk = (y, hmin, hmax, wmin, wmax, kinds, gap) => {
       const out = [];
       let x = -r() * 20 * s;
       while (x < w + 10) {
-        const bw = (wmin + r() * (wmax - wmin)) * span / 1000;
+        const bw = (wmin + r() * (wmax - wmin)) * bspan / 1000;
         let bh = (hmin + r() * (hmax - hmin)) * h * (r() < 0.12 ? 1.6 : 1);
         bh *= lerp(0.38, 1, clamp01(Math.abs(x + bw / 2 - this.nam.x) / (this.nam.half * 0.95))); // 남산 앞은 낮게
         if (Math.abs(x + bw / 2 - this.lotte.x) < this.lotte.half * 2) bh *= 0.6;
@@ -1371,9 +1373,9 @@ export class Live {
     g.fillStyle = vgrad(g, h * 0.45, yT, [[0, C('#8f9db3', '#121a2e')], [1, C('#a5b3c6', '#161e33')]]); g.fill(fp);
     if (!night) { // 바위 결
       g.save(); g.clip(fp);
-      const nz = noise1(5);
+      const nz = noise1(5), sp = this.ridgeSpan, ox = w * 0.46 - sp * 0.46;
       for (let x = 0; x < w; x += 2 * s) {
-        const top = ridgeY(this.far, x), v = fbm(nz, x / (w * 0.02), 3), len = (14 + 70 * Math.abs(fbm(nz, x / (w * 0.05) + 3, 2))) * s;
+        const top = ridgeY(this.far, x), v = fbm(nz, (x - ox) / (sp * 0.02), 3), len = (14 + 70 * Math.abs(fbm(nz, (x - ox) / (sp * 0.05) + 3, 2))) * s;
         g.strokeStyle = v > 0 ? `rgba(225,230,238,${(0.22 * v).toFixed(3)})` : `rgba(60,70,90,${(-0.25 * v).toFixed(3)})`;
         g.lineWidth = 1.5 * s; g.beginPath(); g.moveTo(x, top); g.lineTo(x + len * 0.2, top + len); g.stroke();
       }
@@ -1798,7 +1800,7 @@ export class Live {
       c.u += (c.lane ? c.v : -c.v) * dt * 0.6; if (c.u > 1) c.u = 0; if (c.u < 0) c.u = 1;
       const b = this.bridgeAt(c.u), q = Math.max(0.6, 7 * s * b.k), y = b.top - q * 0.4;
       if (dark > 0.3) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = dark; g.drawImage(c.lane ? this.redSpr : this.whiteSpr, b.x - q, y - q, q * 2, q * 2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
-      else { g.fillStyle = ['#c9ccd1', '#2d3138', '#8a2f2a', '#e8e9eb'][(c.u * 1e3 | 0) % 4]; g.fillRect(b.x - q * 0.6, y - q * 0.35, q * 1.2, q * 0.5); }
+      else { g.fillStyle = c.col; g.fillRect(b.x - q * 0.6, y - q * 0.35, q * 1.2, q * 0.5); }
     }
     // 밤: 다리 가로등, 서울타워 빛, 높은 건물 장애등
     if (dark > 0.2) {

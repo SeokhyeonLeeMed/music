@@ -81,10 +81,11 @@ export function vignette(g, w, h, a = 0.5, cy = 0.45) {
 // ───────── 산 능선 ─────────
 /** 능선 점들. base = 평균 높이(y), amp = 높낮이, scale = 굽이 너비(화면 비율), sharp = 바위 봉우리처럼 뾰족한 정도 */
 export function ridgeLine(w, base, amp, o = {}) {
-  const { seed = 1, scale = 0.3, oct = 5, sharp = 0, step = 3, peaks = [] } = o;
+  // span·origin: 모양의 가로 단위와 원점(기본은 화면 폭). 높이에 묶으면 화면 비율이 바뀌어도 가로로 늘지 않는다
+  const { seed = 1, scale = 0.3, oct = 5, sharp = 0, step = 3, peaks = [], span = w, origin = 0 } = o;
   const n = noise1(seed), pts = [];
   for (let x = -step; x <= w + step; x += step) {
-    const t = x / Math.max(w, 1);
+    const t = (x - origin) / Math.max(span, 1);
     let v = fbm(n, t / scale, oct);
     if (sharp) v = lerp(v, 0.55 - Math.abs(fbm(n, t / scale * 0.8 + 40, oct)) * 1.7, sharp);
     let y = base - amp * v;
