@@ -428,3 +428,17 @@ kbd { font-family: var(--font-num); font-size: 11px; border: 1px solid var(--lin
 }
 @media (prefers-reduced-motion: reduce) { .eqbars.on i { animation: none; height: 70%; } }
 .reduce-motion .eqbars.on i { animation: none; height: 70%; }
+
+/* 비밀번호 화면(app.js lockScreen) */
+.lock { position: fixed; inset: 0; z-index: 1000; background: #16120e; color: #eee3d0; display: grid; place-items: center; padding: 24px; }
+.lock-box { width: min(300px, 100%); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.lock-box img { margin-bottom: 4px; }
+.lock-name { font-family: var(--font-label); font-size: 20px; letter-spacing: 0.14em; color: #b9ab93; margin-bottom: 10px; }
+.lock-name b { color: #eee3d0; }
+.lock-box input[type=password] { width: 100%; height: 40px; padding: 0 12px; font-size: 16px; color: #eee3d0; background: #1d1712; border: 1px solid #4a3d30; border-radius: 2px; outline: none; }
+.lock-box input[type=password]:focus { border-color: #d6a04f; }
+.lock-rem input { accent-color: #d6a04f; }
+.lock-rem { align-self: flex-start; font-size: 13px; color: #b9ab93; display: flex; align-items: center; gap: 6px; }
+.lock-btn { width: 100%; height: 40px; font-size: 14px; font-weight: 600; color: #1a130c; background: #d6a04f; border: 0; border-radius: 2px; cursor: pointer; }
+.lock-btn:disabled { opacity: 0.6; cursor: default; }
+.lock-err { min-height: 1.2em; margin: 0; font-size: 13px; color: #e0785a; }

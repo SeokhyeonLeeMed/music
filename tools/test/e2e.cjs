@@ -13,6 +13,19 @@ const SITE = process.env.SP_SITE || 'http://127.0.0.1:8791/';
 let fails = 0;
 const ok = (cond, msg) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); if (!cond) fails++; };
 const sp = (page, fn, arg) => page.evaluate(fn, arg);
+// 비밀번호(General Assistant와 같음, 출력 금지): 잠금 화면이 뜨면 넣는다
+const PWFILE = path.join(__dirname, '../../../general_assistant/_secret/password.txt');
+async function unlock(page) {
+  await page.waitForSelector('.lock input[type=password], #rows .row', { timeout: 30000 });
+  if (!(await page.$('.lock'))) return false;
+  await page.fill('.lock input[type=password]', 'wrong-password');
+  await page.click('.lock-btn');
+  await page.waitForFunction(() => document.querySelector('.lock-err')?.textContent, null, { timeout: 30000 });
+  ok(true, '틀린 비밀번호는 막음');
+  await page.fill('.lock input[type=password]', fs.readFileSync(PWFILE, 'utf8').trim());
+  await page.click('.lock-btn');
+  return true;
+}
 const pl = (page, name) => sp(page, (n) => window.__sp.store.s.playlists.find((p) => p.name === n), name);
 
 (async () => {
@@ -26,6 +39,7 @@ const pl = (page, name) => sp(page, (n) => window.__sp.store.s.playlists.find((p
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
     await page.goto(SERVER);
+    await unlock(page);
     await page.waitForSelector('#rows .row');
     const lib = await sp(page, () => {
       const ts = [...window.__sp.store.tracks.values()];
@@ -198,8 +212,21 @@ const pl = (page, name) => sp(page, (n) => window.__sp.store.s.playlists.find((p
     page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(m.text()); });
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
     await page.goto(SITE);
+    const hadLock = await unlock(page);
     await page.waitForSelector('#rows .row');
     ok(await sp(page, () => document.documentElement.dataset.backend === 'browser'), '사이트 판으로 감지');
+    if (hadLock) { // 내 곡: 목록이 풀리고, 암호문을 받아 풀어 재생되고, 다음 곡을 미리 풀어 둔다
+      const mine = await sp(page, () => [...window.__sp.store.tracks.values()].filter((t) => t.source === 'private').map((t) => t.id));
+      ok(mine.length > 0, `내 곡 ${mine.length}곡이 풀림`);
+      await sp(page, (ids) => window.__sp.player.playList({ kind: 'test' }, ids, 0, { shuffle: false }), mine);
+      await page.waitForFunction(() => window.__sp.player.audio.currentTime > 1.5, null, { timeout: 30000 }).catch(() => {});
+      ok(await sp(page, () => window.__sp.player.audio.currentTime > 1.5 && window.__sp.player.audio.src.startsWith('blob:')), '내 곡 재생(blob)');
+      await page.waitForTimeout(3000);
+      const before = await sp(page, () => window.__sp.player.audio.src);
+      const sync = await sp(page, () => { window.__sp.player.next(); return window.__sp.player.audio.src; });
+      ok(sync !== before && sync.startsWith('blob:'), '다음 내 곡을 미리 풀어 두어 누른 순간 바뀜');
+      await sp(page, () => window.__sp.player.pause());
+    }
     const nb = await sp(page, () => window.__sp.store.libraryIds.length);
     ok(nb > 0, `사이트 판: 기본 곡 ${nb}곡이 바로 보임`);
     ok(!!(await pl(page, '잔잔한 곡')), '사이트 판: "잔잔한 곡" 만듦');

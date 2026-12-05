@@ -1,6 +1,7 @@
 // 시작점: 불러오기, 테마, 아래 재생 막대, 무대 그림 루프, 단축키, 파일 가져오기
 import { $, h, fmtTime, clamp, drag, surname, IS_IOS, kv } from './util.js';
 import { backend, detectBackend } from './backend.js';
+import { locked, tryRemembered, unlock } from './private.js';
 import { hydrateIcons, setIcon } from './icons.js';
 import { store } from './store.js';
 import { player } from './player.js';
@@ -467,6 +468,29 @@ function storageHelp() {
     p('스크린 타임의 콘텐츠 제한이나 학교·회사 관리 기기의 설정이 막고 있을 때도 같습니다.')) });
 }
 
+/** 비밀번호 화면(맞으면 내 곡 목록이 풀리고 끝난다) */
+function lockScreen() {
+  return new Promise((done) => {
+    const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: '비밀번호', required: true });
+    const rem = h('input', { type: 'checkbox', checked: true });
+    const btn = h('button.lock-btn', { type: 'submit' }, '열기');
+    const err = h('p.lock-err', '');
+    const form = h('form.lock-box',
+      h('img', { src: 'icons/logo.svg', alt: '', width: 44, height: 44 }),
+      h('div.lock-name', h('b', 'STUDY'), ' PLAYER'),
+      pw, h('label.lock-rem', rem, ' 이 기기에서 기억하기'), btn, err);
+    const wrap = h('div.lock', form);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      btn.disabled = true; err.textContent = '';
+      try { await unlock(pw.value, rem.checked); wrap.remove(); done(); }
+      catch { err.textContent = '비밀번호가 맞지 않습니다.'; btn.disabled = false; pw.select(); }
+    });
+    document.body.append(wrap);
+    pw.focus();
+  });
+}
+
 // ═════════ 시작 ═════════
 async function main() {
   hydrateIcons();
@@ -476,6 +500,7 @@ async function main() {
   document.documentElement.dataset.backend = backend.mode;
   document.documentElement.dataset.ios = IS_IOS ? '1' : '';
   if (backend.mode === 'browser') $('#btn-import span').textContent = '음악 폴더 열기';
+  if (await locked() && !(await tryRemembered())) await lockScreen();
   try {
     await store.load();
     // 예전 풍경 값(자동·크리스마스)을 지금 목록으로. 다시 열면 배경 소리는 꺼져 있으니 ASMR이었으면 그 전 풍경으로

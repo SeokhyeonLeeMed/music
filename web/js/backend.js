@@ -4,6 +4,7 @@
 //              음악 파일은 어디에도 올라가지 않는다. 상태는 이 브라우저(localStorage)에만 저장된다(막혀 있으면 이번 방문 동안만 — util.js의 kv).
 import { api, kv } from './util.js';
 import { readTags } from './tags.js';
+import { priv, fileUrl, loadFile } from './private.js';
 
 const AUDIO_RE = /\.(mp3|m4a|aac|flac|ogg|oga|opus|wav|webm)$/i;
 
@@ -24,8 +25,30 @@ async function loadCatalog() {
       });
     });
   } catch { /* 목록 없음 */ }
+  // 내 곡(비밀번호로 푼 목록, private.js)
+  priv.tracks.forEach((t, i) => {
+    const id = `pv-${t.id}`;
+    catalog.set(id, {
+      ...t, id, source: 'private', path: `내 곡/${t.title}`, folder: '내 곡', ext: 'm4a',
+      artist: t.composer, trackNo: 0, hasArt: false, added: 0, sortKey: `1-${String(t.order ?? i).padStart(5, '0')}`,
+    });
+  });
   return [...catalog.values()];
 }
+
+/** 기본 곡은 주소 문자열, 내 곡은 받아서 푼 blob 주소(이미 풀어 두었으면 문자열 — 누른 순간 재생되게) */
+function catalogUrl(id) {
+  const t = catalog.get(id);
+  if (!t) return null;
+  if (t.source !== 'private') return t.url;
+  return fileUrl(t.file) || loadFile(t.file);
+}
+/** 다음 곡을 미리 풀어 둔다(화면이 꺼져 있어도 곡이 바로 이어지게) */
+export function prefetch(id) {
+  const t = catalog.get(id);
+  if (t?.source === 'private' && !fileUrl(t.file)) loadFile(t.file).catch(() => {});
+}
+export const privateFile = (id) => catalog.get(id)?.source === 'private' ? catalog.get(id).file : null;
 const withCatalog = async (lib) => ({ ...lib, tracks: [...(await loadCatalog()), ...lib.tracks] });
 
 // ═════════ 서버 ═════════
@@ -36,7 +59,7 @@ const server = {
   loadState: () => api.get('api/state'),
   saveState: (s) => api.put('api/state', s),
   saveStateNow: (s) => api.keepalivePut('api/state', s),
-  audioUrl: (id) => catalog.get(id)?.url || `audio/${id}`,
+  audioUrl: (id) => catalogUrl(id) || `audio/${id}`,
   artUrl: (id) => (catalog.has(id) ? null : `art/${id}`),
   rescan: async () => withCatalog(await api.post('api/rescan')),
   async importFile(f) {
@@ -233,7 +256,7 @@ const browser = {
   },
 
   audioUrl(id) {
-    if (catalog.has(id)) return catalog.get(id).url; // 문자열을 바로 돌려줘야 누른 순간 재생이 시작된다
+    if (catalog.has(id)) return catalogUrl(id); // 문자열을 바로 돌려줘야 누른 순간 재생이 시작된다
     return (async () => {
       const e = browser.entries.get(id);
       if (!e) throw new Error('없는 곡');

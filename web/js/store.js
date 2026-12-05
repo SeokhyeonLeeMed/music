@@ -13,7 +13,8 @@ const CALM_2026_12_03 = new Set([
 /** 분류(왼쪽 "분류" 아래, 플레이리스트보다 밑에 나온다) */
 export const CATEGORIES = [
   ['piano', '피아노 독주'], ['orchestra', '관현악'], ['concerto', '협주곡'], ['chamber', '실내악'],
-  ['solo', '기악 독주'], ['vocal', '성악'], ['jazz', '재즈'], ['christmas', '크리스마스 캐롤'], ['other', '기타'],
+  ['solo', '기악 독주'], ['vocal', '성악'], ['jazz', '재즈'], ['christmas', '크리스마스 캐롤'],
+  ['jpop', 'J-pop'], ['game', '게임 음악'], ['lofi', 'Lo-fi'], ['other', '기타'],
 ];
 export const CATEGORY_NAME = Object.fromEntries(CATEGORIES);
 
@@ -111,7 +112,8 @@ class Store extends EventTarget {
    *  내 폴더 곡은 폴더를 아직 안 열었을 수도 있으니 건드리지 않는다. */
   pruneBuiltin() {
     if (![...this.tracks.values()].some((t) => t.source === 'builtin')) return; // 목록을 못 읽었으면 그대로
-    const gone = (id) => typeof id === 'string' && id.startsWith('pd-') && !this.tracks.has(id);
+    const mine = [...this.tracks.values()].some((t) => t.source === 'private'); // 내 곡 목록을 풀었을 때만 그쪽도 정리
+    const gone = (id) => typeof id === 'string' && (id.startsWith('pd-') || (mine && id.startsWith('pv-'))) && !this.tracks.has(id);
     let n = 0;
     const keep = (ids) => ids.filter((id) => (gone(id) ? (n++, false) : true));
     for (const p of this.s.playlists) p.trackIds = keep(p.trackIds);

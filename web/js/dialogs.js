@@ -1,6 +1,7 @@
 // 설정 창, 곡 추가 창, 곡 정보 창, 타이머·이퀄라이저 팝오버
 import { $, h, fmtTime, clamp, drag, IS_IOS, kv } from './util.js';
 import { backend } from './backend.js';
+import { priv, forget } from './private.js';
 import { icon, hydrateIcons } from './icons.js';
 import { store, CATEGORIES, CATEGORY_NAME } from './store.js';
 import { player, EQ_FREQS, EQ_PRESETS, directMode } from './player.js';
@@ -88,6 +89,8 @@ function playTab() {
     })),
     hint('켜면 음악과 배경 소리를 브라우저의 기본 재생기로 틀어, iPhone·iPad 홈 화면 앱에서 화면을 꺼도 계속 나옵니다(잠금 화면에서 재생·다음 곡도 됨). 대신 이퀄라이저, 부드러운 멈춤, 실제 레벨미터, 휴식 때 소리 줄이기가 빠지고, iPhone·iPad에서는 소리 크기를 기기 버튼으로 조절합니다. 자동은 iPhone·iPad에서만 켭니다.'),
     row('재생 기록', h('button.btn', { onclick: openPlayLog }, '곡이 바뀐 까닭 보기')),
+    priv.on ? row('비밀번호', h('button.btn', { onclick: () => { store.save.flush?.(); forget(); setTimeout(() => location.reload(), 300); } }, '잠그기')) : null,
+    priv.on ? hint('이 기기에 기억해 둔 비밀번호를 지우고 다시 잠급니다.') : null,
   ];
 }
 
@@ -245,6 +248,7 @@ export function openTrackEditor(id) {
   const t = store.tracks.get(id);
   if (!t) return;
   if (t.source === 'builtin') { openBuiltinInfo(t); return; }
+  if (t.source === 'private') { openPrivateInfo(t); return; }
   const f = {};
   const field = (key, label) => {
     f[key] = h('input', { type: 'text', value: t[key] || '' });
@@ -283,6 +287,20 @@ export function openTrackEditor(id) {
     backend.caps.reveal ? h('button.btn', { style: { marginRight: 'auto' }, 'data-icon': 'folder', onclick: () => backend.reveal(id) }, h('span', '탐색기에서 보기')) : h('span', { style: { marginRight: 'auto' } }),
     h('button.btn', { onclick: closeDialog }, '취소'), save] });
   f.title.focus();
+}
+
+function openPrivateInfo(t) {
+  const body = h('div.dlg-body',
+    h('div', { style: { fontSize: '16px', fontWeight: 600, lineHeight: 1.4 } }, t.title),
+    h('dl.info-grid',
+      h('dt', '아티스트'), h('dd', t.composer || '—'),
+      h('dt', '앨범'), h('dd', t.album || '—'),
+      h('dt', '연도'), h('dd', t.year ? String(t.year) : '—'),
+      h('dt', '분류'), h('dd', CATEGORY_NAME[t.category] || '기타'),
+      h('dt', '길이'), h('dd', fmtTime(t.duration)),
+      h('dt', '출처'), h('dd', h('a', { href: `https://www.youtube.com/watch?v=${t.yt}`, target: '_blank', rel: 'noopener', style: { color: 'var(--accent)' } }, 'YouTube'))),
+    hint('비밀번호로 잠근 내 곡입니다. 사이트에는 암호문으로만 들어 있습니다.'));
+  openDialog({ title: '곡 정보', body, foot: [h('button.btn', { onclick: closeDialog }, '닫기')] });
 }
 
 function openBuiltinInfo(t) {

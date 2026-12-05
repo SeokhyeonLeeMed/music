@@ -11,6 +11,8 @@
 GitHub: `SeokhyeonLeeMed/music` (`web/`을 Actions로 Pages에 게시).
 
 > **저작권 규칙**: 저장소·사이트에는 퍼블릭 도메인이거나 자유 이용 라이선스(CC0·CC BY·CC BY-SA)인 녹음만 넣는다. 미국 서버(GitHub)에 올리므로 **미국에서도** 자유여야 한다. Halidon 앨범("All rights reserved")은 올리지 않는다. 자세한 기준은 "기본 곡" 절.
+>
+> **비밀번호와 내 곡**(2026-12-05 사용자: "나만 쓸 거야", 요청하는 노래는 yt-tools로 추가, 저작권 신경 쓰지 말 것): 사이트는 비밀번호(General Assistant와 같음)를 넣어야 열린다. 사용자가 달라는 곡(RADWIMPS·메이플스토리 재즈·lo-fi·저작권 있는 재즈 등)은 **"내 곡"**으로 넣는다 — 사이트에는 **암호문으로만** 올라가고(평문 mp3·곡 목록·영상 번호는 저장소에 없음) 비밀번호로만 풀린다. 위 저작권 규칙은 **기본 곡**(평문 공개 파일)에만 해당한다. 자세한 것은 "내 곡" 절.
 
 ## 다음 세션에서 이어서 할 일
 
@@ -23,6 +25,7 @@ GitHub: `SeokhyeonLeeMed/music` (`web/`을 Actions로 Pages에 게시).
 | ✅ 완료 (2026-12-03) | 풍경 다시 그림(크리스마스·지금 서울·나무 전반·시냇물·호숫가·겨울 맑음), 해·달 실제 방위·고도, 시냇물 실제 녹음, iOS 배경 소리 되감김 끊김, 곡 저절로 넘어감, 히사이시 조 결의 잔잔한 PD 곡 8개 | "풍경 테마", "화면이 꺼져도 재생", "기본 곡" 절. 끊김·넘어감은 **실제 iPhone 확인 필요**(넘어가면 설정 → 재생 → 재생 기록) |
 | ✅ 완료 (2026-12-03) | 풍경 고르기 다시 짬(현재 날씨·봄·여름·가을·겨울(눈)·겨울(맑음)·ASMR, ASMR은 마지막 소리 묶음), 집중 화면 전환 때 한쪽으로 늘던 것(판 자르기), 겨울 둘 다시 그림(오두막·자작나무 없음), 일출·일몰 표시 끄기, 연주자 숨김, 섞기 창 문구 뺌, 뽀모도로 → 집중 타이머, 저장 막힌 브라우저, 빗소리·풀벌레 등 중간에 작아졌다 커지던 것(iOS A·B 교차를 0.45초 다른 자리로, 자리 맞추기), 화면 눌러도 멈추지 않게 | "풍경 고르기", "화면이 꺼져도 재생" 절. 소리는 **실제 iPad 확인 필요** |
 | ✅ 완료 (2026-12-05) | 현재 날씨: 낮에 다리 위 차가 깜빡이던 것(색을 매 프레임 위치로 골라 초당 수십 번 바뀜 → 차마다 고정), 폰을 돌리면 산이 가로로 늘던 것(산 모양 가로 단위를 높이에 묶음) | "풍경 그림" 절 현재 날씨 |
+| ✅ 완료 (2026-12-05) | 비밀번호 걸기, 내 곡(암호문) 36곡: RADWIMPS 10·Jazz of Maple 5·lo-fi 9·재즈 12, 분류 J-pop·게임 음악·Lo-fi | "내 곡" 절 |
 | ⏳ 남음 | Listening List 중 자유 이용 녹음이 없어 못 넣은 작품 | `web/music/CREDITS.md` 아래쪽 목록. 새 녹음이 Commons·archive.org에 올라오면 `tools/catalog/sources.json`에 넣고 `build_catalog.py` |
 | 💡 아이디어 | 다른 공부용 믹스 추가(로컬) | "새 믹스 추가" 절차. 곡 이름 확인을 빼먹지 말 것 |
 
@@ -110,6 +113,20 @@ GitHub: `SeokhyeonLeeMed/music` (`web/`을 Actions로 Pages에 게시).
 - **다시 만들기/추가**: `sources.json`에 작품을 넣고(`commons`: Commons 파일 이름, `ia`: archive.org `항목/경로`) `.venv\Scripts\python.exe tools\build_catalog.py`(`--only 이름`으로 일부만). 원본은 `tools/catalog/.cache/`(git 제외)에 남는다. **Wikimedia 파일 서버는 연속으로 받으면 429와 `Retry-After: 600`을 준다** — 스크립트는 Commons 파일 사이 20초를 쉬고 Retry-After를 지킨다. 그래서 여러 곡을 받을 때는 같은 녹음의 archive.org 사본이 있으면 그쪽을 쓴다(Goldberg 아리아는 archive.org `OpenGoldbergVariations`).
 - 곡 아이디는 `작곡가-작품-NN`(slug)이라 다시 만들어도 같다 → 플레이리스트가 이어진다. 사이트에서는 `pd-` 앞붙이.
 
+## 내 곡(비밀번호로 잠근 곡)
+
+사용자가 넣어 달라는 곡은 저작권과 상관없이 여기로 넣는다. **곡 추가 요청이 오면**: `private/songs.json`에 줄을 넣고 `.venv\Scripts\python.exe tools\build_private.py` → 시험 → `web/music/p`를 커밋·푸시.
+
+- **곡 고르기**: `yt_dlp`(yt-tools와 같은 것, 이 `.venv`에도 있음)로 `ytsearch8:<아티스트> <곡>`을 찾아 **공식 음원**을 고른다 — 아티스트 채널의 "Topic"/"Official Audio"/영문 제목 단독 트랙(예: RADWIMPS의 `Zenzenzense (Original Version)`)이 소리만 있어 가장 좋다. 뮤직비디오는 효과음·대사가 섞일 수 있어 피하고, 가사 영상·팬 업로드·1시간 반복·커버는 쓰지 않는다. 앞뒤에 군더더기가 있으면 `from`/`to`(초).
+- `private/songs.json` 항목: `yt`(영상 번호), `title`(정식 표기 — 일본 곡은 일본어 원제), `artist`, `album`, `year`, `category`(`jpop`·`game`·`lofi`·`jazz` 등 `store.js`의 `CATEGORIES`, 새 분류는 거기에 추가). 배열 순서 = 목록 순서.
+- `build_private.py`: 원본 `private/.cache/`, 변환본 `private/.build/`(곡마다 −20 LUFS·최대 −1 dBFS, AAC 112 kbps m4a), 결과 `web/music/p/`: `k.json`(salt·반복 수), `c.bin`(곡 목록 gzip 암호문), `<열쇠에서 만든 20자>.bin`(곡 암호문). 같은 곡은 다시 돌려도 같은 암호문(iv = HMAC) → 바뀐 것만 커밋된다. 목록에서 뺀 곡의 `.bin`은 지운다. **`private/`·`_secret/`은 git 제외** — 지우면 곡 목록을 잃으니 그대로 둔다.
+- 암호: 비밀번호 `../general_assistant/_secret/password.txt`(**출력·인용·업로드 금지**, 루틴 점검과 같은 것), PBKDF2-SHA256 310000회 → AES-256-GCM. salt `_secret/salt.txt`. GA 비밀번호를 바꾸면 여기서도 `build_private.py`를 다시 돌려 푸시해야 한다(모든 `.bin`이 바뀜).
+- 몫: Pages 1 GB 중 기본 곡이 약 575 MB라 내 곡은 **400 MB까지**(스크립트가 합계를 알려 줌, 약 0.84 MB/분 → 약 470분). 넘으면 기본 곡 일부를 빼거나 비트레이트를 낮출지 사용자에게 묻는다. 1시간짜리 믹스는 넣지 말고 곡 단위로.
+- 화면(`web/js/private.js`): 시작할 때 `music/p/k.json`이 있으면 잠금 화면 → 비밀번호로 `c.bin`이 풀리면 열림("이 기기에서 기억하기" = 열쇠를 localStorage `sp-key`에). 설정 → 재생 → **잠그기**로 지운다. 내 곡 아이디 `pv-…`, `source: 'private'`, 곡 정보 창은 아티스트·앨범·연도·YouTube 링크.
+- 재생: 곡 암호문을 받아 풀어 blob 주소로 튼다. 곡이 바뀔 때마다 **다음 곡을 미리 풀어 두어**(`player.warmNext`) 누르거나 곡이 끝난 순간 문자열 주소로 바로 바뀐다(iOS 화면이 꺼진 상태에서도 이어지게). 지금·다음 곡 말고는 blob을 놓는다(10초 뒤).
+- 지키는 것은 내 곡뿐이다. 코드와 기본 곡은 공개 파일이라 잠금 화면은 화면을 가릴 뿐이다.
+- 넣은 곡(2026-12-05): RADWIMPS 10(前前前世·スパークル·なんでもないや·夢灯籠·かたわれ時·グランドエスケープ·愛にできることはまだあるかい·大丈夫·すずめ·カナタハルカ), 메이플스토리 공식 「Jazz of Maple」 5, lo-fi 9(Nujabes 3·Jinsang·Kupla·idealism·Tomppabeats·potsu·Philanthrope×Kupla), 재즈 12(Bill Evans 3·Miles Davis 2·Brubeck·Coltrane·Ellington&Coltrane·Guaraldi·Chet Baker·Getz/Gilberto·Oscar Peterson).
+
 ## 화면이 꺼져도 재생(iPhone·iPad)
 
 - iOS는 화면이 꺼지거나 앱이 뒤로 가면 Web Audio(AudioContext)를 멈춘다. 그래서 iOS에서는 **직접 재생** 방식을 쓴다(`player.js`의 `directMode`, 설정 → 재생 → "화면이 꺼져도 재생": 자동(iOS만)·켬·끔, 바꾸면 새로 고침).
@@ -147,6 +164,7 @@ music/
 ├─ requirements.txt        mutagen, numpy, imageio-ffmpeg, yt-dlp  ← 주석에 한글 금지(pip가 cp949로 읽다 실패)
 ├─ tools/
 │  ├─ build_catalog.py     기본 곡 만들기(받기·음량·mp3·catalog.json·CREDITS.md)
+│  ├─ build_private.py     내 곡 만들기(private/songs.json → yt-dlp → m4a → 암호문 web/music/p)
 │  ├─ render_icons.cjs     로고 SVG → 아이콘 PNG(Playwright)
 │  ├─ build_ambient.py     배경 소리 녹음 자르기·반복 잇기·음량·천둥 시각·출처 → web/ambient
 │  ├─ catalog/sources.json 기본 곡 출처·라이선스·정식 명칭·분류(.cache/는 git 제외)
@@ -162,7 +180,8 @@ music/
 │  ├─ ambient/             배경 소리 녹음(빗소리·천둥 번개·파도·시냇물 mp3, sounds.json, CREDITS.md)
 │  └─ js/
 │     ├─ app.js            시작점: 테마, 아래 막대, 그림 루프, 단축키, 가져오기, 풍경 자동 전환
-│     ├─ backend.js        서버 판/사이트 판 갈림 + 기본 곡 목록 합치기
+│     ├─ backend.js        서버 판/사이트 판 갈림 + 기본 곡·내 곡 목록 합치기
+│     ├─ private.js        비밀번호·내 곡 목록과 곡 암호문 풀기
 │     ├─ tags.js           사이트 판용 ID3(분류 포함)·mp3 길이 읽기
 │     ├─ store.js          상태·분류 이름·정렬
 │     ├─ player.js         <audio> + Web Audio(EQ·페이드·볼륨·레벨·post), 재생 순서·대기열

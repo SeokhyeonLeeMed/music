@@ -1,7 +1,8 @@
 // 재생 엔진: <audio> 하나 + Web Audio(이퀄라이저·페이드·볼륨·레벨 측정) + 재생 순서(셔플·반복·대기열)
 import { store } from './store.js';
 import { clamp, shuffle as shuffled, IS_IOS, wavBlob, silentUrl, kv } from './util.js';
-import { backend } from './backend.js';
+import { backend, prefetch, privateFile } from './backend.js';
+import { trim as trimPrivate } from './private.js';
 
 export const EQ_FREQS = [80, 250, 1000, 4000, 12000];
 
@@ -282,6 +283,7 @@ class Player extends EventTarget {
     else u.then(go, () => { if (tok === this.loadTok) this.onError(); });
     this.emit('track', t);
     this.updateMeta(t);
+    this.warmNext();
     if (autoplay) {
       store.pushRecent(id);
       this.setPlaying(true);
@@ -515,6 +517,18 @@ class Player extends EventTarget {
   }
 
   /** 앞으로 나올 곡(대기열 다음, 재생 목록에서) */
+  /** 내 곡(암호문)은 다음 곡을 미리 받아 풀어 두고, 지금·다음 곡 말고는 놓는다 */
+  warmNext() {
+    const keep = new Set();
+    const nx = [...this.pb.queue.slice(0, 1), ...this.upcoming(1).map((u) => u.id)];
+    for (const id of [this.cur, ...nx]) {
+      const f = privateFile(id);
+      if (f) keep.add(f);
+    }
+    trimPrivate(keep);
+    nx.forEach(prefetch);
+  }
+
   upcoming(limit = 50) {
     const pb = this.pb, out = [];
     if (!pb.list.length) return out;

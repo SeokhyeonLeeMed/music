@@ -4,3 +4,5 @@ mutagen>=1.47
 numpy>=2.0
 imageio-ffmpeg>=0.5
 yt-dlp>=2025.1
+# private songs encryption (tools/build_private.py)
+cryptography>=42
