@@ -36,6 +36,9 @@ const DIRECT_SR = 44100;
 // 직접 재생 교차: 평소 A·B 세기 ½씩. A가 되감기는 자리 앞뒤 XF_QUIET초는 B만, 그 바깥 XF_FADE초 동안 ½로 돌아온다(B 되감기 자리는 반대).
 // 짧을수록 한쪽이 멈췄을 때 비는 시간이 짧다. B 내용은 XF_SHIFT초 다른 자리(어긋나도 서로 무관한 소리로 남아 세기 합이 고르다)
 const XF_QUIET = 0.15, XF_FADE = 0.35, XF_SHIFT = 0.45;
+// 이만큼(초) 넘게 어긋날 때만 B를 옮긴다. 옮기면 그 <audio>가 잠깐 멈춰 소리가 반쯤 빠지므로 자주 옮기지 않는다.
+// 이보다 작은 어긋남은 되감기 순간(30초에 한 번, 0.5초) 1~2 dB 차이일 뿐이다
+const SYNC_FAR = 0.25;
 const REC_DIR = new URL('../ambient/', import.meta.url);
 
 /** 끝(fade만큼)을 앞에 같은 세기로 겹쳐 이음매 없는 n개짜리 반복을 만든다 */
@@ -109,7 +112,7 @@ class Ambient extends EventTarget {
           // 지금 쌍이 저절로 멈추면(iOS가 다른 소리 때문에 멈추는 등) 바로 다시 튼다 — 한쪽만 돌면 되감길 때마다 빈다
           el.addEventListener('pause', () => {
             const m = this.mixOn;
-            if (m && (el === m.A || el === m.B)) setTimeout(() => { if (this.mixOn === m && el.paused) el.play().catch(() => {}); }, 100);
+            if (m && (el === m.A || el === m.B) && !el.seeking) setTimeout(() => { if (this.mixOn === m && el.paused) el.play().catch(() => {}); }, 100);
           });
           return el;
         });
@@ -362,10 +365,11 @@ class Ambient extends EventTarget {
       this.pair = pair;
       clearInterval(this.syncTimer);
       this.syncTimer = setInterval(() => this.syncPair(), 1000);
-      // 둘이 돌기 시작하면 옛 쌍을 멈추고(새 쌍만으로 늘 소리가 다 난다 — 어긋나도 −3 dB 안쪽) 자리를 맞춘다.
-      // A는 처음 XF_QUIET초 동안 소리가 0이고 그 뒤에도 절반이라, A를 B에 맞춰 옮기는 편이 덜 들린다.
-      // B가 아예 엉뚱한 자리면(iOS가 재생 전 자리 옮기기를 무시) B를 옮긴다.
-      let done = !old, tries = 0, fixes = 0, lastA = -1, lastB = -1;
+      // 둘이 돌기 시작하면 옛 쌍을 멈춘다(새 쌍만으로 늘 소리가 다 난다 — 어긋나도 −3 dB 안쪽).
+      // 시작할 때 잔 어긋남은 맞추지 않는다: <audio>는 자리를 옮길 때마다 잠깐 멈춰, 여러 번 옮기면 소리가
+      // 1초에 두어 번 출렁였다(2026-12-06 사용자: "처음 틀면 1초에 두 번 정도씩 커졌다 작아졌다"). 0.1초 어긋남은 1 dB 안쪽.
+      // B가 아예 엉뚱한 자리일 때만(iOS가 재생 전 자리 옮기기를 무시 → 두 쪽 되감기가 겹침) B를 한 번 옮긴다.
+      let done = !old, tries = 0, lastA = -1, lastB = -1;
       const stopOld = () => {
         if (done) return;
         done = true;
@@ -383,13 +387,8 @@ class Ambient extends EventTarget {
         lastA = a; lastB = bt;
         if (!A.paused && !B.paused && moving && a > 0.03) {
           stopOld();
-          const d = this.pairDrift();
-          this.learnSeek(d);
-          if (Math.abs(d) <= 0.03 || fixes >= 4) return; // 나머지는 1초 점검이 맞춘다
-          fixes++;
-          if (Math.abs(d) > 0.3 || a + d + this.seekLag < 0.02) this.resyncB();
-          else { try { A.currentTime = a + d + this.seekLag; this.lastSeek = 'A'; this.lastSeekAt = A.currentTime; } catch { /* 다음에 */ } }
-          lastA = lastB = -1; // 옮긴 뒤 다시 흐르기 시작하면 잰다
+          if (Math.abs(this.pairDrift()) > SYNC_FAR) this.resyncB();
+          return; // 나머지는 1초 점검이 둘 다 절반씩 내는 구간에서 맞춘다
         }
         setTimeout(align, 50);
       };
@@ -434,7 +433,7 @@ class Ambient extends EventTarget {
     if (Math.min(a, n - a) <= edge || Math.abs(a - n / 2) <= edge) return;
     const d = this.pairDrift();
     this.learnSeek(d);
-    if (Math.abs(d) > 0.08) this.resyncB();
+    if (Math.abs(d) > SYNC_FAR) this.resyncB();
   }
 
   /** 직접 재생: 지금 섞음 안에서 듣고 있는 자리(초) */
