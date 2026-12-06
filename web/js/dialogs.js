@@ -89,6 +89,7 @@ function playTab() {
     })),
     hint('켜면 음악과 배경 소리를 브라우저의 기본 재생기로 틀어, iPhone·iPad 홈 화면 앱에서 화면을 꺼도 계속 나옵니다(잠금 화면에서 재생·다음 곡도 됨). 대신 이퀄라이저, 부드러운 멈춤, 실제 레벨미터, 휴식 때 소리 줄이기가 빠지고, iPhone·iPad에서는 소리 크기를 기기 버튼으로 조절합니다. 자동은 iPhone·iPad에서만 켭니다.'),
     row('재생 기록', h('button.btn', { onclick: openPlayLog }, '곡이 바뀐 까닭 보기')),
+    player.direct ? row('배경 소리 기록', h('button.btn', { onclick: openAmbLog }, '보기')) : null,
     priv.on ? row('비밀번호', h('button.btn', { onclick: () => { store.save.flush?.(); forget(); setTimeout(() => location.reload(), 300); } }, '잠그기')) : null,
     priv.on ? hint('이 기기에 기억해 둔 비밀번호를 지우고 다시 잠급니다.') : null,
   ];
@@ -111,6 +112,22 @@ function openPlayLog() {
   });
   openDialog({ title: '재생 기록', body: h('div.dlg-body', rows.length ? rows : [hint('아직 기록이 없습니다.')],
     hint('곡이 저절로 넘어가면 이 화면을 찍어 보내 주세요. 기록은 이 기기에만 남습니다.')) });
+}
+
+/** 직접 재생(iPhone·iPad) 배경 소리의 A·B 자리 옮김·멈춤·끊김 — 소리가 출렁일 때 원인 찾기용 */
+function openAmbLog() {
+  const L = kv.json('sp-amblog', []);
+  const KIND = { start: '틀기', aligned: '둘 다 돎', 'seek-B': 'B 자리 옮김', pause: '멈춤', waiting: '끊김(받는 중)', stalled: '끊김(멈춤)', 'play-fail': '틀기 실패' };
+  const p2 = (x) => String(x).padStart(2, '0');
+  const rows = L.slice().reverse().map((e) => {
+    const d = new Date(e.t);
+    const { t, kind, ...rest } = e;
+    const extra = Object.entries(rest).map(([k, v]) => `${k} ${v}`).join(', ');
+    return h('div.form-row', h('label', `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`),
+      h('div.ctl', h('span', `${KIND[kind] || kind}${extra ? ` (${extra})` : ''}`)));
+  });
+  openDialog({ title: '배경 소리 기록', body: h('div.dlg-body', rows.length ? rows : [hint('아직 기록이 없습니다.')],
+    hint('배경 소리가 출렁이거나 끊기면 이 화면을 찍어 보내 주세요. 기록은 이 기기에만 남습니다.')) });
 }
 
 function timerTab() {

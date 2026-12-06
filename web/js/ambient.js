@@ -17,7 +17,7 @@
 //    지금은 얼마나 어긋나도 −3 dB 안쪽이고, 한쪽이 아예 멈춰도 0.3초쯤 짧게 빌 뿐이다.
 import { player } from './player.js';
 import { store } from './store.js';
-import { wavBlob, silentUrl } from './util.js';
+import { wavBlob, silentUrl, kv } from './util.js';
 
 export const SOUNDS = [
   { id: 'white', name: '백색 소음', group: 'noise', icon: 'noise', secs: 12 },
@@ -36,9 +36,20 @@ const DIRECT_SR = 44100;
 // 직접 재생 교차: 평소 A·B 세기 ½씩. A가 되감기는 자리 앞뒤 XF_QUIET초는 B만, 그 바깥 XF_FADE초 동안 ½로 돌아온다(B 되감기 자리는 반대).
 // 짧을수록 한쪽이 멈췄을 때 비는 시간이 짧다. B 내용은 XF_SHIFT초 다른 자리(어긋나도 서로 무관한 소리로 남아 세기 합이 고르다)
 const XF_QUIET = 0.15, XF_FADE = 0.35, XF_SHIFT = 0.45;
-// 이만큼(초) 넘게 어긋날 때만 B를 옮긴다. 옮기면 그 <audio>가 잠깐 멈춰 소리가 반쯤 빠지므로 자주 옮기지 않는다.
-// 이보다 작은 어긋남은 되감기 순간(30초에 한 번, 0.5초) 1~2 dB 차이일 뿐이다
-const SYNC_FAR = 0.25;
+// 이만큼(초) 넘게 어긋날 때만 B를 옮긴다. 옮기면 그 <audio>가 잠깐 멈춰 소리가 반쯤 확 빠진다. iPad는 옮긴 자리도
+// 부정확해 0.25초 문턱이면 1초마다 다시 옮기며 "확확" 출렁였다(2026-12-06 사용자, iPad 빗소리만).
+// 1초 어긋남은 되감기 순간(30초에 한 번, 0.5초)만 −3 dB 안쪽이라 옮기는 것보다 덜 들린다
+const SYNC_FAR = 1.0;
+
+/** 직접 재생 기록(설정 → 재생 → 배경 소리 기록): 자리 옮김·멈춤·끊김을 최근 80개. iPad에서 소리가 출렁일 때 원인 찾기용 */
+export function ambLog(kind, o = {}) {
+  try {
+    const L = kv.json('sp-amblog', []);
+    L.push({ t: Date.now(), kind, ...o });
+    kv.set('sp-amblog', JSON.stringify(L.slice(-80)));
+  } catch { /* 저장 못 해도 됨 */ }
+}
+const r2 = (x) => Math.round(x * 100) / 100;
 const REC_DIR = new URL('../ambient/', import.meta.url);
 
 /** 끝(fade만큼)을 앞에 같은 세기로 겹쳐 이음매 없는 n개짜리 반복을 만든다 */
@@ -110,10 +121,14 @@ class Ambient extends EventTarget {
           el.src = silent;
           el.play().then(() => { if (el.src === silent) el.pause(); }, () => {});
           // 지금 쌍이 저절로 멈추면(iOS가 다른 소리 때문에 멈추는 등) 바로 다시 튼다 — 한쪽만 돌면 되감길 때마다 빈다
+          const which = () => { const m = this.mixOn; return m && (el === m.A ? 'A' : el === m.B ? 'B' : null); };
           el.addEventListener('pause', () => {
-            const m = this.mixOn;
-            if (m && (el === m.A || el === m.B) && !el.seeking) setTimeout(() => { if (this.mixOn === m && el.paused) el.play().catch(() => {}); }, 100);
+            const m = this.mixOn, w = which();
+            if (!w) return;
+            ambLog('pause', { el: w, at: r2(el.currentTime) });
+            if (!el.seeking) setTimeout(() => { if (this.mixOn === m && el.paused) el.play().catch(() => {}); }, 100);
           });
+          for (const ev of ['waiting', 'stalled']) el.addEventListener(ev, () => { const w = which(); if (w) ambLog(ev, { el: w, at: r2(el.currentTime) }); });
           return el;
         });
         this.pair = 0;
@@ -356,11 +371,18 @@ class Ambient extends EventTarget {
       el.addEventListener('loadedmetadata', res, { once: true });
       setTimeout(res, 4000);
     });
-    Promise.all([ready(A), ready(B)]).then(() => {
+    // 재생 전에 B를 반 바퀴 자리에 두고, 실제로 옮겨졌는지(seeked) 본 뒤 튼다 — 튼 뒤 옮기면 그동안 B가 끊긴다
+    const seekTo = (el, t) => new Promise((res) => {
+      try { el.currentTime = t; } catch { res(); return; }
+      if (!el.seeking) { res(); return; }
+      el.addEventListener('seeked', () => res(), { once: true });
+      setTimeout(res, 1500);
+    });
+    Promise.all([ready(A), ready(B)]).then(() => Promise.all([seekTo(A, 0), seekTo(B, half / sr)])).then(() => {
       if (tok !== this.mixTok) { urls.forEach((u) => URL.revokeObjectURL(u)); return; }
-      try { A.currentTime = 0; B.currentTime = half / sr; } catch { /* 아직 */ }
-      A.play().catch(() => {});
-      B.play().catch(() => {});
+      ambLog('start', { secs, b: r2(B.currentTime), want: r2(half / sr) });
+      A.play().catch((e) => ambLog('play-fail', { el: 'A', msg: String(e?.name || e) }));
+      B.play().catch((e) => ambLog('play-fail', { el: 'B', msg: String(e?.name || e) }));
       this.mixOn = { A, B, urls, p0: p0 / sr, secs, pair };
       this.pair = pair;
       clearInterval(this.syncTimer);
@@ -387,7 +409,9 @@ class Ambient extends EventTarget {
         lastA = a; lastB = bt;
         if (!A.paused && !B.paused && moving && a > 0.03) {
           stopOld();
-          if (Math.abs(this.pairDrift()) > SYNC_FAR) this.resyncB();
+          const d = this.pairDrift();
+          ambLog('aligned', { d: r2(d) });
+          if (Math.abs(d) > SYNC_FAR) this.resyncB(d);
           return; // 나머지는 1초 점검이 둘 다 절반씩 내는 구간에서 맞춘다
         }
         setTimeout(align, 50);
@@ -405,9 +429,10 @@ class Ambient extends EventTarget {
     if (d > n / 2) d -= n;
     return d;
   }
-  resyncB() {
+  resyncB(d) {
     const m = this.mixOn;
     if (!m) return;
+    ambLog('seek-B', { d: r2(d ?? this.pairDrift()), lag: r2(this.seekLag) });
     try { m.B.currentTime = (m.A.currentTime + m.secs / 2 + this.seekLag) % m.secs; this.lastSeek = 'B'; this.lastSeekAt = m.A.currentTime; } catch { /* 아직 못 옮김 */ }
   }
   /** 옮긴 뒤 처음 잰 어긋남 d로 seekLag를 고친다(A를 옮겼는데 d>0 = A가 더 늦음 → 더 보탬, B를 옮겼는데 d<0 = B가 더 늦음 → 더 보탬) */
@@ -433,7 +458,7 @@ class Ambient extends EventTarget {
     if (Math.min(a, n - a) <= edge || Math.abs(a - n / 2) <= edge) return;
     const d = this.pairDrift();
     this.learnSeek(d);
-    if (Math.abs(d) > SYNC_FAR) this.resyncB();
+    if (Math.abs(d) > SYNC_FAR) this.resyncB(d);
   }
 
   /** 직접 재생: 지금 섞음 안에서 듣고 있는 자리(초) */
