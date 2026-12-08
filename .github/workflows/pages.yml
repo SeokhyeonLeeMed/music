@@ -21,6 +21,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # 판 번호 붙이기: 모든 js·css 주소에 ?v=커밋 번호 → 새로 배포하면 옛 캐시 코드가 새 곡 목록과 섞이지 않는다
+      # (모듈은 주소가 다르면 다른 모듈이므로 모든 상대 import를 똑같이 바꾼다). app.js의 BUILD와 version.txt는 새 판 알림용.
+      - name: Stamp version
+        run: |
+          V="${GITHUB_SHA::8}"
+          cd web
+          sed -i -E "s#(from '\./[A-Za-z0-9_-]+\.js)'#\1?v=$V'#g; s#(new URL\('\./[A-Za-z0-9_-]+\.js)'#\1?v=$V'#g" js/*.js
+          sed -i -E "s#(src=\"js/app\.js)\"#\1?v=$V\"#; s#(href=\"css/[A-Za-z0-9_-]+\.css)\"#\1?v=$V\"#g" index.html
+          sed -i "s#^const BUILD = 'dev';#const BUILD = '$V';#" js/app.js
+          printf '%s' "$V" > version.txt
+          grep -c "?v=$V" js/app.js index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web

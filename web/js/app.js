@@ -13,6 +13,8 @@ import { app, toast, openDialog, closeMenu, menuKey, menuOpen, closePopover, pop
 import * as list from './list.js';
 import * as dlg from './dialogs.js';
 
+// 배포 판 번호: Pages 배포 때 .github/workflows/pages.yml이 커밋 번호로 바꾸고 version.txt를 만든다(로컬은 'dev')
+const BUILD = 'dev';
 let stage = null;
 let stageKind = '';
 let seekDrag = null;
@@ -569,6 +571,28 @@ async function main() {
   if (store.firstRun && store.lib.tracks.length && kv.ok) toast('처음 켰습니다. 곡을 두 번 누르면 재생됩니다');
   if (backend.mode === 'browser' && !kv.ok) toast('이 기기에서는 플레이리스트·설정이 저장되지 않습니다', { label: '까닭', run: storageHelp });
   window.__sp = { store, player, timers, get stage() { return stage; } };
+  watchVersion();
+}
+
+/** 홈 화면 앱(iPad 등)은 며칠씩 다시 읽지 않고 옛 코드로 돈다 — 그러면 새 곡 목록과 어긋난다(옛 코드는 새 저장소 곡을 못 찾음).
+ *  화면으로 돌아올 때·30분마다 version.txt를 보고, 새 판이 있고 재생 중이 아니면 새 주소(?v=)로 다시 연다(캐시된 index.html을 피해서). */
+function watchVersion() {
+  if (BUILD === 'dev') return;
+  const check = async () => {
+    if (document.hidden || player.playing) return;
+    try {
+      const r = await fetch('version.txt', { cache: 'no-store' });
+      const v = r.ok ? (await r.text()).trim() : '';
+      if (!v || v === BUILD || sessionStorage.getItem('sp-reload') === v) return;
+      sessionStorage.setItem('sp-reload', v); // 같은 판으로 두 번은 다시 열지 않는다(무한 새로 고침 막기)
+      player.savePos(); store.save.flush?.(); backend.saveStateNow(store.s);
+      location.replace(`${location.pathname}?v=${v}${location.hash}`);
+    } catch { /* 오프라인 */ }
+  };
+  document.addEventListener('visibilitychange', check);
+  player.on('state', () => { if (!player.playing) setTimeout(check, 1000); });
+  setInterval(check, 30 * 60 * 1000);
+  check();
 }
 
 main();

@@ -268,6 +268,8 @@ music/
 
 ## 사이트 판 세부
 
+- **판 번호(2026-12-08)**: 배포할 때 `pages.yml`이 모든 js·css 주소에 `?v=<커밋 8자>`를 붙이고 `app.js`의 `BUILD`·`version.txt`를 쓴다. 홈 화면 앱(iPad)이 며칠씩 옛 코드로 돌며 새 곡 목록(c.bin은 늘 새로 받음)과 어긋나 새 저장소(music-p1·p2) 곡이 재생되지 않던 일 때문. 앱은 화면으로 돌아올 때·멈출 때·30분마다 `version.txt`를 보고, 새 판이고 재생 중이 아니면 `?v=새판` 주소로 한 번 다시 연다. 로컬(`BUILD = 'dev'`)은 하지 않는다. **새 상대 import는 `from './x.js'` 꼴(작은따옴표)로 써야 판 번호가 붙는다**.
+
 - `web/`만 게시(`.github/workflows/pages.yml`, `main`에 `web/**` push 시). Pages 설정 build_type `workflow`. **Pages 한도 1 GB** — `web/music` 크기를 늘릴 때 확인.
 - `backend.js`: 주소가 `*.github.io`면 사이트 판, 아니면 `api/ping`이 이 앱이면 서버 판. 주소는 모두 상대 경로(`api/…`, `music/…`).
 - 폴더: `showDirectoryPicker` 핸들을 IndexedDB(`study-player`/`roots`)에 둔다. 없으면 `<input webkitdirectory>`(그 방문만). 상태 localStorage `study-player:state`, 곡 정보 편집 `study-player:meta`.
