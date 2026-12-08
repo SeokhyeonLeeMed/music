@@ -146,7 +146,7 @@ GitHub: `SeokhyeonLeeMed/music` (`web/`을 Actions로 Pages에 게시).
 
 ## 표지와 모던 스펙트럼(2026-12-08)
 
-- 표지: 내 곡 표지 암호문(600 px)을 `private.js` `artUrl`이 풀어 blob 주소로(구독 `onArt`). 턴테이블 = 판 가운데 라벨 자리에 원형 표지, 카세트 = 라벨 왼쪽 112 px 표지, 모던 = 원래 표지 자리. 풍경·ASMR은 표지 없음.
+- 표지: 내 곡 표지 암호문(1200 px, JPEG 90 — 레티나에서도 선명하게, iTunes `9999x9999bb` 원본에서 줄임)을 `private.js` `artUrl`이 풀어 blob 주소로(구독 `onArt`). 턴테이블 = 판 가운데 라벨 자리에 원형 표지(헤드셸은 관 끝을 축으로 꺾여 붙고 손잡이는 판 바깥쪽), 카세트 = 라벨 왼쪽 112 px 표지, 모던 = 원래 표지 자리. 풍경·ASMR은 표지 없음.
 - iOS 모던 스펙트럼: iPhone·iPad는 화면이 꺼져도 재생되게 `<audio>`를 Web Audio에 잇지 않으므로(아래 절) 분석기가 없다. 그래서 곡을 받으면 `spectro.js`가 `OfflineAudioContext`(22050 Hz 모노)로 풀고 `spectro-worker.js`가 512점 FFT(초당 30장, 129칸, 데시벨 −100~−30)·RMS를 미리 계산해 재생 위치에 맞춰 보여 준다(최근 3곡 보관). PC는 예전처럼 실시간 분석기.
 
 ## 화면이 꺼져도 재생(iPhone·iPad)

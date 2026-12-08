@@ -247,16 +247,20 @@ class Turntable {
     // 톤암(돌아가는 부분)
     const arm = (this.arm = s('g', { class: 'tt-arm', filter: `url(#${id}-shadow)`, transform: `translate(${this.P.x} ${this.P.y}) rotate(${this.restAng})` }));
     const L = this.L;
-    const head = s('g', { transform: `translate(${L} 0) rotate(-24)` },
-      s('path', { d: 'M-78 -15 L6 -17 L10 17 L-78 15 Z', fill: '#2b2b2b', stroke: 'rgba(255,255,255,.18)', 'stroke-width': 1.5 }),
-      s('rect', { x: -54, y: -12, width: 52, height: 24, fill: '#141414' }),
-      s('rect', { x: -54, y: -12, width: 52, height: 6, fill: '#c38b3a' }),
-      s('path', { d: 'M-36 15 L-24 46', stroke: '#bdbdba', 'stroke-width': 5, 'stroke-linecap': 'round' }));
+    // 헤드셸: 관 끝(L-70)을 축으로 꺾여 관에 붙고, 바늘 끝이 축에서 약 L 거리(판 위치 계산과 같은 자리)에 온다
+    const HB = L - 70;
+    const head = s('g', { transform: `translate(${HB} 0) rotate(-24)` },
+      s('path', { d: 'M62 -16 L70 -44', stroke: '#bdbdba', 'stroke-width': 5, 'stroke-linecap': 'round' }),  // 손잡이(판 바깥쪽)
+      s('path', { d: 'M-4 -9 L76 -16 Q84 -16 84 -8 L84 9 Q84 17 76 17 L-4 9 Z', fill: '#2b2b2b', stroke: 'rgba(255,255,255,.18)', 'stroke-width': 1.5 }),
+      s('rect', { x: 30, y: -12, width: 46, height: 25, rx: 2, fill: '#141414' }),  // 카트리지
+      s('rect', { x: 30, y: -12, width: 46, height: 6, rx: 2, fill: '#c38b3a' }),
+      s('circle', { cx: 40, cy: 0.5, r: 2, fill: '#5a5a5a' }), s('circle', { cx: 66, cy: 0.5, r: 2, fill: '#5a5a5a' }));
+    const collar = s('rect', { x: HB - 10, y: -10, width: 18, height: 20, rx: 3, fill: '#1f1f1f', stroke: 'rgba(255,255,255,.15)' });  // 관과 헤드셸 잇는 고리
     arm.append(
       s('rect', { x: -168, y: -30, width: 86, height: 60, rx: 6, fill: `url(#${id}-mv)`, stroke: 'rgba(0,0,0,.35)' }),
       s('rect', { x: -84, y: -9, width: 90, height: 18, fill: `url(#${id}-mv)` }),
       s('rect', { x: 0, y: -7, width: L - 70, height: 14, rx: 7, fill: `url(#${id}-mv)`, stroke: 'rgba(0,0,0,.25)' }),
-      head,
+      head, collar,
       s('circle', { cx: 0, cy: 0, r: 26, fill: `url(#${id}-knob)`, stroke: 'rgba(0,0,0,.4)' }),
       s('circle', { cx: 0, cy: 0, r: 8, fill: '#2a2a2a' }),
       s('rect', { x: -10, y: -40, width: L + 30, height: 80, class: 'hit' }));

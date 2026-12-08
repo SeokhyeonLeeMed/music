@@ -28,7 +28,7 @@ ART = {k: tuple(v) for k, v in _C['art'].items()}  # yt 곡 → (iTunes 나라, 
 def art_url(country, cid):
     u = f'https://itunes.apple.com/lookup?id={cid}&country={country}'
     r = json.load(urllib.request.urlopen(u, timeout=20))['results']
-    return r[0]['artworkUrl100'].replace('100x100bb', '1200x1200bb') if r else None
+    return r[0]['artworkUrl100'].replace('100x100bb', '9999x9999bb') if r else None
 
 
 def main():

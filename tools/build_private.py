@@ -7,7 +7,7 @@
 - 곡 출처는 둘 중 하나:
     yt    — YouTube 영상 번호. yt-dlp(yt-tools와 같은 것)로 가장 좋은 소리만. from/to(초)로 앞뒤를 자를 수 있다.
     local — ~/Music/Album 아래 파일(tools/album/fetch.py가 받고 정식 태그를 붙인 앨범). 경로는 Album 기준.
-- 표지: art(Album 기준 그림 경로) 또는 art_url(iTunes 그림 주소) → 600 px JPEG → 암호문(언제나 web/music/p).
+- 표지: art(Album 기준 그림 경로) 또는 art_url(iTunes 그림 주소) → 1200 px JPEG → 암호문(언제나 web/music/p).
 - 음량: 곡마다 EBU R128로 재서 −20 LUFS(기본 곡과 같음), 최대치 −1 dBFS 이하. AAC 112 kbps m4a.
 - 암호: 비밀번호는 General Assistant와 같다(../general_assistant/_secret/password.txt, 출력·업로드 금지).
   열쇠 = PBKDF2-SHA256(비밀번호, salt, 310000회) → AES-256-GCM. salt는 _secret/salt.txt(공개해도 되는 값, k.json에 실림).
@@ -50,7 +50,7 @@ ITER = 310000
 TARGET_LUFS = -20.0
 CEILING_DB = -1.0
 BITRATE = "112k"
-ART_PX = 600
+ART_PX = 1200  # 모던 표지가 화면에서 약 500 px → 레티나(2배)에서도 선명하게
 
 
 def ffmpeg() -> str:
@@ -146,14 +146,14 @@ def encode(s: dict, out: Path) -> str:
 
 
 def art_bytes(s: dict) -> tuple[str, bytes] | None:
-    """표지 그림(600 px JPEG). 같은 앨범은 같은 그림 하나."""
+    """표지 그림(ART_PX JPEG). 같은 앨범은 같은 그림 하나."""
     from PIL import Image
     src = s.get("art") or s.get("art_url")
     if not src:
         return None
     ARTS.mkdir(parents=True, exist_ok=True)
     akey = hashlib.sha256(src.replace("\\", "/").encode("utf-8")).hexdigest()[:16]
-    out = ARTS / f"{akey}.jpg"
+    out = ARTS / f"{akey}-{ART_PX}.jpg"
     if not out.exists():
         if s.get("art"):
             raw = (ALBUM_ROOT / s["art"]).read_bytes()
@@ -162,7 +162,7 @@ def art_bytes(s: dict) -> tuple[str, bytes] | None:
         im = Image.open(io.BytesIO(raw)).convert("RGB")
         im.thumbnail((ART_PX, ART_PX), Image.LANCZOS)
         b = io.BytesIO()
-        im.save(b, "JPEG", quality=86, optimize=True, progressive=True)
+        im.save(b, "JPEG", quality=90, optimize=True, progressive=True)
         out.write_bytes(b.getvalue())
     return akey, out.read_bytes()
 
