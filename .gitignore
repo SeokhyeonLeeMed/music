@@ -14,6 +14,7 @@ tools/catalog/.cache/
 !web/music/**/*.mp3
 !web/ambient/*.mp3
 tools/.cache/
+tools/album/.cache/
 
 # 내 곡(저작권 있는 곡): 목록·원본·변환본은 저장소에 넣지 않는다. 사이트에는 web/music/p/의 암호문만
 private/

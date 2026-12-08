@@ -14,7 +14,7 @@ const CALM_2026_12_03 = new Set([
 export const CATEGORIES = [
   ['piano', '피아노 독주'], ['orchestra', '관현악'], ['concerto', '협주곡'], ['chamber', '실내악'],
   ['solo', '기악 독주'], ['vocal', '성악'], ['jazz', '재즈'], ['christmas', '크리스마스 캐롤'],
-  ['jpop', 'J-pop'], ['game', '게임 음악'], ['lofi', 'Lo-fi'], ['other', '기타'],
+  ['kpop', '가요'], ['jpop', 'J-pop'], ['game', '게임 음악'], ['lofi', 'Lo-fi'], ['other', '기타'],
 ];
 export const CATEGORY_NAME = Object.fromEntries(CATEGORIES);
 
@@ -84,6 +84,35 @@ class Store extends EventTarget {
     this.pruneBuiltin();
     if (this.firstRun) this.seed();
     else this.addNewCalm();
+    this.seedGroups();
+  }
+
+  /** 기본 플레이리스트(2026-12-08 사용자 요청): Classical = 기본 곡 중 클래식 전부, Casual = 내 곡 중 group "casual"
+   *  (새로 받은 앨범·재즈와 RADWIMPS), Jazz = 재즈 전부. 이름이 같은 플레이리스트가 있으면 거기에 더한다.
+   *  `groupSeen[이름]` = 이미 넣어 준 곡 — 나중에 곡이 늘면 새 곡만 더하고, 사용자가 뺀 곡은 다시 넣지 않는다.
+   *  기기마다(localStorage) 따로라 내 곡 목록이 풀린 뒤에 한다. */
+  seedGroups() {
+    const all = this.lib.tracks;
+    if (!all.some((t) => t.source === 'private')) return;
+    const CLASSICAL = new Set(['piano', 'orchestra', 'concerto', 'chamber', 'solo', 'vocal']);
+    const defs = [
+      ['Classical', (t) => t.source === 'builtin' && CLASSICAL.has(t.category)],
+      ['Casual', (t) => t.source === 'private' && t.group === 'casual'],
+      ['Jazz', (t) => t.source !== 'local' && t.category === 'jazz'],
+    ];
+    const seen = (this.s.groupSeen ||= {});
+    for (const [name, pick] of defs) {
+      const prev = new Set(seen[name] || []);
+      const fresh = all.filter(pick).map((t) => t.id).filter((id) => !prev.has(id));
+      if (!fresh.length) continue;
+      let p = this.s.playlists.find((x) => x.name === name);
+      if (!p) p = this.createPlaylist(name, []);
+      const have = new Set(p.trackIds);
+      p.trackIds.push(...fresh.filter((id) => !have.has(id)));
+      p.updated = Date.now();
+      seen[name] = [...prev, ...fresh];
+      this.changed('playlists', p.id);
+    }
   }
 
   /** 나중에 더한 잔잔한 기본 곡을 이미 만들어 둔 "잔잔한 곡" 플레이리스트에 한 번만 넣는다.

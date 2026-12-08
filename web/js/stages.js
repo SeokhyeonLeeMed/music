@@ -415,7 +415,17 @@ class Turntable {
       s('circle', { cx: C.x, cy: C.y, r: 104, fill: ink }),
       s('circle', { cx: C.x, cy: C.y, r: 96, fill: 'none', stroke: fg2, 'stroke-width': 1 }),
       s('circle', { cx: C.x, cy: C.y, r: 104, fill: 'none', stroke: 'rgba(0,0,0,.35)', 'stroke-width': 2 }));
-    if (t) {
+    const art = t?.hasArt ? backend.artUrl(t.id) : null;
+    if (art) {
+      // 앨범 표지를 라벨로 인쇄한 음반처럼: 원으로 잘라 함께 돌고, 가장자리만 살짝 어둡게
+      const clip = `${this.id}-lbl`;
+      this.label.append(
+        s('clipPath', { id: clip }, s('circle', { cx: C.x, cy: C.y, r: 104 })),
+        s('image', { href: art, x: C.x - 104, y: C.y - 104, width: 208, height: 208, preserveAspectRatio: 'xMidYMid slice', 'clip-path': `url(#${clip})` }),
+        s('circle', { cx: C.x, cy: C.y, r: 100, fill: 'none', stroke: 'rgba(0,0,0,.28)', 'stroke-width': 8 }),
+        s('circle', { cx: C.x, cy: C.y, r: 104, fill: 'none', stroke: 'rgba(0,0,0,.45)', 'stroke-width': 2 }),
+        s('circle', { cx: C.x, cy: C.y, r: 14, fill: 'rgba(0,0,0,.25)' }));
+    } else if (t) {
       const comp = surname(t.composer || t.artist || '').toUpperCase() || 'UNKNOWN';
       let fs = 34;
       while (fs > 18 && measure(comp, `700 ${fs}px "SP Cond"`) > 150) fs -= 2;
@@ -429,6 +439,8 @@ class Turntable {
         s('text', { x: C.x, y: C.y - 72, 'text-anchor': 'middle', 'font-family': 'SP Cond', 'font-weight': 500, 'font-size': 10, 'letter-spacing': 2, fill: fg2 },
           (t.album || '').toUpperCase().slice(0, 34)),
         s('text', { x: C.x, y: C.y + 88, 'text-anchor': 'middle', 'font-family': 'SP Cond', 'font-size': 10, 'letter-spacing': 2, fill: fg2 }, '33⅓'));
+    }
+    if (t) {
       // 곡마다 다른 먼지 자국과 트랙 사이 고리(돌아가는 게 보이도록)
       let seed = hashStr(t.id);
       const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -612,6 +624,12 @@ class Cassette {
       L.append(s('text', { x: 186, y: 374, 'font-family': 'SP Cond', 'font-weight': 600, 'font-size': 17, 'letter-spacing': 3, fill: lum(ink) > 0.4 ? '#111' : '#fff' },
         (t.album || '').toUpperCase().slice(0, 44)));
       L.append(s('text', { x: 814, y: 374, 'text-anchor': 'end', 'font-family': 'SP Mono', 'font-size': 16, fill: lum(ink) > 0.4 ? '#111' : '#fff' }, fmtTime(t.duration)));
+      // 앨범 표지: 창 왼쪽 빈 라벨 자리에 붙인 작은 사진
+      const art = t.hasArt ? backend.artUrl(t.id) : null;
+      if (art) {
+        L.append(s('rect', { x: 171, y: 213, width: 118, height: 118, fill: '#fff', stroke: 'rgba(0,0,0,.25)', 'stroke-width': 1 }),
+          s('image', { href: art, x: 174, y: 216, width: 112, height: 112, preserveAspectRatio: 'xMidYMid slice' }));
+      }
     }
     this.trackNo.textContent = t ? `TRACK ${String(t.trackNo || 0).padStart(2, '0')}` : '';
   }

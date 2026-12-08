@@ -3,6 +3,7 @@ import { store } from './store.js';
 import { clamp, shuffle as shuffled, IS_IOS, wavBlob, silentUrl, kv } from './util.js';
 import { backend, prefetch, privateFile } from './backend.js';
 import { trim as trimPrivate } from './private.js';
+import { analyze } from './spectro.js';
 
 export const EQ_FREQS = [80, 250, 1000, 4000, 12000];
 
@@ -164,9 +165,34 @@ class Player extends EventTarget {
     g.linearRampToValueAtTime(v, now + Math.max(0.02, seconds));
   }
 
-  levels() {
-    if (this.direct) {  // 직접 재생에서는 소리를 잴 수 없어, 재생 중이면 잔잔히 움직이는 값만
+  /** 직접 재생(iOS): 미리 계산해 둔 분석(spectro.js)에서 지금 재생 위치의 칸. 없으면 분석을 시작하고 null */
+  offline(kind) {
+    const src = this.audio.currentSrc || this.audio.src;
+    const a = this.cur && this.ana?.id === this.cur && this.ana.src === src ? this.ana : null; // 곡을 바꾸는 사이 옛 주소를 분석하지 않게
+    if (!a) { this.startAnalysis(); return null; }
+    const d = a.data;
+    if (!d) return null;
+    const f = Math.max(0, Math.min(d.frames - 1, Math.floor(this.audio.currentTime * d.fps)));
+    if (kind === 'rms') return d.rms[f];
+    if (!this.specOut) this.specOut = new Uint8Array(512); // AnalyserNode(fftSize 1024)와 같은 길이 — 모던은 앞 1/4만 쓴다
+    this.specOut.set(d.bins.subarray(f * d.binCount, (f + 1) * d.binCount));
+    return this.specOut;
+  }
+
+  startAnalysis() {
+    const id = this.cur, src = this.audio.currentSrc || this.audio.src;
+    if (!id || !src) return;
+    if (this.ana?.id === id && this.ana.src === src) return;
+    const job = (this.ana = { id, src, data: null });
+    analyze(src).then((d) => { if (this.ana === job) job.data = d; }, (e) => console.warn('소리 분석 실패', e));
+  }
+
+  /** analyzeDirect: 직접 재생에서 실제 세기를 쓸지(카세트 레벨미터) — 아니면 분석하지 않고 잔잔한 값 */
+  levels(analyzeDirect = false) {
+    if (this.direct) {  // 직접 재생: 미리 계산한 세기(카세트일 때만), 아직이면 재생 중 잔잔히 움직이는 값
       if (!this.playing) return { l: 0, r: 0 };
+      const v = analyzeDirect ? this.offline('rms') : null;
+      if (v != null) return { l: v, r: v };
       const t = performance.now() / 1000;
       return { l: 0.05 + 0.03 * Math.sin(t * 2.3) + 0.02 * Math.sin(t * 7.1), r: 0.05 + 0.03 * Math.sin(t * 2.9 + 1) + 0.02 * Math.sin(t * 6.3) };
     }
@@ -184,7 +210,8 @@ class Player extends EventTarget {
   }
 
   spectrum() {
-    if (this.direct || !this.ctx) return null;
+    if (this.direct) return this.offline('bins');
+    if (!this.ctx) return null;
     this.aS.getByteFrequencyData(this.spec);
     return this.spec;
   }

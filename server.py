@@ -416,6 +416,11 @@ class Handler(BaseHTTPRequestHandler):
             p = a.lib.path(path[5:])
             art = embedded_art(p) if p else None
             return self._send(200, art[0], art[1], {"Cache-Control": "max-age=3600"}) if art else self._err(404, "그림 없음")
+        # 내 곡 보조 저장소(사이트에서는 /music-p1/ 같은 형제 Pages 사이트, 여기서는 형제 폴더)
+        m = re.match(r"^/(music-p\d+)/([0-9a-f]{20}\.bin)$", path)
+        if m:
+            target = (ROOT.parent / m.group(1) / m.group(2)).resolve()
+            return self._file(target, ranged=False) if target.is_file() else self._err(404, "없음")
         # 정적 파일
         rel = "index.html" if path in ("", "/") else path.lstrip("/")
         target = (WEB / rel).resolve()

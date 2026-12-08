@@ -4,7 +4,7 @@
 //              음악 파일은 어디에도 올라가지 않는다. 상태는 이 브라우저(localStorage)에만 저장된다(막혀 있으면 이번 방문 동안만 — util.js의 kv).
 import { api, kv } from './util.js';
 import { readTags } from './tags.js';
-import { priv, fileUrl, loadFile } from './private.js';
+import { priv, fileUrl, loadFile, artUrl as privArtUrl } from './private.js';
 
 const AUDIO_RE = /\.(mp3|m4a|aac|flac|ogg|oga|opus|wav|webm)$/i;
 
@@ -30,7 +30,7 @@ async function loadCatalog() {
     const id = `pv-${t.id}`;
     catalog.set(id, {
       ...t, id, source: 'private', path: `내 곡/${t.title}`, folder: '내 곡', ext: 'm4a',
-      artist: t.composer, trackNo: 0, hasArt: false, added: 0, sortKey: `1-${String(t.order ?? i).padStart(5, '0')}`,
+      artist: t.composer, trackNo: t.trackNo || 0, hasArt: !!t.art, added: 0, sortKey: `1-${String(t.order ?? i).padStart(5, '0')}`,
     });
   });
   return [...catalog.values()];
@@ -41,12 +41,18 @@ function catalogUrl(id) {
   const t = catalog.get(id);
   if (!t) return null;
   if (t.source !== 'private') return t.url;
-  return fileUrl(t.file) || loadFile(t.file);
+  return fileUrl(t.file) || loadFile(t.file, t.shard);
+}
+/** 내 곡 표지(풀어 둔 blob 주소, 아직이면 null — 풀리면 private.js onArt가 알린다) */
+function catalogArt(id) {
+  const t = catalog.get(id);
+  return t?.source === 'private' && t.art ? privArtUrl(t.art) : null;
 }
 /** 다음 곡을 미리 풀어 둔다(화면이 꺼져 있어도 곡이 바로 이어지게) */
 export function prefetch(id) {
   const t = catalog.get(id);
-  if (t?.source === 'private' && !fileUrl(t.file)) loadFile(t.file).catch(() => {});
+  if (t?.source === 'private' && !fileUrl(t.file)) loadFile(t.file, t.shard).catch(() => {});
+  if (t?.art) catalogArt(id);
 }
 export const privateFile = (id) => catalog.get(id)?.source === 'private' ? catalog.get(id).file : null;
 const withCatalog = async (lib) => ({ ...lib, tracks: [...(await loadCatalog()), ...lib.tracks] });
@@ -60,7 +66,7 @@ const server = {
   saveState: (s) => api.put('api/state', s),
   saveStateNow: (s) => api.keepalivePut('api/state', s),
   audioUrl: (id) => catalogUrl(id) || `audio/${id}`,
-  artUrl: (id) => (catalog.has(id) ? null : `art/${id}`),
+  artUrl: (id) => (catalog.has(id) ? catalogArt(id) : `art/${id}`),
   rescan: async () => withCatalog(await api.post('api/rescan')),
   async importFile(f) {
     const r = await fetch(`api/import?name=${encodeURIComponent(f.name)}`, { method: 'POST', body: f, headers: { 'X-Study-Player': '1' } });
@@ -266,7 +272,7 @@ const browser = {
       return browser.lastUrl;
     })();
   },
-  artUrl: (id) => browser.arts.get(id) || null,
+  artUrl: (id) => (catalog.has(id) ? catalogArt(id) : browser.arts.get(id) || null),
 
   async updateTags(id, fields) {
     const meta = kv.json(META_KEY, {});

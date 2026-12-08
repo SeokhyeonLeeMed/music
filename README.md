@@ -27,6 +27,7 @@ GitHub: `SeokhyeonLeeMed/music` (`web/`을 Actions로 Pages에 게시).
 | ✅ 완료 (2026-12-05) | 현재 날씨: 낮에 다리 위 차가 깜빡이던 것(색을 매 프레임 위치로 골라 초당 수십 번 바뀜 → 차마다 고정), 폰을 돌리면 산이 가로로 늘던 것(산 모양 가로 단위를 높이에 묶음) | "풍경 그림" 절 현재 날씨 |
 | ✅ 완료 (2026-12-05) | 비밀번호 걸기, 내 곡(암호문) 36곡: RADWIMPS 10·Jazz of Maple 5·lo-fi 9·재즈 12, 분류 J-pop·게임 음악·Lo-fi | "내 곡" 절 |
 | ✅ 완료 (2026-12-06) | iOS 배경 소리가 1분마다 아예 꺼졌다 켜지던 것: B가 어긋나거나 멈추면 A의 페이드가 그대로 들렸다 → A·B가 평소 반씩 내고 되감길 때만 넘겨줌 | "화면이 꺼져도 재생" 절. **실제 iPad 확인 필요** |
+| ✅ 완료 (2026-12-08) | 앨범 받기·정식 태그(`tools/album`, 아래 "앨범 받기" 절): 7 가수 31 앨범 + 재즈 16곡을 `~\Music\Album`에, 기존 실리카겔·터치드 다시 태그. 사이트에 338곡(실리카겔·터치드 제외), 저장소 2개 추가(`music-p1`·`music-p2`), 표지(턴테이블·카세트·모던), 재생 목록 Classical·Casual·Jazz 자동, iOS 모던 스펙트럼(미리 분석) | **실제 iPad·iPhone에서 모던 스펙트럼·표지 확인 필요**. ヨルシカ 초기 3장 24곡은 프리미엄 전용이라 미리듣기와 맞춰 본 재업로드, 前世는 원곡 업로드가 없어 빠짐 |
 | ⏳ 남음 | Listening List 중 자유 이용 녹음이 없어 못 넣은 작품 | `web/music/CREDITS.md` 아래쪽 목록. 새 녹음이 Commons·archive.org에 올라오면 `tools/catalog/sources.json`에 넣고 `build_catalog.py` |
 | 💡 아이디어 | 다른 공부용 믹스 추가(로컬) | "새 믹스 추가" 절차. 곡 이름 확인을 빼먹지 말 것 |
 
@@ -122,11 +123,31 @@ GitHub: `SeokhyeonLeeMed/music` (`web/`을 Actions로 Pages에 게시).
 - `private/songs.json` 항목: `yt`(영상 번호), `title`(정식 표기 — 일본 곡은 일본어 원제), `artist`, `album`, `year`, `category`(`jpop`·`game`·`lofi`·`jazz` 등 `store.js`의 `CATEGORIES`, 새 분류는 거기에 추가). 배열 순서 = 목록 순서.
 - `build_private.py`: 원본 `private/.cache/`, 변환본 `private/.build/`(곡마다 −20 LUFS·최대 −1 dBFS, AAC 112 kbps m4a), 결과 `web/music/p/`: `k.json`(salt·반복 수), `c.bin`(곡 목록 gzip 암호문), `<열쇠에서 만든 20자>.bin`(곡 암호문). 같은 곡은 다시 돌려도 같은 암호문(iv = HMAC) → 바뀐 것만 커밋된다. 목록에서 뺀 곡의 `.bin`은 지운다. **`private/`·`_secret/`은 git 제외** — 지우면 곡 목록을 잃으니 그대로 둔다.
 - 암호: 비밀번호 `../general_assistant/_secret/password.txt`(**출력·인용·업로드 금지**, 루틴 점검과 같은 것), PBKDF2-SHA256 310000회 → AES-256-GCM. salt `_secret/salt.txt`. GA 비밀번호를 바꾸면 여기서도 `build_private.py`를 다시 돌려 푸시해야 한다(모든 `.bin`이 바뀜).
-- 몫: Pages 1 GB 중 기본 곡이 약 575 MB라 내 곡은 **400 MB까지**(스크립트가 합계를 알려 줌, 약 0.84 MB/분 → 약 470분). 넘으면 기본 곡 일부를 빼거나 비트레이트를 낮출지 사용자에게 묻는다. 1시간짜리 믹스는 넣지 말고 곡 단위로.
+- 몫: Pages는 사이트마다 1 GB라 곡 암호문을 **저장소 셋에 나눈다**(2026-12-08 사용자: "저장소 2개 추가, 음질 그대로"). 0 = 이 저장소 `web/music/p`(기본 곡과 같은 사이트라 300 MB), 1 = `../music-p1`(사이트 `/music-p1/`, 600 MB), 2 = `../music-p2`(950 MB) — `SHARDS`·`SHARD_MB`. 곡이 처음 만들어질 때 자리 남은 앞 저장소에 놓고 `songs.json`에 `"shard"`로 적는다(안 옮겨 다님). 표지 암호문은 언제나 0번. 약 0.84 MB/분. 셋 다 차면 저장소를 하나 더 만들고(`SeokhyeonLeeMed/music-pN`, `.nojekyll`, Pages = main 루트) 두 목록에 더한다. 같은 출처(github.io)라 CORS 문제 없음. 로컬 서버는 `/music-pN/<이름>.bin`을 옆 폴더에서 준다(`server.py`).
+- **올리기**: `build_private.py` 뒤 `music`(web/music/p)·`music-p1`·`music-p2` 셋 다 커밋·푸시. 1시간짜리 믹스는 넣지 말고 곡 단위로.
+- `local` 곡: `private/songs.json`에 `local`(`~\Music\Album` 기준 경로)·`art`(표지 그림 경로), yt 곡은 `art_url`(iTunes). 곡 목록에 `album`·`albumArtist`·`disc`·`trackNo`·`genre`·`songwriter`·`group`(`casual` → Casual 재생 목록)이 실린다. 앨범 곡은 `tools/album/to_songs.py`가 넣는다(아래 "앨범 받기").
+- 재생 목록 자동(`store.js` `seedGroups`): **Classical**(기본 곡 중 피아노·관현악·협주곡·실내악·기악·성악), **Casual**(`group: 'casual'`), **Jazz**(재즈 분류, 내 PC 파일 빼고). 새로 생긴 곡만 더하고, 사용자가 뺀 곡은 다시 넣지 않는다(`groupSeen`). 내 곡이 풀린 뒤에만 돈다.
 - 화면(`web/js/private.js`): 시작할 때 `music/p/k.json`이 있으면 잠금 화면 → 비밀번호로 `c.bin`이 풀리면 열림("이 기기에서 기억하기" = 열쇠를 localStorage `sp-key`에). 설정 → 재생 → **잠그기**로 지운다. 내 곡 아이디 `pv-…`, `source: 'private'`, 곡 정보 창은 아티스트·앨범·연도·YouTube 링크.
 - 재생: 곡 암호문을 받아 풀어 blob 주소로 튼다. 곡이 바뀔 때마다 **다음 곡을 미리 풀어 두어**(`player.warmNext`) 누르거나 곡이 끝난 순간 문자열 주소로 바로 바뀐다(iOS 화면이 꺼진 상태에서도 이어지게). 지금·다음 곡 말고는 blob을 놓는다(10초 뒤).
 - 지키는 것은 내 곡뿐이다. 코드와 기본 곡은 공개 파일이라 잠금 화면은 화면을 가릴 뿐이다.
 - 넣은 곡(2026-12-05): RADWIMPS 10(前前前世·スパークル·なんでもないや·夢灯籠·かたわれ時·グランドエスケープ·愛にできることはまだあるかい·大丈夫·すずめ·カナタハルカ), 메이플스토리 공식 「Jazz of Maple」 5, lo-fi 9(Nujabes 3·Jinsang·Kupla·idealism·Tomppabeats·potsu·Philanthrope×Kupla), 재즈 12(Bill Evans 3·Miles Davis 2·Brubeck·Coltrane·Ellington&Coltrane·Guaraldi·Chet Baker·Getz/Gilberto·Oscar Peterson).
+
+## 앨범 받기(`tools/album`, 2026-12-08)
+
+유명 곡이 든 앨범을 통째로 받아 `~\Music\Album\<가수>\<앨범>\NN 제목.mp3`(여러 장이면 `DD-NN`)에 두고 정식 발매 정보로 태그한다(사용자가 Mp3tag로 하던 일). **설정은 `private/album_config.json`**(앨범 목록·재즈 곡·옮기기 규칙 — 곡 목록이 공개 저장소에 드러나지 않게 git 밖). 순서:
+
+1. `plan.py` — 앨범마다 멜론(곡·디스크·트랙·장르·가사·작사/작곡, "CD Only"는 뺌), iTunes(표지, 일본 앨범은 JP 스토어 `lang=ja_jp`로 일본어 제목·발매일), YouTube Music 앨범 재생목록(`audioPlaylistId`를 yt-dlp flat으로 — ytmusicapi는 곡 번호가 비어 옴)을 길이·제목으로 맞춘다. Inst.는 뺀다.
+2. `check_avail.py` → 막힌 곡(프리미엄 전용). `find_alt.py` → 같은 제목·길이 재업로드 후보, `verify_alt.py` → iTunes 30초 미리듣기와 맞대어(8 kHz 모노 상관, 누적합으로 빠르게) **0.85 이상**만, 그중 음질 좋은 것.
+3. `fetch.py` — bestaudio → mp3 192k, 태그 ID3v2.3(제목·가수·앨범 가수·앨범·트랙·디스크·연도·장르(멜론 장르를 영어로)·작곡·작사·가사 USLT·표지 APIC 원본 크기). 일본 곡 가사·작사·작곡은 Uta-Net(멜론 일본 가사는 후리가나·번역이 섞여 못 씀). 표지는 iTunes `9999x9999bb`(원본 최대, `100000x100000-999`는 이제 400). 결과 `.cache/library.json`(10곡마다 저장). 이미 있는 앨범(`existing`)은 파일을 옮기고 다시 태그만.
+4. `jazz.py plan|fetch` — 재즈 단곡: iTunes 곡(라이브·얼터너트 뺌, 원래 라이브 음반은 `live_ok`) → YouTube 후보를 미리듣기와 맞대어(≥0.5) 고름. 리마스터가 달라 상관이 낮은 공식 채널 곡은 손으로 `jazz_plan.json`에 넣었다.
+5. `to_songs.py` → `private/songs.json`의 `local` 곡(`site: false` 앨범은 빼고), 그다음 `build_private.py`.
+
+함정: yt-dlp는 `--js-runtimes node` 필요. 멜론은 가끔 끊겨 재시도(최대 60초 대기). 네트워크가 끊기면 다시 돌리면 받은 것은 `.cache/audio`에서 다시 쓴다.
+
+## 표지와 모던 스펙트럼(2026-12-08)
+
+- 표지: 내 곡 표지 암호문(600 px)을 `private.js` `artUrl`이 풀어 blob 주소로(구독 `onArt`). 턴테이블 = 판 가운데 라벨 자리에 원형 표지, 카세트 = 라벨 왼쪽 112 px 표지, 모던 = 원래 표지 자리. 풍경·ASMR은 표지 없음.
+- iOS 모던 스펙트럼: iPhone·iPad는 화면이 꺼져도 재생되게 `<audio>`를 Web Audio에 잇지 않으므로(아래 절) 분석기가 없다. 그래서 곡을 받으면 `spectro.js`가 `OfflineAudioContext`(22050 Hz 모노)로 풀고 `spectro-worker.js`가 512점 FFT(초당 30장, 129칸, 데시벨 −100~−30)·RMS를 미리 계산해 재생 위치에 맞춰 보여 준다(최근 3곡 보관). PC는 예전처럼 실시간 분석기.
 
 ## 화면이 꺼져도 재생(iPhone·iPad)
 
@@ -172,7 +193,8 @@ music/
 ├─ requirements.txt        mutagen, numpy, imageio-ffmpeg, yt-dlp  ← 주석에 한글 금지(pip가 cp949로 읽다 실패)
 ├─ tools/
 │  ├─ build_catalog.py     기본 곡 만들기(받기·음량·mp3·catalog.json·CREDITS.md)
-│  ├─ build_private.py     내 곡 만들기(private/songs.json → yt-dlp → m4a → 암호문 web/music/p)
+│  ├─ build_private.py     내 곡 만들기(private/songs.json → yt-dlp/로컬 → m4a → 암호문 web/music/p·../music-p1·../music-p2)
+│  ├─ album/               앨범 받기·정식 태그(melon·itunes·utanet·plan·fetch·jazz·to_songs, 설정은 private/album_config.json)
 │  ├─ render_icons.cjs     로고 SVG → 아이콘 PNG(Playwright)
 │  ├─ build_ambient.py     배경 소리 녹음 자르기·반복 잇기·음량·천둥 시각·출처 → web/ambient
 │  ├─ catalog/sources.json 기본 곡 출처·라이선스·정식 명칭·분류(.cache/는 git 제외)
@@ -193,6 +215,7 @@ music/
 │     ├─ tags.js           사이트 판용 ID3(분류 포함)·mp3 길이 읽기
 │     ├─ store.js          상태·분류 이름·정렬
 │     ├─ player.js         <audio> + Web Audio(EQ·페이드·볼륨·레벨·post), 재생 순서·대기열
+│     ├─ spectro.js, spectro-worker.js  iOS용 스펙트럼 미리 분석(OfflineAudioContext + FFT 워커)
 │     ├─ ambient.js        배경 소리 섞기(재생·크기·세기 곡선)
 │     ├─ ambient-dsp.js    배경 소리 합성(Web Worker, 소음·장작불·바람·풀벌레)
 │     ├─ weather.js        서울 날씨(Open-Meteo)·해·달 방위와 고도·일출·일몰 시각·달 위상

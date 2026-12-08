@@ -1,7 +1,7 @@
 // 시작점: 불러오기, 테마, 아래 재생 막대, 무대 그림 루프, 단축키, 파일 가져오기
 import { $, h, fmtTime, clamp, drag, surname, IS_IOS, kv } from './util.js';
 import { backend, detectBackend } from './backend.js';
-import { locked, tryRemembered, unlock } from './private.js';
+import { locked, tryRemembered, unlock, onArt } from './private.js';
 import { hydrateIcons, setIcon } from './icons.js';
 import { store } from './store.js';
 import { player } from './player.js';
@@ -184,6 +184,12 @@ function renderPomo() {
   dots.replaceChildren(...Array.from({ length: every }, (_, i) => h('i', { class: i < inCycle || (inCycle === 0 && p.done > 0 && p.phase === 'long') ? 'on' : null })));
   dots.title = `오늘 ${p.today || 0}번 집중`;
 }
+
+// 내 곡 표지는 암호문을 풀어야 보인다 → 풀리면 지금 곡이면 다시 그린다
+onArt((file) => {
+  const t = player.track();
+  if (t?.art === file) { stage?.setTrack(t); player.updateMeta(t); }
+});
 
 // ═════════ 보관함이 바뀐 뒤 ═════════
 app.afterLibrary = () => {
@@ -447,7 +453,7 @@ function loop(now) {
       progress: d ? player.time / d : 0,
       time: player.time,
       duration: d,
-      levels: player.levels(),
+      levels: player.levels(stageKind === 'cassette'),
       spectrum: stageKind === 'modern' ? player.spectrum() : null,
       volume: store.s.muted ? 0 : store.s.volume,
       reduceMotion: store.s.settings.reduceMotion,

@@ -6,6 +6,9 @@
 import { kv } from './util.js';
 
 const BASE = 'music/p/';
+/** 곡 암호문이 있는 곳: 0 = 이 사이트 music/p/, 1·2 = 형제 Pages 사이트 /music-p1/·/music-p2/(Pages 1 GB 한도 때문에 나눔).
+ *  로컬 앱(server.py)도 같은 주소를 형제 폴더로 내준다. */
+const shardBase = (n) => (n ? `/music-p${n}/` : BASE);
 const KEYSTORE = 'sp-key';
 let meta = null;   // k.json
 let key = null;    // CryptoKey
@@ -62,12 +65,12 @@ export function forget() { kv.set(KEYSTORE, ''); }
 const urls = new Map();   // file → blob URL
 const loading = new Map(); // file → Promise<url>
 export function fileUrl(file) { return urls.get(file) || null; }
-export function loadFile(file) {
+export function loadFile(file, shard = 0) {
   if (urls.has(file)) return Promise.resolve(urls.get(file));
   if (!loading.has(file)) {
     loading.set(file, (async () => {
       try {
-        const plain = await open(await getBin(BASE + file));
+        const plain = await open(await getBin(shardBase(shard) + file));
         const u = URL.createObjectURL(new Blob([plain], { type: 'audio/mp4' }));
         urls.set(file, u);
         return u;
@@ -79,4 +82,25 @@ export function loadFile(file) {
 /** keep에 든 파일만 남기고 나머지 blob을 놓는다 */
 export function trim(keep) {
   for (const [f, u] of urls) if (!keep.has(f)) { urls.delete(f); setTimeout(() => URL.revokeObjectURL(u), 10000); } // 곡을 바꾸는 사이 옛 <audio>가 아직 읽을 수 있게
+}
+
+// ── 표지: 작아서(600 px JPEG) 한 번 풀면 계속 둔다. 풀리면 onArt 구독자에게 알린다 ──
+const arts = new Map();      // file → blob URL
+const artLoading = new Set();
+const artWaiters = new Set();
+export function onArt(fn) { artWaiters.add(fn); }
+export function artUrl(file) {
+  if (!file) return null;
+  if (arts.has(file)) return arts.get(file);
+  if (!artLoading.has(file) && key) {
+    artLoading.add(file);
+    (async () => {
+      try {
+        const plain = await open(await getBin(BASE + file));
+        arts.set(file, URL.createObjectURL(new Blob([plain], { type: 'image/jpeg' })));
+        for (const fn of artWaiters) fn(file);
+      } catch { /* 없으면 글자 표지 */ } finally { artLoading.delete(file); }
+    })();
+  }
+  return null;
 }
