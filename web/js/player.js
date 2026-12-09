@@ -34,9 +34,11 @@ class Player extends EventTarget {
     this.fadeTok = 0;
     this.lastSave = 0;
     const a = this.audio;
-    a.addEventListener('ended', () => this.onEnded());
-    a.addEventListener('error', () => this.onError(a.error));
-    a.addEventListener('playing', () => { this.errors = 0; this.missing = 0; });
+    // priming: 내 곡을 풀기 전, 누른 순간에 튼 무음(아래 load) — 이 동안의 이벤트는 곡 것이 아니다
+    const priming = () => this.primeSrc && a.src === this.primeSrc;
+    a.addEventListener('ended', () => { if (!priming()) this.onEnded(); });
+    a.addEventListener('error', () => { if (!priming()) this.onError(a.error); });
+    a.addEventListener('playing', () => { if (!priming()) { this.errors = 0; this.missing = 0; } });
     a.addEventListener('loadedmetadata', () => {
       if (this.pendingSeek != null) {
         a.currentTime = clamp(this.pendingSeek, 0, Math.max(0, a.duration - 0.5));
@@ -44,9 +46,9 @@ class Player extends EventTarget {
       }
       this.emit('time');
     });
-    a.addEventListener('timeupdate', () => this.onTime());
-    a.addEventListener('pause', () => { if (this.playing && !a.ended && !this.pausingByFade) this.setPlaying(false); });
-    a.addEventListener('play', () => { if (!this.playing) this.setPlaying(true); });
+    a.addEventListener('timeupdate', () => { if (!priming()) this.onTime(); });
+    a.addEventListener('pause', () => { if (!priming() && this.playing && !a.ended && !this.pausingByFade) this.setPlaying(false); });
+    a.addEventListener('play', () => { if (!priming() && !this.playing) this.setPlaying(true); });
     this.mediaSession();
   }
 
@@ -233,6 +235,7 @@ class Player extends EventTarget {
       this.setPlaying(true);
       this.applyVolume();
       this.audio.play().catch((err) => {
+        if (err.name !== 'AbortError') this.logPlay('play-reject', { msg: `${err.name}: ${err.message}`.slice(0, 120) });
         if (err.name === 'NotAllowedError') { this.setPlaying(false); this.emit('needs-gesture'); }
         else if (err.name !== 'AbortError') console.warn(err);
       });
@@ -307,7 +310,20 @@ class Player extends EventTarget {
     };
     const u = backend.audioUrl(id);
     if (typeof u === 'string') go(u);
-    else u.then(go, () => { if (tok === this.loadTok) this.onError(); });
+    else {
+      // 내 곡은 받아서 풀어야 주소가 생긴다. iOS는 누른 순간이 지난 play()를 막으므로(그 <audio>를 누른 순간에 한 번도
+      // 틀지 않았다면) 지금, 누른 순간 안에서 무음을 틀어 이 <audio>를 깨워 둔다 → 풀린 뒤의 play()가 허락된다.
+      if (autoplay && this.direct) {
+        this.primeSrc = silentUrl();
+        this.audio.src = this.primeSrc;
+        this.audio.play().catch(() => {});
+      }
+      u.then(go, (e) => {
+        if (tok !== this.loadTok) return;
+        this.logPlay('load-fail', { msg: String(e?.message || e).slice(0, 120) });
+        this.onError();
+      });
+    }
     this.emit('track', t);
     this.updateMeta(t);
     this.warmNext();
@@ -454,6 +470,7 @@ class Player extends EventTarget {
   onError(err) {
     const code = err?.code || 0;
     if (code === 1 || !this.cur) return; // 1 = 사용자가(곡을 바꾸느라) 받기를 멈춘 것
+    if (code) this.logPlay('media-error', { code, msg: (err.message || '').slice(0, 120), src: this.audio.src.slice(0, 5) });
     const t = this.track(), at = this.audio.currentTime || 0;
     // 잠깐 끊긴 것일 수 있으니 같은 곡을 그 자리에서 두 번까지 다시 받아 본다
     if (t && this.retries < 2) {

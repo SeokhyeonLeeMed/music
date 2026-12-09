@@ -102,11 +102,12 @@ function openPlayLog() {
     'next:ended': '곡이 끝나 다음 곡', 'next:user': '다음 단추', 'next:remote': '잠금 화면·이어폰의 다음', 'next:error': '재생 오류로 건너뜀',
     'next:missing': '없는 곡이라 건너뜀', 'next:sleep': '수면 타이머', 'next:auto': '다음 곡', 'ended-early': '중간에 끊겨 그 자리부터 다시',
     retry: '오류 → 다시 받기', error: '오류(다시 받아도 실패)', missing: '없는 곡',
+    'play-reject': '재생이 막힘', 'load-fail': '내 곡 받기·풀기 실패', 'media-error': '소리 파일 오류',
   };
   const p2 = (x) => String(x).padStart(2, '0');
   const rows = L.slice().reverse().map((e) => {
     const d = new Date(e.t);
-    const extra = [e.at != null ? `${fmtTime(e.at)} 지점` : '', e.code ? `오류 ${e.code}` : ''].filter(Boolean).join(', ');
+    const extra = [e.at != null ? `${fmtTime(e.at)} 지점` : '', e.code ? `오류 ${e.code}` : '', e.msg || '', e.src ? `주소 ${e.src}` : ''].filter(Boolean).join(', ');
     return h('div.form-row', h('label', `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`),
       h('div.ctl', h('span', `${KIND[e.kind] || e.kind}${extra ? ` (${extra})` : ''} — ${e.title || ''}`)));
   });
