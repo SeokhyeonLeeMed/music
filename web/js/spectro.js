@@ -2,7 +2,7 @@
 // 그래서 곡 파일을 한 번 받아 풀고(OfflineAudioContext — 소리를 내지 않아 iOS에서도 된다) 1/30초마다
 // AnalyserNode와 같은 방식(Blackman 창, −100~−30 dB → 0~255)의 스펙트럼과 세기(RMS)를 미리 계산해 둔다.
 // 화면은 재생 위치에 맞는 칸을 꺼내 쓴다(player.js의 offline).
-const SR = 22050, FFT = 512, FPS = 30, BINS = 129;
+const SR = 22050, FFT = 512, FPS = 30, BINS = 257; // 0~11 kHz 전부(모던 막대가 약 12 kHz까지 쓰므로 반만 두면 끝 막대 6개가 늘 0이었다)
 const cache = new Map(); // src → Promise<data>  (최근 3곡)
 let worker = null;
 
@@ -29,7 +29,7 @@ function runWorker(mono) {
   });
 }
 
-/** src(주소·blob 주소)를 분석 → { fps, frames, bins: Uint8Array(frames×129), rms: Float32Array(frames) } */
+/** src(주소·blob 주소)를 분석 → { fps, frames, bins: Uint8Array(frames×257), rms: Float32Array(frames) } */
 export function analyze(src) {
   if (cache.has(src)) return cache.get(src);
   const job = (async () => {

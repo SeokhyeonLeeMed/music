@@ -573,10 +573,12 @@ class Cassette {
     // 형광 표시창
     svg.append(s('rect', { x: 86, y: 552, width: 828, height: 172, rx: 6, fill: '#040606', stroke: 'rgba(255,255,255,.08)', 'stroke-width': 2 }));
     this.vfd = s('g', { filter: `url(#${id}-glow)` });
-    this.status = s('text', { x: 120, y: 596, 'font-family': 'SP Cond', 'font-weight': 600, 'font-size': 20, 'letter-spacing': 3 }, '');
+    // 상태 표시: 기호는 글자(▶·❚❚)로 쓰면 iPhone·iPad가 이모지 단추로 그려서 도형으로 그린다(색은 표시창 fill을 따름)
+    this.statusIcon = s('path', { d: '' });
+    this.status = s('text', { x: 144, y: 596, 'font-family': 'SP Cond', 'font-weight': 600, 'font-size': 20, 'letter-spacing': 3 }, '');
     this.counter = s('text', { x: 116, y: 684, 'font-family': 'SP Mono', 'font-weight': 500, 'font-size': 76, 'letter-spacing': 2 }, '0:00');
     this.trackNo = s('text', { x: 404, y: 596, 'font-family': 'SP Cond', 'font-weight': 500, 'font-size': 16, 'letter-spacing': 2, 'text-anchor': 'end' }, '');
-    this.vfd.append(this.status, this.counter, this.trackNo);
+    this.vfd.append(this.statusIcon, this.status, this.counter, this.trackNo);
     // 막대 레벨미터
     this.segs = [[], []];
     const N = 26, x0 = 470, w = 13, gap = 4;
@@ -653,8 +655,15 @@ class Cassette {
     this.hubL.setAttribute('transform', `rotate(${this.angL} 390 276)`);
     this.hubR.setAttribute('transform', `rotate(${this.angR} 610 276)`);
     this.counter.textContent = fmtTime(st.time || 0);
-    const stText = st.playing ? '▶ PLAY' : st.time > 0.5 ? '❚❚ PAUSE' : '■ STOP';
-    if (stText !== this.status.textContent) this.status.textContent = stText;
+    const stText = st.playing ? 'PLAY' : st.time > 0.5 ? 'PAUSE' : 'STOP';
+    if (stText !== this.status.textContent) {
+      this.status.textContent = stText;
+      this.statusIcon.setAttribute('d', {
+        PLAY: 'M121 580 L135 588 L121 596 Z',
+        PAUSE: 'M121 581 h5 v15 h-5 Z M130 581 h5 v15 h-5 Z',
+        STOP: 'M121 581 h14 v14 h-14 Z',
+      }[stText]);
+    }
     // 레벨: dBFS → 칸 수(−30 dB=0칸 … +3 dB=24칸), 빨리 오르고 천천히 내려온다
     const lv = [st.levels.l, st.levels.r].map((x) => (x > 1e-5 ? 20 * Math.log10(x) + 12 : -60));
     const out = [];
