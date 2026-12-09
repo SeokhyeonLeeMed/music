@@ -3,7 +3,7 @@
 //  - 내 곡은 사이트에 암호문으로만 있다(tools/build_private.py). 열쇠 = PBKDF2-SHA256(비밀번호, salt) → AES-256-GCM.
 //  - 열쇠는 "이 기기에서 기억하기"를 켜면 localStorage에 둔다(설정 → 잠그기로 지움).
 //  - 기본 곡과 코드는 공개 파일 그대로다. 비밀번호가 지키는 것은 내 곡뿐이다.
-import { kv } from './util.js';
+import { kv, IS_IOS } from './util.js';
 
 const BASE = 'music/p/';
 /** 곡 암호문이 있는 곳: 0 = 이 사이트 music/p/, 1·2 = 형제 Pages 사이트 /music-p1/·/music-p2/(Pages 1 GB 한도 때문에 나눔).
@@ -32,6 +32,43 @@ async function useKey(raw) {
   const txt = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   priv.tracks = JSON.parse(txt).tracks;
   priv.on = true;
+  startSw(raw);
+}
+
+// ── 서비스 워커 중계(sw.js): iPad·iPhone은 blob 주소 곡을 못 트는 일이 있어 평범한 주소(pv/…)로 튼다 ──
+// iOS에서만 쓴다(다른 기기는 blob이 잘 됨). 시험용으로 localStorage sp-sw=1이면 PC에서도.
+const SW_WANTED = 'serviceWorker' in navigator && window.isSecureContext && (IS_IOS || kv.get('sp-sw') === '1');
+let swKey = false;
+function swDb(fn) {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('sp-sw', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onerror = () => rej(r.error);
+    r.onsuccess = () => {
+      const tx = r.result.transaction('kv', 'readwrite');
+      fn(tx.objectStore('kv'));
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    };
+  });
+}
+async function startSw(raw) {
+  if (!SW_WANTED) return;
+  try {
+    await swDb((st) => st.put(new Uint8Array(raw), 'key'));
+    await navigator.serviceWorker.register('sw.js');
+    const reg = await navigator.serviceWorker.ready;
+    reg.active?.postMessage({ type: 'key' });
+    swKey = true;
+  } catch (e) { console.warn('서비스 워커를 못 씀', e); }
+}
+/** 서비스 워커가 이 화면을 맡고 열쇠가 있으면 곡 주소 문자열(누른 순간 바로 재생), 아니면 null */
+export function swUrl(file, shard = 0) {
+  if (!swKey || !navigator.serviceWorker?.controller) return null;
+  return `pv/${file}?s=${shard}`;
+}
+export function swWarm(file, shard = 0) {
+  navigator.serviceWorker?.controller?.postMessage({ type: 'warm', file, shard });
 }
 
 /** 비밀번호가 걸려 있는가(k.json이 있으면) */
@@ -59,7 +96,10 @@ export async function unlock(pw, remember) {
   if (remember) kv.set(KEYSTORE, b64(raw));
 }
 
-export function forget() { kv.set(KEYSTORE, ''); }
+export function forget() {
+  kv.set(KEYSTORE, '');
+  if ('indexedDB' in window) swDb((st) => st.delete('key')).catch(() => {});
+}
 
 // ── 곡 파일: 받아서 풀고 blob 주소로. 지금 곡과 다음 곡 몇 개만 남긴다 ──
 const urls = new Map();   // file → blob URL

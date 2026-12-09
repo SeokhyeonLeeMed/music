@@ -4,7 +4,7 @@
 //              음악 파일은 어디에도 올라가지 않는다. 상태는 이 브라우저(localStorage)에만 저장된다(막혀 있으면 이번 방문 동안만 — util.js의 kv).
 import { api, kv } from './util.js';
 import { readTags } from './tags.js';
-import { priv, fileUrl, loadFile, artUrl as privArtUrl } from './private.js';
+import { priv, fileUrl, loadFile, artUrl as privArtUrl, swUrl, swWarm } from './private.js';
 
 const AUDIO_RE = /\.(mp3|m4a|aac|flac|ogg|oga|opus|wav|webm)$/i;
 
@@ -41,7 +41,7 @@ function catalogUrl(id) {
   const t = catalog.get(id);
   if (!t) return null;
   if (t.source !== 'private') return t.url;
-  return fileUrl(t.file) || loadFile(t.file, t.shard);
+  return swUrl(t.file, t.shard) || fileUrl(t.file) || loadFile(t.file, t.shard);
 }
 /** 내 곡 표지(풀어 둔 blob 주소, 아직이면 null — 풀리면 private.js onArt가 알린다) */
 function catalogArt(id) {
@@ -51,7 +51,10 @@ function catalogArt(id) {
 /** 다음 곡을 미리 풀어 둔다(화면이 꺼져 있어도 곡이 바로 이어지게) */
 export function prefetch(id) {
   const t = catalog.get(id);
-  if (t?.source === 'private' && !fileUrl(t.file)) loadFile(t.file, t.shard).catch(() => {});
+  if (t?.source === 'private') {
+    if (swUrl(t.file, t.shard)) swWarm(t.file, t.shard); // 서비스 워커가 미리 풀어 둔다
+    else if (!fileUrl(t.file)) loadFile(t.file, t.shard).catch(() => {});
+  }
   if (t?.art) catalogArt(id);
 }
 export const privateFile = (id) => catalog.get(id)?.source === 'private' ? catalog.get(id).file : null;
