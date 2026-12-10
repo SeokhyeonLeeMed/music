@@ -33,7 +33,7 @@ export const DEFAULT_STATE = {
     eq: { on: false, preset: 'flat', gains: [0, 0, 0, 0, 0] },
     pomodoro: { focus: 25, short: 5, long: 15, every: 4, breakMusic: 'pause', autoNext: true, chime: true, chimeVolume: 0.6 },
     ambient: { vol: {}, master: 0.8, autoScene: true, last: [] },
-    scene: { view: 'live', prevView: 'live', noiseColor: true, hud: { clock: true, date: true, weather: true, sun: true } },
+    scene: { view: 'live', prevView: 'live', asmrKind: 'asmr', noiseColor: true, hud: { clock: true, date: true, weather: true, sun: true } },
   },
   ui: { focus: false, pomoVisible: false, sideOpen: false, themeBeforeScene: null },
   volume: 0.8,
@@ -88,7 +88,7 @@ class Store extends EventTarget {
   }
 
   /** 기본 플레이리스트(2026-12-08 사용자 요청): Classical = 기본 곡 중 클래식 전부, Casual = 내 곡 중 group "casual"
-   *  (새로 받은 앨범·재즈와 RADWIMPS), Jazz = 재즈 전부. 이름이 같은 플레이리스트가 있으면 거기에 더한다.
+   *  (새로 받은 앨범 중 가사 있는 곡과 RADWIMPS — 가사 없는 곡은 2026-12-10부터 뺌), Jazz = 재즈 전부. 이름이 같은 플레이리스트가 있으면 거기에 더한다.
    *  `groupSeen[이름]` = 이미 넣어 준 곡 — 나중에 곡이 늘면 새 곡만 더하고, 사용자가 뺀 곡은 다시 넣지 않는다.
    *  기기마다(localStorage) 따로라 내 곡 목록이 풀린 뒤에 한다. */
   seedGroups() {
@@ -101,8 +101,25 @@ class Store extends EventTarget {
       ['Jazz', (t) => t.source !== 'local' && t.category === 'jazz'],
     ];
     const seen = (this.s.groupSeen ||= {});
+    const out = (this.s.groupOut ||= {});
+    let dirty = false;
     for (const [name, pick] of defs) {
       const prev = new Set(seen[name] || []);
+      // 예전에 넣어 준 곡 중 이제 조건에 안 맞는 곡(2026-12-10 사용자: "Casual에는 가사가 없는 곡은 포함하지 말 것" —
+      // 가사 없는 곡은 group이 casual이 아니게 됨)을 한 번만 뺀다. groupOut에 적어 두어 사용자가 다시 넣은 곡은 그대로 둔다.
+      const done = new Set(out[name] || []);
+      const gone = [...prev].filter((id) => { const t = this.tracks.get(id); return t && !pick(t) && !done.has(id); });
+      if (gone.length) {
+        const g = new Set(gone);
+        const p = this.s.playlists.find((x) => x.name === name);
+        if (p && p.trackIds.some((id) => g.has(id))) {
+          p.trackIds = p.trackIds.filter((id) => !g.has(id));
+          p.updated = Date.now();
+          this.emit('change', { what: 'playlists', id: p.id });
+        }
+        out[name] = [...done, ...gone];
+        dirty = true;
+      }
       const fresh = all.filter(pick).map((t) => t.id).filter((id) => !prev.has(id));
       if (!fresh.length) continue;
       let p = this.s.playlists.find((x) => x.name === name);
@@ -113,6 +130,7 @@ class Store extends EventTarget {
       seen[name] = [...prev, ...fresh];
       this.changed('playlists', p.id);
     }
+    if (dirty) this.save();
   }
 
   /** 나중에 더한 잔잔한 기본 곡을 이미 만들어 둔 "잔잔한 곡" 플레이리스트에 한 번만 넣는다.
@@ -173,6 +191,7 @@ class Store extends EventTarget {
   }
 
   upsertTrack(t) {
+    this.libRev = (this.libRev || 0) + 1; // 앨범 묶음(list.js albums) 다시 세기
     const isNew = !this.tracks.has(t.id);
     this.tracks.set(t.id, t);
     if (isNew) this.libraryIds.push(t.id);

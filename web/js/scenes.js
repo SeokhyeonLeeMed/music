@@ -2,6 +2,7 @@
 // 고른 풍경(현재 날씨·사계절·겨울 둘)을 보여 주고, ASMR을 고르면 가장 나중에 켠 배경 소리의 풍경을 보여 준다.
 import { weather, sunTimes, describe } from './weather.js';
 import * as land from './scenes-land.js';
+import { Cove } from './scenes-mix.js';
 
 const R = Math.random;
 const TAU = Math.PI * 2;
@@ -163,16 +164,27 @@ class Waves {
     const hz = this.hz;
     g.fillStyle = vgrad(g, hz, [[0, '#18203a'], [0.55, '#4a3b63'], [1, '#e3906f']]);
     g.fillRect(0, 0, w, hz);
-    const sx = w * 0.66, sy = hz - h * 0.035, sr = h * 0.055, sun = sprite('rgba(255,196,140,1)', 128);
+    // 지는 해: 중심을 수평선 조금 아래에 두고 수평선 위로 나온 부분만(예전엔 반원 밑변이 수평선보다
+    // 높이의 3.5%만큼 위에 있어 해가 떠 보였다 — 2026-12-10 사용자)
+    const sx = w * 0.66, sr = h * 0.055, sy = hz + sr * 0.18, sun = sprite('rgba(255,196,140,1)', 128);
+    g.save();
+    g.beginPath(); g.rect(0, 0, w, hz); g.clip();
     g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.7;
     g.drawImage(sun, sx - sr * 4, sy - sr * 4, sr * 8, sr * 8);
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     g.fillStyle = '#ffd9a8';
-    g.beginPath(); g.arc(sx, sy, sr, Math.PI, 0); g.fill();
+    g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill();
+    g.restore();
     const sea = g.createLinearGradient(0, hz, 0, this.shore);
     sea.addColorStop(0, '#3a4466'); sea.addColorStop(0.35, '#283656'); sea.addColorStop(1, '#16243c');
     g.fillStyle = sea;
     g.fillRect(0, hz, w, this.shore - hz + 2);
+    // 해가 닿은 수평선이 물 위로 번진다
+    const hg = g.createRadialGradient(sx, hz, 0, sx, hz, sr * 3.2);
+    hg.addColorStop(0, 'rgba(255,214,168,0.55)'); hg.addColorStop(1, 'rgba(255,214,168,0)');
+    g.save(); g.translate(0, hz); g.scale(1, 0.18); g.translate(0, -hz);
+    g.fillStyle = hg; g.fillRect(sx - sr * 3.2, hz - sr * 3.2, sr * 6.4, sr * 6.4);
+    g.restore();
     this.sx = sx;
   }
   draw(g, w, h, dt, info) {
@@ -402,22 +414,26 @@ const MAKERS = {
   spring: () => new land.Lake('spring'), summer: () => new land.SummerNight(true), autumn: () => new land.Lake('autumn'),
   winter: () => new land.Winter(), winterClear: () => new land.WinterMorning(),
   white: () => new Noise('white'), pink: () => new Noise('pink'), brown: () => new Noise('brown'),
-  live: () => new land.Live(), christmas: () => new land.Christmas(),
+  live: () => new land.Live(), christmas: () => new land.Christmas(), mix: () => new Cove(),
 };
 const NOISES = new Set(['white', 'pink', 'brown']);
 /** 일반 화면에서 판을 자를 때 남길 자리(0~1, 가로·세로). 지평선·물가 같은 중심이 보이게 */
 const ANCHOR = {
   live: [0.56, 0.8], spring: [0.5, 0.7], autumn: [0.5, 0.7], summer: [0.5, 0.6], night: [0.5, 0.6], calm: [0.5, 0.6],
   winter: [0.47, 0.7], winterClear: [0.45, 0.66], christmas: [0.4, 0.72], stream: [0.5, 0.66], waves: [0.5, 0.62],
-  fire: [0.5, 0.7], wind: [0.5, 0.66], rain: [0.5, 0.5], storm: [0.5, 0.5],
+  fire: [0.5, 0.7], wind: [0.5, 0.66], rain: [0.5, 0.5], storm: [0.5, 0.5], mix: [0.55, 0.62],
 };
 
-/** 고를 수 있는 풍경(설정 → 풍경, 무대 위 풍경 단추). asmr = 켠 배경 소리의 풍경 */
+/** 고를 수 있는 풍경(설정 → 풍경, 무대 위 풍경 단추). asmr = 켠 배경 소리의 풍경(가장 나중에 켠 소리),
+ *  mix = 켠 소리가 모두 한 풍경에(바닷가 야영지, scenes-mix.js — 2026-12-10 사용자 요청) */
 export const VIEWS = [
   ['live', '현재 날씨', '서울 시각·날씨'], ['spring', '봄', '벚꽃 호숫가'], ['summer', '여름', '반딧불 밤'], ['autumn', '가을', '단풍 호숫가'],
   ['winter', '겨울(눈)', '눈 내리는 숲'], ['winterClear', '겨울(맑음)', '얼어붙은 아침'], ['asmr', 'ASMR', '배경 소리의 풍경'],
+  ['mix', 'ASMR(통합)', '켠 소리가 한 풍경에'],
 ];
 const VIEW_IDS = new Set(VIEWS.map((v) => v[0]));
+/** 배경 소리를 따라가는 풍경(소리를 켜면 이리로, 다 끄면 그 전 풍경으로) */
+export const ASMR_VIEWS = new Set(['asmr', 'mix']);
 /** 예전 값(자동·크리스마스 등)을 지금 목록으로 */
 export const normView = (v) => (VIEW_IDS.has(v) ? v : v === 'christmas' ? 'winter' : 'live');
 
@@ -485,7 +501,7 @@ export class SceneStage {
   }
   setOptions(o) {
     this.view = normView(o?.view);
-    this.fallback = normView(o?.prevView) === 'asmr' ? 'live' : normView(o?.prevView);
+    this.fallback = ASMR_VIEWS.has(normView(o?.prevView)) ? 'live' : normView(o?.prevView);
     this.noiseColor = o?.noiseColor !== false;
     this.hudOpt = { clock: true, date: true, weather: true, sun: true, ...(o?.hud || {}) };
     this.hudAt = 0;
@@ -534,7 +550,8 @@ export class SceneStage {
     this.updateHud(performance.now());
     const W = this.FW, H = this.FH;
     const step = st.reduceMotion ? 0 : dt;
-    const info = (id) => ({ on: !!a?.isOn(id), level: a?.level(id) || 0, timeline: a?.timeline(id) });
+    // of: 다른 소리의 정보(통합 풍경은 켠 소리 모두를 본다), noiseColor: 소음을 그 색으로(끄면 통합 풍경에 안개 없음)
+    const info = (id) => ({ on: !!a?.isOn(id), level: a?.level(id) || 0, timeline: a?.timeline(id), of: info, noiseColor: this.noiseColor });
     const cur = this.scene(this.cur);
     this.place(this.g, this.cur);
     cur.draw(this.g, W, H, step, info(this.cur));
@@ -554,4 +571,4 @@ export class SceneStage {
   destroy() { this.ro.disconnect(); removeEventListener('resize', this.onWin); this.canvas.remove(); this.shade.remove(); this.hud.remove(); }
 }
 
-export const SCENE_NAMES = { live: '현재 날씨', christmas: '눈 오는 크리스마스 밤', spring: '봄', summer: '여름', autumn: '가을', winter: '겨울(눈)', winterClear: '겨울(맑음)', calm: '여름밤', rain: '비 오는 밤', storm: '폭풍우', waves: '해 질 녘 바다', fire: '장작불', wind: '바람 부는 들판', stream: '숲속 시냇물', night: '반딧불 여름밤', white: '백색 소음', pink: '분홍 소음', brown: '갈색 소음' };
+export const SCENE_NAMES = { mix: '바닷가 야영지', live: '현재 날씨', christmas: '눈 오는 크리스마스 밤', spring: '봄', summer: '여름', autumn: '가을', winter: '겨울(눈)', winterClear: '겨울(맑음)', calm: '여름밤', rain: '비 오는 밤', storm: '폭풍우', waves: '해 질 녘 바다', fire: '장작불', wind: '바람 부는 들판', stream: '숲속 시냇물', night: '반딧불 여름밤', white: '백색 소음', pink: '분홍 소음', brown: '갈색 소음' };

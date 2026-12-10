@@ -27,6 +27,7 @@ const P = {
   collapse: '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>',
   palette: '<circle cx="12" cy="12" r="8"/><path class="fill" d="M12 4a8 8 0 0 1 0 16z"/>',
   disc: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/>',
+  album: '<path d="M4 4h16v16H4z"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1"/>',
   recent: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4h4"/><path d="M12 8.5V12l2.8 1.8"/>',
   playlist: '<path d="M4 6h11M4 11h11M4 16h6"/><path d="M18 18.5V9l3-1"/><circle cx="16" cy="18.5" r="2"/>',
   trash: '<path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13"/>',

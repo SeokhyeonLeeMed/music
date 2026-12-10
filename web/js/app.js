@@ -8,7 +8,7 @@ import { player } from './player.js';
 import { timers, PHASE_NAME } from './timer.js';
 import { THEMES } from './stages.js';
 import { ambient } from './ambient.js';
-import { normView } from './scenes.js';
+import { normView, ASMR_VIEWS } from './scenes.js';
 import { app, toast, openDialog, closeMenu, menuKey, menuOpen, closePopover, popoverOpen } from './ui.js';
 import * as list from './list.js';
 import * as dlg from './dialogs.js';
@@ -76,8 +76,10 @@ function updateThemeName() {
   if (name) themeNameTimer = setTimeout(() => el.classList.remove('show'), 3200);
 }
 
-/** ASMR이 아닌 풍경 중 마지막으로 고른 것 */
-const plainView = (sc) => (normView(sc.prevView) === 'asmr' ? 'live' : normView(sc.prevView));
+/** ASMR(ASMR·ASMR(통합))이 아닌 풍경 중 마지막으로 고른 것 */
+const plainView = (sc) => (ASMR_VIEWS.has(normView(sc.prevView)) ? 'live' : normView(sc.prevView));
+/** 소리를 켜면 갈 ASMR 풍경: 마지막으로 고른 쪽(ASMR 또는 ASMR(통합)) */
+const asmrView = (sc) => (ASMR_VIEWS.has(sc.asmrKind) ? sc.asmrKind : 'asmr');
 
 /** 배경 소리를 (아무것도 없다가) 켜면 풍경을 ASMR로, 다 끄면 원래 풍경·테마로(설정에서 끌 수 있음).
  *  소리를 켠 채 다른 풍경을 고르면 그 풍경을 그대로 둔다. */
@@ -89,13 +91,13 @@ function onAmbientChange() {
   ambientWasOn = on;
   $('#btn-ambient').classList.toggle('on', on);
   if (on && !was && st.ambient.autoScene) {
-    if (sc.view !== 'asmr') { sc.prevView = sc.view; sc.view = 'asmr'; }
+    if (!ASMR_VIEWS.has(sc.view)) { sc.prevView = sc.view; sc.view = asmrView(sc); }
     if (st.theme !== 'scene') { ui.themeBeforeScene = st.theme; st.theme = 'scene'; }
     store.save();
     applyTheme();
   } else if (!on && was) {
     let changed = false;
-    if (sc.view === 'asmr') { sc.view = plainView(sc); changed = true; }
+    if (ASMR_VIEWS.has(sc.view)) { sc.view = plainView(sc); changed = true; }
     if (ui.themeBeforeScene && st.theme === 'scene') { st.theme = ui.themeBeforeScene; ui.themeBeforeScene = null; changed = true; }
     if (changed) { store.save(); applyTheme(); }
   }
@@ -189,6 +191,7 @@ function renderPomo() {
 
 // 내 곡 표지는 암호문을 풀어야 보인다 → 풀리면 지금 곡이면 다시 그린다
 onArt((file) => {
+  list.artReady(file);
   const t = player.track();
   if (t?.art === file) { stage?.setTrack(t); player.updateMeta(t); }
 });
@@ -514,7 +517,7 @@ async function main() {
     // 예전 풍경 값(자동·크리스마스)을 지금 목록으로. 다시 열면 배경 소리는 꺼져 있으니 ASMR이었으면 그 전 풍경으로
     const sc = store.s.settings.scene;
     sc.view = normView(sc.view);
-    if (sc.view === 'asmr') sc.view = plainView(sc);
+    if (ASMR_VIEWS.has(sc.view)) sc.view = plainView(sc);
   } catch (e) {
     const what = backend.mode === 'server' ? '서버에 연결하지 못했습니다' : '시작하지 못했습니다';
     document.body.replaceChildren(h('div', { style: { padding: '40px', fontSize: '15px' } }, `${what}: ${e.message}`));
@@ -570,7 +573,7 @@ async function main() {
   if (backend.mode === 'browser') store.seedIfEmpty();
   if (store.firstRun && store.lib.tracks.length && kv.ok) toast('처음 켰습니다. 곡을 두 번 누르면 재생됩니다');
   if (backend.mode === 'browser' && !kv.ok) toast('이 기기에서는 플레이리스트·설정이 저장되지 않습니다', { label: '까닭', run: storageHelp });
-  window.__sp = { store, player, timers, get stage() { return stage; } };
+  window.__sp = { store, player, timers, ambient, applyTheme, get stage() { return stage; } };
   watchVersion();
 }
 

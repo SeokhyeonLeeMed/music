@@ -7,14 +7,14 @@
 //  - 직접 재생(iOS, 화면이 꺼져도 재생): 켠 소리를 하나로 섞어 WAV로 만들어 <audio loop>로 튼다.
 //    iOS는 화면이 꺼지면 Web Audio를 멈추지만 <audio>는 계속 재생한다. 그래서 반복 길이는 모두 120초의 약수.
 //    <audio loop>는 끝에서 처음으로 돌아갈 때 잠깐 멈춘다(2026-12-03 사용자: "다시 시작될 때 끊긴다").
-//    그래서 같은 섞음을 <audio> 둘(A·B)에 반 바퀴 어긋나게 걸고, 각자 되감기는 자리 앞뒤에서는 소리를 0으로,
-//    그동안 다른 쪽이 소리를 맡도록 세기를 미리 곱해 둔다(같은 세기 교차). 화면이 꺼져 스크립트가 멈춰도 이어진다.
-//    B에는 A와 똑같은 자리가 아니라 XF_SHIFT초 뒤의 소리를 담는다: 같은 소리 둘을 겹치면 딱 맞을 때 +3 dB,
-//    수십 ms 어긋나면 서로 깎여(귀뚜라미처럼 음이 또렷한 소리일수록) "작아졌다 커지는" 구간이 됐다(2026-12-03 사용자).
-//    평소에는 A·B가 소리를 반씩(세기 ½씩) 내고, 각자 되감기는 짧은 순간에만 다른 쪽이 혼자 맡는다(2026-12-06 사용자:
-//    "fade out 됐다가 fade in, 소리가 아예 없어진다"). 예전처럼 A가 다 내고 B는 A의 되감기 앞뒤 6초만 메우게 하면,
-//    B가 멈추거나 2~3초 어긋날 때(화면이 꺼져 맞추는 스크립트가 멈춘 동안 등) 1분마다 소리가 0까지 빠졌다.
-//    지금은 얼마나 어긋나도 −3 dB 안쪽이고, 한쪽이 아예 멈춰도 0.3초쯤 짧게 빌 뿐이다.
+//    그래서 같은 섞음을 <audio> 둘(A·B)에 반 바퀴 어긋나게 건다. A가 소리를 혼자 다 내고, A가 되감기는 짧은 순간
+//    (앞뒤 XF_QUIET + XF_FADE초, 1분에 한 번)에만 B가 같은 자리의 소리를 넘겨받는다. B는 그 밖에는 무음이다.
+//    (2026-12-10 사용자: "ASMR 음원 두 개가 약간의 차이를 두고 재생된 것처럼, delay가 걸린 것처럼" — 예전에는
+//    A·B가 늘 반씩 내고 B에는 0.45초 뒤의 소리를 담아 파도·장작불이 두 번씩 들렸고, B가 1초 안쪽으로 어긋나면
+//    고르게 나야 할 소음이 되감기마다 커졌다 작아졌다.)
+//    B가 무음인 동안에는 B의 자리를 마음대로 옮기고 빠르기(playbackRate)를 조금 바꿔 A에 맞춰도 들리지 않는다 →
+//    1초 넘게 어긋나면 옮기고, 그 안쪽은 빠르기로 수 ms까지 맞춘다(iPad는 자리 옮기기가 부정확해 옮기기만으로는
+//    못 맞췄다). 화면이 꺼져 스크립트가 멈추면 빠르기를 1로 되돌려 두고, 그동안은 두 쪽 되감김 틈 차이만큼만 어긋난다.
 import { player } from './player.js';
 import { store } from './store.js';
 import { wavBlob, silentUrl, kv } from './util.js';
@@ -33,13 +33,16 @@ export const SOUNDS = [
 ];
 export const SOUND = Object.fromEntries(SOUNDS.map((s) => [s.id, s]));
 const DIRECT_SR = 44100;
-// 직접 재생 교차: 평소 A·B 세기 ½씩. A가 되감기는 자리 앞뒤 XF_QUIET초는 B만, 그 바깥 XF_FADE초 동안 ½로 돌아온다(B 되감기 자리는 반대).
-// 짧을수록 한쪽이 멈췄을 때 비는 시간이 짧다. B 내용은 XF_SHIFT초 다른 자리(어긋나도 서로 무관한 소리로 남아 세기 합이 고르다)
-const XF_QUIET = 0.15, XF_FADE = 0.35, XF_SHIFT = 0.45;
-// 이만큼(초) 넘게 어긋날 때만 B를 옮긴다. 옮기면 그 <audio>가 잠깐 멈춰 소리가 반쯤 확 빠진다. iPad는 옮긴 자리도
-// 부정확해 0.25초 문턱이면 1초마다 다시 옮기며 "확확" 출렁였다(2026-12-06 사용자, iPad 빗소리만).
-// 1초 어긋남은 되감기 순간(30초에 한 번, 0.5초)만 −3 dB 안쪽이라 옮기는 것보다 덜 들린다
-const SYNC_FAR = 1.0;
+// 직접 재생 교차: A가 되감기는 자리 앞뒤 XF_QUIET초는 B만(되감김 틈이 여기 든다), 그 바깥 XF_FADE초 동안 A로 넘어온다.
+const XF_QUIET = 0.25, XF_FADE = 0.4, XF_GAP = 0.06;
+// 섞음 길이 최소값(초): 되감기(= 넘겨주기)가 1분에 한 번만 있게. 소음(12초 반복)도 60초로 이어 붙인다. 120의 약수
+const MIX_MIN = 60;
+// 새로 섞을 때 A를 이 자리(초)에서 시작한다: 되감기 교차에서 멀리, A 혼자 소리를 다 내는 곳
+const START_AT = 2.0;
+// B 맞추기: SYNC_FAR초 넘게 어긋나면 자리를 옮기고, SYNC_FINE초 넘으면 빠르기로 당긴다(SYNC_TAU초에 걸쳐, 최대 ±SYNC_RATE)
+const SYNC_FAR = 1.0, SYNC_FINE = 0.008, SYNC_TAU = 1.5, SYNC_RATE = 0.25;
+// B가 A보다 이만큼(초) 앞선 소리를 내게 맞춘다(교차 동안 둘이 서로 무관한 소리가 되게 — 위 교차 설명)
+const SYNC_AHEAD = 0.025;
 
 /** 직접 재생 기록(설정 → 재생 → 배경 소리 기록): 자리 옮김·멈춤·끊김을 최근 80개. iPad에서 소리가 출렁일 때 원인 찾기용 */
 export function ambLog(kind, o = {}) {
@@ -131,10 +134,12 @@ class Ambient extends EventTarget {
           for (const ev of ['waiting', 'stalled']) el.addEventListener(ev, () => { const w = which(); if (w) ambLog(ev, { el: w, at: r2(el.currentTime) }); });
           return el;
         });
+        // B 자리(홀수 번째)는 빠르기로 맞추므로 음높이 보정을 끈다(무음일 때만 바꾸니 들리지 않고, 계산이 가볍다)
+        for (const el of [this.els[1], this.els[3]]) { el.preservesPitch = false; el.webkitPreservesPitch = false; }
         this.pair = 0;
         this.mixTok = 0;
-        this.seekLag = 0.05; // 자리를 옮긴 <audio>가 다시 돌기까지 멈추는 시간(초) — 옮긴 뒤 남은 어긋남으로 배운다
-        this.lastSeek = null;
+        // 화면이 꺼지면 스크립트가 멈출 수 있다 → B 빠르기를 1로 돌려 둔다(바뀐 채 멈추면 계속 벌어진다)
+        document.addEventListener('visibilitychange', () => { if (document.hidden) this.rateB(1); });
       }
       return;
     }
@@ -327,8 +332,8 @@ class Ambient extends EventTarget {
       if (m) m.urls.forEach((u) => URL.revokeObjectURL(u));
       return;
     }
-    // 섞은 길이 = 켠 소리 중 가장 긴 반복(모두 120초의 약수라 서로 맞물린다)
-    const secs = Math.max(...act.map(([, v]) => Math.round(v.data.duration)));
+    // 섞은 길이 = 켠 소리 중 가장 긴 반복, 적어도 MIX_MIN초(모두 120초의 약수라 서로 맞물린다)
+    const secs = Math.max(MIX_MIN, ...act.map(([, v]) => Math.round(v.data.duration)));
     const sr = DIRECT_SR, n = secs * sr, L = new Float32Array(n), R = new Float32Array(n);
     const master = this.cfg.master * this.cfg.master;
     for (const [id, v] of act) {
@@ -340,125 +345,130 @@ class Ambient extends EventTarget {
       }
     }
     for (let i = 0; i < n; i++) { L[i] = Math.tanh(L[i]); R[i] = Math.tanh(R[i]); } // 여럿 겹쳐도 찢어지지 않게
-    // 이어 듣던 자리(소리마다 반복 길이가 새 길이의 약수라 같은 자리에서 이어진다). A는 거기서 시작해 거기서 되감긴다
+    // 이어 듣던 자리(소리마다 반복 길이가 새 길이의 약수라 같은 자리에서 이어진다). A는 START_AT초에서 그 자리를 낸다
     const old = this.mixOn;
-    const p0 = Math.floor((((old ? this.mixPos() : 0) % secs) + secs) % secs * sr) % n;
-    const half = Math.floor(n / 2), quiet = Math.round(XF_QUIET * sr), fade = Math.round(XF_FADE * sr), shift = Math.round(XF_SHIFT * sr);
-    // 섞음 자리 c에서 A의 세기(power): 평소 ½. A가 되감기는 자리(p0) 앞뒤 quiet 동안 0, fade 동안 ½로.
-    // B가 되감기는 자리(p0 + half) 앞뒤에서는 반대로 1까지. B 세기 = 1 − A라 둘을 더하면 늘 같은 세기
-    // (B 내용은 shift만큼 다른 자리 → A와 서로 무관한 소리라 세기가 그대로 더해진다)
-    const ramp = (d) => (d < quiet ? 0 : d < quiet + fade ? Math.sin(((d - quiet) / fade) * Math.PI / 2) ** 2 : 1);
-    const dist = (c, at) => { const d0 = (c - at + n) % n; return Math.min(d0, n - d0); };
-    const powA = (c) => {
-      const da = dist(c, p0), db = dist(c, (p0 + half) % n);
-      return da < quiet + fade ? 0.5 * ramp(da) : db < quiet + fade ? 1 - 0.5 * ramp(db) : 0.5;
+    const cont = old ? this.mixPos() : 0;
+    const p0s = ((cont - START_AT) % secs + secs) % secs, p0 = Math.floor(p0s * sr) % n;
+    const half = Math.floor(n / 2), quiet = Math.round(XF_QUIET * sr), fade = Math.round(XF_FADE * sr);
+    // A 파일 자리 t(표본)에서 넘겨받기 정도 u(0~1): 되감기는 자리(t = 0 = n) 앞뒤 quiet 동안 0, fade 동안 1로, 나머지 1.
+    // B 파일 자리 i는 A 파일 자리 (i + half)와 같은 소리를 담는다(B 시각 = A 시각 − half일 때 같은 소리, pairDrift).
+    // 같은 세기 교차(A = sin, B = cos). B는 일부러 SYNC_AHEAD초(25 ms) 앞선 자리에 맞춘다: 딱 맞으면 같은 소리가 겹쳐
+    // 교차 가운데서 +3 dB(갈색 소음처럼 낮은 소리는 몇 ms 어긋나도 그렇다), 25 ms면 서로 무관한 소리라 세기 합이 고르고
+    // 메아리로 들리기엔 짧다(0.4초 교차 동안만). 실제 파일로 재 보니 되감기 앞뒤 0.1초 창 −0.8/+0.5 dB 안쪽(amb_direct_check.py)
+    const uA = (t) => {
+      const d = Math.min(t, n - t);
+      return d < quiet ? 0 : d < quiet + fade ? (d - quiet) / fade : 1;
     };
+    const xf = (u) => Math.sin(u * Math.PI / 2);
     const AL = new Float32Array(n), AR = new Float32Array(n), BL = new Float32Array(n), BR = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const ca = (p0 + i) % n, ga = Math.sqrt(powA(ca));
-      AL[i] = L[ca] * ga; AR[i] = R[ca] * ga;
-      const cb = (p0 + half + i) % n, gb = Math.sqrt(Math.max(0, 1 - powA(cb))), cs = (cb + shift) % n;
-      BL[i] = L[cs] * gb; BR[i] = R[cs] * gb;
+    const edge = quiet + fade;
+    for (let t = 0; t < n; t++) {
+      const ca = (p0 + t) % n, ga = xf(uA(t));
+      AL[t] = L[ca] * ga; AR[t] = R[ca] * ga;
+    }
+    // B는 A 자리 −edge ~ +edge(되감기 앞뒤)에 맞는 곳만 채운다. 나머지는 0(무음).
+    // A는 되감길 때 잠깐 멈춰(Chrome 약 0.08초, iOS 수십 ms) 그 뒤로 그만큼 늦게 돈다 → B는 되감기 뒤쪽에서 XF_GAP초 늦게 빠진다
+    const gap = Math.round(XF_GAP * sr);
+    for (let k = -edge; k <= edge + gap; k++) {
+      const i = (k - half + 2 * n) % n, t = (k + n) % n, u = k < 0 ? uA(t) : k < gap ? 0 : uA(k - gap);
+      const gb = xf(1 - u), cb = (p0 + t) % n;
+      BL[i] = L[cb] * gb; BR[i] = R[cb] * gb;
     }
     const urls = [URL.createObjectURL(wavBlob(AL, AR, sr)), URL.createObjectURL(wavBlob(BL, BR, sr))];
     const pair = old ? 1 - old.pair : this.pair;
     const A = els[pair * 2], B = els[pair * 2 + 1];
     A.loop = B.loop = true;
     A.src = urls[0]; B.src = urls[1];
+    B.playbackRate = 1;
     const tok = ++this.mixTok;
+    const hs = half / sr;
     const ready = (el) => new Promise((res) => {
       if (el.readyState >= 1) { res(); return; }
       el.addEventListener('loadedmetadata', res, { once: true });
       setTimeout(res, 4000);
     });
-    // 재생 전에 B를 반 바퀴 자리에 두고, 실제로 옮겨졌는지(seeked) 본 뒤 튼다 — 튼 뒤 옮기면 그동안 B가 끊긴다
+    // 재생 전에 A는 START_AT, B는 그와 같은 소리 자리(반 바퀴 뒤)로. B는 이때 무음이라 빗나가도 나중에 맞추면 된다
     const seekTo = (el, t) => new Promise((res) => {
       try { el.currentTime = t; } catch { res(); return; }
       if (!el.seeking) { res(); return; }
       el.addEventListener('seeked', () => res(), { once: true });
       setTimeout(res, 1500);
     });
-    Promise.all([ready(A), ready(B)]).then(() => Promise.all([seekTo(A, 0), seekTo(B, half / sr)])).then(() => {
+    const bAt = (START_AT - hs + SYNC_AHEAD + secs) % secs;
+    Promise.all([ready(A), ready(B)]).then(() => Promise.all([seekTo(A, START_AT), seekTo(B, bAt)])).then(() => {
       if (tok !== this.mixTok) { urls.forEach((u) => URL.revokeObjectURL(u)); return; }
-      ambLog('start', { secs, b: r2(B.currentTime), want: r2(half / sr) });
+      ambLog('start', { secs, a: r2(A.currentTime), b: r2(B.currentTime), want: r2(bAt) });
       A.play().catch((e) => ambLog('play-fail', { el: 'A', msg: String(e?.name || e) }));
       B.play().catch((e) => ambLog('play-fail', { el: 'B', msg: String(e?.name || e) }));
-      this.mixOn = { A, B, urls, p0: p0 / sr, secs, pair };
+      this.mixOn = { A, B, urls, p0: p0s, secs, pair, hs };
       this.pair = pair;
       clearInterval(this.syncTimer);
-      this.syncTimer = setInterval(() => this.syncPair(), 1000);
-      // 둘이 돌기 시작하면 옛 쌍을 멈춘다(새 쌍만으로 늘 소리가 다 난다 — 어긋나도 −3 dB 안쪽).
-      // 시작할 때 잔 어긋남은 맞추지 않는다: <audio>는 자리를 옮길 때마다 잠깐 멈춰, 여러 번 옮기면 소리가
-      // 1초에 두어 번 출렁였다(2026-12-06 사용자: "처음 틀면 1초에 두 번 정도씩 커졌다 작아졌다"). 0.1초 어긋남은 1 dB 안쪽.
-      // B가 아예 엉뚱한 자리일 때만(iOS가 재생 전 자리 옮기기를 무시 → 두 쪽 되감기가 겹침) B를 한 번 옮긴다.
-      let done = !old, tries = 0, lastA = -1, lastB = -1;
+      this.syncTimer = setInterval(() => this.syncPair(), 500);
+      // 새 A가 돌기 시작하면(A 혼자 다 내는 자리) 옛 쌍을 멈춘다. iOS는 소리 크기를 못 바꿔 겹쳐 넘길 수 없다
+      let done = !old, tries = 0, lastA = -1;
       const stopOld = () => {
         if (done) return;
         done = true;
-        if (this.mixOn?.A !== old.A) { old.A.pause(); old.B.pause(); }
+        if (this.mixOn?.A !== old.A) { old.A.pause(); old.B.pause(); old.B.playbackRate = 1; }
         old.urls.forEach((u) => URL.revokeObjectURL(u));
       };
-      const align = () => {
+      const watch = () => {
         if (tok !== this.mixTok) { // 더 새 섞음이 그 자리를 넘겨받음
           if (!done) { done = true; old.urls.forEach((u) => URL.revokeObjectURL(u)); }
           return;
         }
         if (++tries > 60) { stopOld(); return; }
-        // play()를 부르면 소리가 나기 전에 paused가 false가 된다 → 두 쪽 시각이 실제로 흐르기 시작한 뒤에 잰다
-        const a = A.currentTime, bt = B.currentTime, moving = a !== lastA && bt !== lastB && lastA >= 0;
-        lastA = a; lastB = bt;
-        if (!A.paused && !B.paused && moving && a > 0.03) {
+        // play()를 부르면 소리가 나기 전에 paused가 false가 된다 → A 시각이 실제로 흐르기 시작한 뒤에
+        const a = A.currentTime, moving = lastA >= 0 && a !== lastA;
+        lastA = a;
+        if (!A.paused && moving && a > edge / sr && a < secs - edge / sr) {
           stopOld();
-          const d = this.pairDrift();
-          ambLog('aligned', { d: r2(d) });
-          if (Math.abs(d) > SYNC_FAR) this.resyncB(d);
-          return; // 나머지는 1초 점검이 둘 다 절반씩 내는 구간에서 맞춘다
+          ambLog('aligned', { a: r2(a), d: r2(this.pairDrift()) });
+          return; // B는 무음인 동안 syncPair가 맞춘다
         }
-        setTimeout(align, 50);
+        setTimeout(watch, 50);
       };
-      setTimeout(align, 50);
+      setTimeout(watch, 50);
     });
   }
 
-  /** 직접 재생: B가 A보다 반 바퀴 앞인지(초, 0이면 딱 맞음) */
+  /** 직접 재생: B가 맞출 자리(A와 같은 소리 + SYNC_AHEAD)보다 몇 초 앞인지(0이면 딱 맞음) */
   pairDrift() {
     const m = this.mixOn;
     if (!m) return 0;
-    const n = m.secs, want = (m.A.currentTime + n / 2) % n;
+    const n = m.secs, want = (m.A.currentTime - m.hs + SYNC_AHEAD + n) % n;
     let d = (((m.B.currentTime - want) % n) + n) % n;
     if (d > n / 2) d -= n;
     return d;
   }
-  resyncB(d) {
-    const m = this.mixOn;
-    if (!m) return;
-    ambLog('seek-B', { d: r2(d ?? this.pairDrift()), lag: r2(this.seekLag) });
-    try { m.B.currentTime = (m.A.currentTime + m.secs / 2 + this.seekLag) % m.secs; this.lastSeek = 'B'; this.lastSeekAt = m.A.currentTime; } catch { /* 아직 못 옮김 */ }
-  }
-  /** 옮긴 뒤 처음 잰 어긋남 d로 seekLag를 고친다(A를 옮겼는데 d>0 = A가 더 늦음 → 더 보탬, B를 옮겼는데 d<0 = B가 더 늦음 → 더 보탬) */
-  learnSeek(d) {
-    if (!this.lastSeek) return;
-    // 그사이 A나 B가 되감겼으면(되감김 틈이 섞여 있음) 배우지 않는다. B는 A가 반 바퀴 자리를 지날 때 되감긴다
-    const m = this.mixOn, h = m.secs / 2, a = m.A.currentTime, at = this.lastSeekAt;
-    const wrapped = a < at || (at < h) !== (a < h);
-    if (!wrapped && Math.abs(d) < 0.3) this.seekLag = Math.min(0.3, Math.max(0, this.seekLag + (this.lastSeek === 'A' ? d : -d)));
-    this.lastSeek = null;
+
+  /** B 빠르기(무음일 때만 1이 아닌 값) */
+  rateB(r) {
+    const B = this.mixOn?.B;
+    if (B && B.playbackRate !== r) { try { B.playbackRate = r; } catch { /* 못 바꾸는 기기 */ } }
   }
 
-  /** 1초마다: A·B가 반 바퀴 어긋남을 지키는지 본다. 되감을 때마다 생기는 틈이 쌓이거나 처음 자리 옮기기가 먹지 않으면
-   *  되감기 앞뒤에서 넘겨받는 쪽이 제때 커지지 않아 잠깐 −3 dB까지 작아진다. 어긋났으면 둘 다 절반씩 내는 구간에서
-   *  B를 옮겨 맞춘다(옮기는 동안 B가 잠깐 멈춰도 A가 절반을 낸다). 멈춘 쪽은 다시 튼다. */
+  /** 0.5초마다: B가 A와 같은 소리 자리에 있는지 본다. B는 A가 되감기는 앞뒤 짧은 동안만 소리를 내므로,
+   *  그 밖(무음)에서는 자리를 옮기거나 빠르기를 바꿔도 들리지 않는다. 멈춘 쪽은 다시 튼다. */
   syncPair() {
     const m = this.mixOn;
     if (!m || m.A.paused && m.B.paused) return;
     if (m.A.paused) m.A.play().catch(() => {});
     if (m.B.paused) m.B.play().catch(() => {});
-    // 둘 다 절반씩 내는 구간(어느 쪽 되감기 자리에서도 교차 구간 + 0.5초 넘게 떨어짐)에서만 옮긴다
-    const n = m.secs, a = m.A.currentTime, edge = XF_QUIET + XF_FADE + 0.5;
-    if (Math.min(a, n - a) <= edge || Math.abs(a - n / 2) <= edge) return;
+    const n = m.secs, a = m.A.currentTime, edge = XF_QUIET + XF_FADE;
+    // B가 소리를 내는 자리(A 되감기 앞 edge + 여유 2초 ~ 뒤 edge + 0.3초), B 자신이 되감기는 자리(A가 반 바퀴) 근처는 건드리지 않는다
+    if (a < edge + XF_GAP + 0.3 || a > n - edge - 2 || Math.abs(a - m.hs) < 0.4 || document.hidden) { this.rateB(1); return; }
     const d = this.pairDrift();
-    this.learnSeek(d);
-    if (Math.abs(d) > SYNC_FAR) this.resyncB(d);
+    if (Math.abs(d) > SYNC_FAR) {
+      this.rateB(1);
+      ambLog('seek-B', { d: r2(d) });
+      try { m.B.currentTime = (a - m.hs + SYNC_AHEAD + 0.05 + n) % n; } catch { /* 아직 못 옮김 */ }
+    } else if (Math.abs(d) > SYNC_FINE) {
+      // B가 앞서면(d > 0) 느리게, 뒤지면 빠르게. SYNC_TAU초에 걸쳐 따라잡는다
+      const r = 1 - Math.max(-SYNC_RATE, Math.min(SYNC_RATE, d / SYNC_TAU));
+      if (Math.abs(d) > 0.05 && m.B.playbackRate === 1) ambLog('nudge-B', { d: r2(d) });
+      this.rateB(Math.round(r * 1000) / 1000);
+    } else this.rateB(1);
   }
 
   /** 직접 재생: 지금 섞음 안에서 듣고 있는 자리(초) */

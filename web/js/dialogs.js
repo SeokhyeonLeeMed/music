@@ -8,7 +8,7 @@ import { player, EQ_FREQS, EQ_PRESETS, directMode } from './player.js';
 import { timers, PHASE_NAME } from './timer.js';
 import { ambient, SOUNDS } from './ambient.js';
 const SOUND_NAME = Object.fromEntries(SOUNDS.map((x) => [x.id, x.name]));
-import { VIEWS } from './scenes.js';
+import { VIEWS, ASMR_VIEWS } from './scenes.js';
 import { THEMES, themePreview, WOOD_OPTIONS, VINYL_OPTIONS, SHELL_OPTIONS, VFD_OPTIONS } from './stages.js';
 import { app, toast, openDialog, closeDialog, seg, switchBtn, togglePopover, placePop, popoverOpen } from './ui.js';
 
@@ -55,7 +55,7 @@ function themeTab() {
     opts.push(row('풍경', sceneSelect()),
       row('현재 날씨 표시', hudSwitches()),
       row('배경 소리를 켜면', switchBtn(st.ambient.autoScene, (v) => { st.ambient.autoScene = v; store.save(); }), small('ASMR 풍경으로 바꿉니다')),
-      row('소음 색 배경', switchBtn(st.scene.noiseColor, (v) => { st.scene.noiseColor = v; saveTheme(); }), small('ASMR 풍경에서 소음을 그 색으로 보여 줍니다')));
+      row('소음 색 배경', switchBtn(st.scene.noiseColor, (v) => { st.scene.noiseColor = v; saveTheme(); }), small('ASMR 풍경에서 소음을 그 색으로(통합 풍경은 그 색 안개로) 보여 줍니다')));
   } else {
     const sw = h('div.swatches');
     const pick = h('input', { type: 'color', class: 'swatch-color', value: st.modern.accent, title: '직접 고르기' });
@@ -118,7 +118,7 @@ function openPlayLog() {
 /** 직접 재생(iPhone·iPad) 배경 소리의 A·B 자리 옮김·멈춤·끊김 — 소리가 출렁일 때 원인 찾기용 */
 function openAmbLog() {
   const L = kv.json('sp-amblog', []);
-  const KIND = { start: '틀기', aligned: '둘 다 돎', 'seek-B': 'B 자리 옮김', pause: '멈춤', waiting: '끊김(받는 중)', stalled: '끊김(멈춤)', 'play-fail': '틀기 실패' };
+  const KIND = { start: '틀기', aligned: '새 A 돎', 'seek-B': 'B 자리 옮김', 'nudge-B': 'B 빠르기로 맞춤', pause: '멈춤', waiting: '끊김(받는 중)', stalled: '끊김(멈춤)', 'play-fail': '틀기 실패' };
   const p2 = (x) => String(x).padStart(2, '0');
   const rows = L.slice().reverse().map((e) => {
     const d = new Date(e.t);
@@ -502,12 +502,14 @@ async function openAmbientCredits() {
 }
 
 // ═════════ 풍경 고르기 ═════════
-/** 풍경 고르기. ASMR은 마지막으로 쓴 배경 소리 묶음을 다시 켠다(이미 켜져 있으면 그 풍경만) */
+/** 풍경 고르기. ASMR·ASMR(통합)은 마지막으로 쓴 배경 소리 묶음을 다시 켠다(이미 켜져 있으면 그 풍경만).
+ *  고른 쪽을 남겨 두어, 다음에 소리를 켜면 그 풍경으로 간다(asmrKind) */
 function pickView(v) {
   const sc = S().scene;
-  if (v === 'asmr') {
-    if (sc.view !== 'asmr') sc.prevView = sc.view;
-    sc.view = 'asmr';
+  if (ASMR_VIEWS.has(v)) {
+    if (!ASMR_VIEWS.has(sc.view)) sc.prevView = sc.view;
+    sc.view = v;
+    sc.asmrKind = v;
     if (!ambient.active().length && !ambient.loading.size) ambient.startLast().catch((e) => toast(`소리를 불러오지 못했습니다: ${e.message}`));
   } else sc.view = v;
   saveTheme();
@@ -533,7 +535,7 @@ export function renderScenePop(pop) {
   const extra = h('div');
   const drawExtra = () => {
     extra.replaceChildren(...(sc.view === 'live' ? [h('div.amb-sub', '표시'), hudSwitches()]
-      : sc.view === 'asmr' ? [h('div.pop-row', { style: { marginTop: '10px' } }, switchBtn(sc.noiseColor, (v) => { sc.noiseColor = v; saveTheme(); }), h('span', '소음은 그 색으로'))]
+      : ASMR_VIEWS.has(sc.view) ? [h('div.pop-row', { style: { marginTop: '10px' } }, switchBtn(sc.noiseColor, (v) => { sc.noiseColor = v; saveTheme(); }), h('span', sc.view === 'mix' ? '소음은 그 색 안개로' : '소음은 그 색으로'))]
         : []));
   };
   for (const [v, name, sub] of VIEWS) {

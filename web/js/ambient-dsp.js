@@ -86,7 +86,10 @@ function envelopeOf(chs, n, sr, rate) {
 function noiseColor(kind, n, seed) {
   const r = rng(seed);
   const g = kind === 'pink' ? pinkGen(r) : kind === 'brown' ? brownGen(r) : () => r() * 2 - 1;
-  const amp = kind === 'white' ? 0.22 : kind === 'pink' ? 0.6 : 0.55;
+  // 세 소음의 귀에 들리는 크기를 빗소리(−27 LUFS)와 같게(Zwicker 크기 ISO 532-1, −27 LUFS = 60 dB SPL로 보고 잼:
+  // 셋 다 10.6 sone). 2026-12-10 사용자: "백색·분홍·갈색 소음의 소리 크기가 균일하지 않음" — 예전 값(0.22·0.6·0.55)은
+  // 백색 −11.8·분홍 −16.2·갈색 −17.9 LUFS로 서로 6 dB, 빗소리보다 9~15 dB 컸다
+  const amp = kind === 'white' ? 0.079 : kind === 'pink' ? 0.208 : 0.2576;
   const out = new Float32Array(n);
   for (let i = 0; i < n; i++) out[i] = g() * amp;
   return out;

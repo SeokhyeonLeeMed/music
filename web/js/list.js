@@ -6,7 +6,7 @@ import { store, sorter, CATEGORIES, CATEGORY_NAME } from './store.js';
 import { player } from './player.js';
 import { app, toast, openMenu, confirmBox, promptBox } from './ui.js';
 
-const VIEW_NAMES = { library: '모든 곡', fav: '즐겨찾기', recent: '최근 재생' };
+const VIEW_NAMES = { library: '모든 곡', albums: '앨범', fav: '즐겨찾기', recent: '최근 재생' };
 const LIB_SORTS = [['album', '앨범 순'], ['title', '제목'], ['composer', '작곡가'], ['duration', '짧은 곡부터'], ['duration-desc', '긴 곡부터'], ['added', '최근 추가']];
 const PL_SORTS = [['', '정렬하기…'], ['album', '앨범 순으로'], ['title', '제목 순으로'], ['composer', '작곡가 순으로'], ['duration', '짧은 곡부터'], ['duration-desc', '긴 곡부터']];
 
@@ -18,12 +18,106 @@ const norm = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
 
 export function currentView() { return store.s.view; }
 
+// ═════════ 앨범(2026-12-10 사용자: "앨범 단위로 추가된 곡의 경우 앨범 단위로 볼 수 있도록 할 것") ═════════
+// 앨범째 넣은 곡 = 내 곡 중 앨범 받기(tools/album)로 넣은 곡(YouTube 단곡·재즈 단곡은 빼고)과
+// 내 폴더 곡 중 같은 앨범이 3곡 이상인 것. 앨범 안은 디스크·트랙 번호 순, 앨범끼리는 보관함 차례(가수 → 발매 연도).
+let albumMemo = { tracks: null, rev: -1, list: [], by: new Map() };
+export function albums() {
+  if (albumMemo.tracks === store.tracks && albumMemo.rev === (store.libRev || 0)) return albumMemo.list;
+  const by = new Map();
+  for (const id of store.libraryIds) {
+    const t = store.tracks.get(id);
+    if (!t?.album || t.source === 'builtin') continue;
+    if (t.source === 'private' && (t.yt || t.category === 'jazz')) continue;
+    const artist = t.albumArtist || t.artist || t.composer || '';
+    const key = `${artist}\u001f${t.album}`;
+    let a = by.get(key);
+    if (!a) by.set(key, (a = { key, title: t.album, artist, year: null, ids: [], source: t.source }));
+    if (!a.year && t.year) a.year = t.year;
+    a.ids.push(id);
+  }
+  const num = (x) => Number(x) || 0;
+  const byOrder = sorter('album', store.tracks);
+  const list = [...by.values()].filter((a) => a.source === 'private' || a.ids.length >= 3);
+  for (const a of list) {
+    a.ids.sort((x, y) => {
+      const p = store.tracks.get(x), q = store.tracks.get(y);
+      return num(p.disc || 1) - num(q.disc || 1) || num(p.trackNo) - num(q.trackNo) || byOrder(x, y);
+    });
+    a.discs = new Set(a.ids.map((id) => num(store.tracks.get(id).disc || 1))).size;
+    a.duration = a.ids.reduce((s2, id) => s2 + (store.tracks.get(id).duration || 0), 0);
+  }
+  const first = new Map(list.map((a) => [a, [...a.ids].sort(byOrder)[0]]));
+  list.sort((a, b) => byOrder(first.get(a), first.get(b)));
+  albumMemo = { tracks: store.tracks, rev: store.libRev || 0, list, by: new Map(list.map((a) => [a.key, a])) };
+  return list;
+}
+export function albumOf(key) { albums(); return albumMemo.by.get(key) || null; }
+const albumLine = (a) => [a.artist, a.year].filter(Boolean).join(' · ');
+
+/** 표지 주소(내 곡은 풀린 뒤에야 있다 — 풀리면 artReady가 채운다) */
+function albumArt(a) {
+  const t = store.tracks.get(a.ids[0]);
+  return t?.hasArt ? backend.artUrl(t.id) : null;
+}
+function coverEl(a, cls) {
+  const t = store.tracks.get(a.ids[0]);
+  const art = albumArt(a);
+  return h('div', { class: cls, dataset: { art: t?.art || '' } },
+    art ? h('img', { src: art, alt: '', decoding: 'async' }) : h('span', a.title));
+}
+/** 내 곡 표지가 풀렸을 때(app.js onArt) — 보이는 앨범 표지를 채운다 */
+export function artReady(file) {
+  for (const el of document.querySelectorAll(`#list [data-art="${file}"]`)) {
+    const a = el.closest('.al-card') ? albumOf(el.closest('.al-card').dataset.key) : albumOf(store.s.view.id);
+    const url = a && albumArt(a);
+    if (url) el.replaceChildren(h('img', { src: url, alt: '', decoding: 'async' }));
+  }
+}
+
+function albumMenu(a, at) {
+  const ids = a.ids;
+  const ctx = { type: 'album', id: a.key };
+  openMenu([
+    { label: '재생', icon: 'play', run: () => playIds(ctx, ids, 0, false) },
+    { label: '셔플 재생', icon: 'shuffle', run: () => playIds(ctx, ids, -1, true) },
+    { label: '다음에 재생', icon: 'playnext', run: () => { player.enqueue(ids, { next: true }); toast(`'${a.title}' ${ids.length}곡을 다음 차례로`); } },
+    { label: '대기열에 추가', icon: 'addqueue', run: () => { player.enqueue(ids); toast(`대기열에 ${ids.length}곡 추가`); } },
+    'sep',
+    { label: '이 앨범으로 플레이리스트 만들기', icon: 'playlist', run: () => { const p = store.createPlaylist(a.title, ids); renderSide(); toast(`'${p.name}' ${ids.length}곡`); } },
+  ], at);
+}
+
+function renderAlbumGrid(q) {
+  const words = q ? q.split(/\s+/) : [];
+  const list = albums().filter((a) => {
+    if (!words.length) return true;
+    const hay = norm(`${a.title} ${a.artist} ${a.ids.map((id) => store.tracks.get(id)?.title).join(' ')}`);
+    return words.every((w) => hay.includes(w));
+  });
+  rows = list.flatMap((a) => a.ids.map((id) => ({ id, idx: -1 })));
+  sel.clear();
+  anchor = null;
+  renderHead();
+  $('#list-meta').textContent = `${q ? `${list.length} / ${albums().length}` : list.length}개 앨범 · ${rows.length}곡`;
+  $('#rows').replaceChildren(h('div.al-grid', list.map((a) => h('div.al-card', { dataset: { key: a.key }, tabindex: 0, title: `${a.title}\n${albumLine(a)}` },
+    coverEl(a, 'al-cover'), h('div.al-t1', a.title), h('div.al-t2', albumLine(a))))));
+  const empty = $('#empty');
+  empty.hidden = !!list.length;
+  if (!list.length) {
+    empty.innerHTML = q ? `<b>"${escapeHtml(query)}"</b>에 맞는 앨범이 없습니다.`
+      : '앨범째 넣은 곡이 없습니다.<br>내 곡이 잠겨 있으면 비밀번호로 연 뒤에 보입니다.';
+  }
+}
+
 /** 지금 보기의 원본 곡 목록(검색 전) */
 function sourceIds() {
   const v = store.s.view;
   if (v.type === 'playlist') return store.playlist(v.id)?.trackIds || [];
   if (v.type === 'fav') return store.s.favorites;
   if (v.type === 'recent') return store.s.recent.map((r) => r.id);
+  if (v.type === 'albums') return albums().flatMap((a) => a.ids);
+  if (v.type === 'album') return albumOf(v.id)?.ids || [];
   let ids = [...store.libraryIds];
   if (v.type === 'category') ids = ids.filter((id) => (store.tracks.get(id)?.category || 'other') === v.id);
   return ids.sort(sorter(store.s.sort.library, store.tracks));
@@ -45,6 +139,7 @@ function ctxDesc() {
 function viewName(v = store.s.view) {
   if (v.type === 'playlist') return store.playlist(v.id)?.name || '플레이리스트';
   if (v.type === 'category') return CATEGORY_NAME[v.id] || '분류';
+  if (v.type === 'album') return albumOf(v.id)?.title || '앨범';
   return VIEW_NAMES[v.type] || '모든 곡';
 }
 
@@ -67,15 +162,18 @@ export function renderSide() {
   const lib = $('#nav-library');
   lib.replaceChildren();
   const item = (type, ic, label, count, id = null) => {
-    const b = h('button', { class: `nav-item${v.type === type && (v.id ?? null) === id ? ' active' : ''}`, 'data-icon': ic },
+    const on = (v.type === type && (v.id ?? null) === id) || (type === 'albums' && v.type === 'album');
+    const b = h('button', { class: `nav-item${on ? ' active' : ''}`, 'data-icon': ic },
       h('span.label', label), count != null ? h('span.count', count) : null);
     b.addEventListener('click', () => setView(type, id));
     return b;
   };
-  lib.append(item('library', 'disc', '모든 곡', store.libraryIds.length),
+  const nAlbums = albums().length;
+  lib.append(...[item('library', 'disc', '모든 곡', store.libraryIds.length),
+    nAlbums ? item('albums', 'album', '앨범', nAlbums) : null,
     item('fav', 'heart', '즐겨찾기', store.s.favorites.length),
-    item('recent', 'recent', '최근 재생', null));
-  const fav = lib.children[1];
+    item('recent', 'recent', '최근 재생', null)].filter(Boolean));
+  const fav = lib.querySelector('[data-icon="heart"]');
   dropTarget(fav, (ids) => {
     let n = 0;
     for (const id of ids) if (!store.isFav(id)) { store.toggleFav(id); n++; }
@@ -184,11 +282,18 @@ export function renderHead() {
   const title = $('#list-title');
   title.textContent = viewName();
   title.classList.toggle('editable', v.type === 'playlist');
+  // 앨범 한 장: 위에 "앨범"(눌러서 앨범 모두로), 왼쪽에 표지
+  const al = v.type === 'album' ? albumOf(v.id) : null;
+  $('#list-crumb').hidden = v.type !== 'album';
+  const head = title.closest('.list-head');
+  head.classList.toggle('has-art', !!al);
+  head.querySelector('.list-art')?.remove();
+  if (al) head.prepend(coverEl(al, 'list-art'));
   title.title = v.type === 'playlist' ? '눌러서 이름 바꾸기' : '';
   const ids = rows.map((r) => r.id);
   const total = ids.reduce((a, id) => a + (store.tracks.get(id)?.duration || 0), 0);
   const all = sourceIds().length;
-  $('#list-meta').textContent = `${query ? `${ids.length} / ${all}곡` : `${all}곡`} · ${fmtTotal(total)}`;
+  $('#list-meta').textContent = `${al ? `${albumLine(al)} · ` : ''}${query ? `${ids.length} / ${all}곡` : `${all}곡`} · ${fmtTotal(total)}`;
   $('#btn-add-tracks').hidden = v.type !== 'playlist';
   const sortSel = $('#sort');
   sortSel.replaceChildren();
@@ -199,10 +304,11 @@ export function renderHead() {
     for (const [k, l] of PL_SORTS) sortSel.append(h('option', { value: k }, l));
     sortSel.hidden = false;
   } else sortSel.hidden = true;
-  $('#rows-head').hidden = !ids.length;
+  $('#rows-head').hidden = !ids.length || v.type === 'albums';
 }
 
 export function renderList() {
+  if (store.s.view.type === 'albums') { renderAlbumGrid(norm(query.trim())); return; }
   const src = sourceIds();
   const q = norm(query.trim());
   rows = [];
@@ -220,7 +326,9 @@ export function renderList() {
   const box = $('#rows');
   const frag = document.createDocumentFragment();
   const v = store.s.view;
-  const showNo = false;
+  const al = v.type === 'album' ? albumOf(v.id) : null;
+  const showNo = !!al && !q; // 앨범 한 장은 트랙 번호(여러 장이면 디스크마다 머리)
+  let disc = null;
   rows.forEach((r, pos) => {
     const t = store.tracks.get(r.id);
     const row = h('div.row', { draggable: 'true', dataset: { pos, idx: r.idx, id: r.id } });
@@ -237,6 +345,11 @@ export function renderList() {
         h('button', { class: `fav${store.isFav(t.id) ? ' on' : ''}`, title: '즐겨찾기', html: icon(store.isFav(t.id) ? 'heart-fill' : 'heart'), tabindex: -1 }),
         moreBtn());
     }
+    if (showNo && al.discs > 1 && t && Number(t.disc || 1) !== disc) {
+      disc = Number(t.disc || 1);
+      row.classList.add('disc-start');
+      row.dataset.disc = `디스크 ${disc}`;
+    }
     if (sel.has(r.idx)) row.classList.add('sel');
     frag.append(row);
   });
@@ -252,6 +365,7 @@ export function renderList() {
       : v.type === 'playlist' ? '아직 곡이 없습니다.<br><b>곡 추가</b>를 누르거나, 다른 목록에서 곡을 끌어 왼쪽 플레이리스트 이름 위에 놓습니다.'
       : v.type === 'fav' ? '곡 옆의 하트를 누르면 여기에 모입니다.'
       : v.type === 'recent' ? '아직 재생한 곡이 없습니다.'
+      : v.type === 'album' ? '이 앨범을 찾을 수 없습니다.<br>내 곡이 잠겨 있으면 비밀번호로 연 뒤에 보입니다.'
       : `보관함이 비어 있습니다.<br>음악 파일을 창에 끌어 놓거나 <b>설정 → 보관함</b>에서 폴더를 추가합니다.`;
   } else empty.hidden = true;
 }
@@ -375,6 +489,8 @@ export function removeSelected() {
 export function bindList() {
   const box = $('#rows');
   box.addEventListener('click', (e) => {
+    const card = e.target.closest('.al-card');
+    if (card) { setView('album', card.dataset.key); return; }
     const row = e.target.closest('.row');
     if (!row) return;
     const pos = Number(row.dataset.pos), idx = Number(row.dataset.idx);
@@ -402,12 +518,19 @@ export function bindList() {
     playRow(Number(row.dataset.pos));
   });
   box.addEventListener('contextmenu', (e) => {
+    const card = e.target.closest('.al-card');
+    if (card) { e.preventDefault(); albumMenu(albumOf(card.dataset.key), { x: e.clientX, y: e.clientY }); return; }
     const row = e.target.closest('.row');
     if (!row) return;
     e.preventDefault();
     rowMenu(Number(row.dataset.pos), { x: e.clientX, y: e.clientY });
   });
   box.addEventListener('keydown', (e) => {
+    if (store.s.view.type === 'albums') {
+      const card = e.target.closest?.('.al-card');
+      if (card && e.key === 'Enter') { e.preventDefault(); setView('album', card.dataset.key); }
+      return;
+    }
     if (!rows.length) return;
     const cur = rows.findIndex((r) => r.idx === anchor);
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -527,12 +650,14 @@ export function bindList() {
     inp.addEventListener('blur', () => fin(true));
   });
   $('#btn-list-more').addEventListener('click', (e) => listMoreMenu(e.currentTarget));
+  $('#list-crumb').addEventListener('click', () => setView('albums'));
   $('#btn-new-playlist').addEventListener('click', () => newPlaylist());
 }
 
 function listMoreMenu(anchorEl) {
   const v = store.s.view;
   if (v.type === 'playlist') { playlistMenu(store.playlist(v.id), anchorEl); return; }
+  if (v.type === 'album') { const a = albumOf(v.id); if (a) albumMenu(a, anchorEl); return; }
   const items = [];
   if (v.type === 'library') {
     items.push(backend.mode === 'browser' ? { label: '음악 폴더 열기', icon: 'folder', run: () => app.openFolder() } : null,
@@ -637,7 +762,8 @@ export function renderQueue() {
   })));
   const pb = store.s.playback;
   const up = player.upcoming(60);
-  const src = pb.ctx ? (pb.ctx.type === 'playlist' ? store.playlist(pb.ctx.id)?.name : pb.ctx.type === 'category' ? CATEGORY_NAME[pb.ctx.id] : VIEW_NAMES[pb.ctx.type]) : null;
+  const src = pb.ctx ? (pb.ctx.type === 'playlist' ? store.playlist(pb.ctx.id)?.name : pb.ctx.type === 'category' ? CATEGORY_NAME[pb.ctx.id]
+    : pb.ctx.type === 'album' ? albumOf(pb.ctx.id)?.title : VIEW_NAMES[pb.ctx.type]) : null;
   body.append(h('div.q-sec', h('span', `이어서 재생${src ? ` — ${src}` : ''}`), h('span', store.s.shuffle ? '셔플' : '')));
   if (!up.length) body.append(h('div.q-empty', store.s.repeat === 'off' ? '마지막 곡입니다' : '없음'));
   for (const u of up) body.append(item(u.id, { onPlay: () => player.jumpToPos(u.pos) }));
