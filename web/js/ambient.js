@@ -7,14 +7,18 @@
 //  - 직접 재생(iOS, 화면이 꺼져도 재생): 켠 소리를 하나로 섞어 WAV로 만들어 <audio loop>로 튼다.
 //    iOS는 화면이 꺼지면 Web Audio를 멈추지만 <audio>는 계속 재생한다. 그래서 반복 길이는 모두 120초의 약수.
 //    <audio loop>는 끝에서 처음으로 돌아갈 때 잠깐 멈춘다(2026-12-03 사용자: "다시 시작될 때 끊긴다").
-//    그래서 같은 섞음을 <audio> 둘(A·B)에 반 바퀴 어긋나게 건다. A가 소리를 혼자 다 내고, A가 되감기는 짧은 순간
-//    (앞뒤 XF_QUIET + XF_FADE초, 1분에 한 번)에만 B가 같은 자리의 소리를 넘겨받는다. B는 그 밖에는 무음이다.
-//    (2026-12-10 사용자: "ASMR 음원 두 개가 약간의 차이를 두고 재생된 것처럼, delay가 걸린 것처럼" — 예전에는
-//    A·B가 늘 반씩 내고 B에는 0.45초 뒤의 소리를 담아 파도·장작불이 두 번씩 들렸고, B가 1초 안쪽으로 어긋나면
-//    고르게 나야 할 소음이 되감기마다 커졌다 작아졌다.)
-//    B가 무음인 동안에는 B의 자리를 마음대로 옮기고 빠르기(playbackRate)를 조금 바꿔 A에 맞춰도 들리지 않는다 →
-//    1초 넘게 어긋나면 옮기고, 그 안쪽은 빠르기로 수 ms까지 맞춘다(iPad는 자리 옮기기가 부정확해 옮기기만으로는
-//    못 맞췄다). 화면이 꺼져 스크립트가 멈추면 빠르기를 1로 되돌려 두고, 그동안은 두 쪽 되감김 틈 차이만큼만 어긋난다.
+//    그래서 같은 섞음을 <audio> 둘(A·B)에 반 바퀴 어긋나게 건다. A가 소리를 혼자 다 내고, A가 되감기는 동안
+//    (앞뒤 XF_QUIET + XF_FADE초, 1분에 한 번)에만 B가 넘겨받는다. B는 그 밖에는 무음이다.
+//    B에는 같은 섞음의 XF_OFFSET(18)초 떨어진 부분을 담는다 — 넘겨주는 동안 A·B가 서로 다른 부분이라 같은 소리가 두 번
+//    들리지 않고(메아리·딜레이 없음), 세기(제곱)를 곧게 넘겨 둘이 얼마나 어긋나든 세기 합이 거의 그대로다.
+//    지난 방식들(모두 실제 기기에서 사용자 지적):
+//    - 12-06: A·B가 늘 반씩 + B는 0.45초 뒤 소리 → 파도·장작불이 두 번씩(딜레이처럼) 들렸다(12-10 지적).
+//    - 12-10: B에 같은 자리 소리를 담고 넘겨주기를 0.4초로 짧게 → 둘이 수 ms까지 맞아야 했다. 0.3초 어긋나면 −12 dB,
+//      0.6초를 넘으면 1분마다 소리가 완전히 사라졌다(12-11 지적: 시냇물·빗소리·백색 소음). 화면이 꺼진 동안은 맞추지도 않아
+//      되감김 틈 차이만큼 계속 벌어졌다. 흉내 확인은 ±0.08초만 봐서 놓쳤다.
+//    B가 무음인 동안에는 B의 자리를 옮기거나 빠르기(playbackRate)를 바꿔도 들리지 않는다 → 1초 넘게 어긋나면 옮기고,
+//    그 안쪽은 빠르기로 당긴다(iPad는 자리 옮기기가 0.3~0.6초 빗나간다). 화면이 꺼진 동안은 빠르기를 1로 두고
+//    (스크립트가 멈추면 바뀐 빠르기가 남는다) 크게 어긋날 때만 옮긴다.
 import { player } from './player.js';
 import { store } from './store.js';
 import { wavBlob, silentUrl, kv } from './util.js';
@@ -33,16 +37,20 @@ export const SOUNDS = [
 ];
 export const SOUND = Object.fromEntries(SOUNDS.map((s) => [s.id, s]));
 const DIRECT_SR = 44100;
-// 직접 재생 교차: A가 되감기는 자리 앞뒤 XF_QUIET초는 B만(되감김 틈이 여기 든다), 그 바깥 XF_FADE초 동안 A로 넘어온다.
-const XF_QUIET = 0.25, XF_FADE = 0.4, XF_GAP = 0.06;
+// 직접 재생 교차: A가 되감기는 자리 앞뒤 XF_QUIET초는 B만(되감김 틈이 여기 든다), 그 바깥 XF_FADE초 동안 세기(제곱)가
+// 곧게 A로 넘어온다(A² + B² = 1). B가 d초 어긋나도 세기 합은 1 ± d/XF_FADE 안(1초 어긋나도 −2 dB 안쪽).
+// XF_GAP: A가 되감길 때 멈추는 틈(Chrome 약 0.06초) — B는 되감기 뒤쪽에서 그만큼 늦게 빠진다.
+const XF_QUIET = 0.3, XF_FADE = 2.5, XF_GAP = 0.06;
+// B에 담는 소리는 A보다 XF_OFFSET초 뒤 부분. 넘겨주는 동안(2 × (XF_QUIET + XF_FADE) = 5.6초) A·B가 같은 소리를 내지 않으려면
+// 소리마다 반복 길이(소음 12, 풀벌레 30, 나머지 60·120초)로 나눈 나머지가 양쪽으로 5.6초보다 멀어야 한다: 18 → 6·18·18·18초
+const XF_OFFSET = 18;
 // 섞음 길이 최소값(초): 되감기(= 넘겨주기)가 1분에 한 번만 있게. 소음(12초 반복)도 60초로 이어 붙인다. 120의 약수
 const MIX_MIN = 60;
-// 새로 섞을 때 A를 이 자리(초)에서 시작한다: 되감기 교차에서 멀리, A 혼자 소리를 다 내는 곳
-const START_AT = 2.0;
-// B 맞추기: SYNC_FAR초 넘게 어긋나면 자리를 옮기고, SYNC_FINE초 넘으면 빠르기로 당긴다(SYNC_TAU초에 걸쳐, 최대 ±SYNC_RATE)
-const SYNC_FAR = 1.0, SYNC_FINE = 0.008, SYNC_TAU = 1.5, SYNC_RATE = 0.25;
-// B가 A보다 이만큼(초) 앞선 소리를 내게 맞춘다(교차 동안 둘이 서로 무관한 소리가 되게 — 위 교차 설명)
-const SYNC_AHEAD = 0.025;
+// 새로 섞을 때 A를 이 자리(초)에서 시작한다: 되감기 교차(앞뒤 2.8초)에서 멀리, A 혼자 소리를 다 내는 곳
+const START_AT = 3.5;
+// B 맞추기: SYNC_FAR초 넘게 어긋나면 자리를 옮기고, SYNC_FINE초 넘으면 빠르기로 당긴다(SYNC_TAU초에 걸쳐, 최대 ±SYNC_RATE).
+// 화면이 꺼진 동안은 SYNC_HIDDEN초 넘게 어긋날 때만 옮긴다(빠르기는 1)
+const SYNC_FAR = 1.0, SYNC_FINE = 0.02, SYNC_TAU = 1.5, SYNC_RATE = 0.25, SYNC_HIDDEN = 0.8;
 
 /** 직접 재생 기록(설정 → 재생 → 배경 소리 기록): 자리 옮김·멈춤·끊김을 최근 80개. iPad에서 소리가 출렁일 때 원인 찾기용 */
 export function ambLog(kind, o = {}) {
@@ -138,8 +146,9 @@ class Ambient extends EventTarget {
         for (const el of [this.els[1], this.els[3]]) { el.preservesPitch = false; el.webkitPreservesPitch = false; }
         this.pair = 0;
         this.mixTok = 0;
-        // 화면이 꺼지면 스크립트가 멈출 수 있다 → B 빠르기를 1로 돌려 둔다(바뀐 채 멈추면 계속 벌어진다)
-        document.addEventListener('visibilitychange', () => { if (document.hidden) this.rateB(1); });
+        // 화면이 꺼지면 스크립트가 멈출 수 있다 → B 빠르기를 1로 돌려 둔다(바뀐 채 멈추면 계속 벌어진다).
+        // 다시 켜지면 바로 맞춘다(꺼진 동안 벌어진 만큼)
+        document.addEventListener('visibilitychange', () => { if (document.hidden) this.rateB(1); else this.syncPair(); });
       }
       return;
     }
@@ -350,28 +359,26 @@ class Ambient extends EventTarget {
     const cont = old ? this.mixPos() : 0;
     const p0s = ((cont - START_AT) % secs + secs) % secs, p0 = Math.floor(p0s * sr) % n;
     const half = Math.floor(n / 2), quiet = Math.round(XF_QUIET * sr), fade = Math.round(XF_FADE * sr);
-    // A 파일 자리 t(표본)에서 넘겨받기 정도 u(0~1): 되감기는 자리(t = 0 = n) 앞뒤 quiet 동안 0, fade 동안 1로, 나머지 1.
-    // B 파일 자리 i는 A 파일 자리 (i + half)와 같은 소리를 담는다(B 시각 = A 시각 − half일 때 같은 소리, pairDrift).
-    // 같은 세기 교차(A = sin, B = cos). B는 일부러 SYNC_AHEAD초(25 ms) 앞선 자리에 맞춘다: 딱 맞으면 같은 소리가 겹쳐
-    // 교차 가운데서 +3 dB(갈색 소음처럼 낮은 소리는 몇 ms 어긋나도 그렇다), 25 ms면 서로 무관한 소리라 세기 합이 고르고
-    // 메아리로 들리기엔 짧다(0.4초 교차 동안만). 실제 파일로 재 보니 되감기 앞뒤 0.1초 창 −0.8/+0.5 dB 안쪽(amb_direct_check.py)
+    // A 파일 자리 t(표본)에서 A가 내는 세기 몫 u(0~1, 제곱 기준): 되감기는 자리(t = 0 = n) 앞뒤 quiet 동안 0, fade 동안 곧게 1로.
+    // B는 나머지 몫(1 − u)을 낸다. B 파일 자리 i는 A 파일 자리 (i + half)에 맞춰 돌고(pairDrift),
+    // 거기에 섞음의 XF_OFFSET초 뒤 부분을 담는다 — 둘은 서로 무관한 소리라 세기가 그대로 더해지고(A² + B² = 1), 같은 소리가
+    // 겹치지 않으니 메아리도 없다. 세기를 곧게 넘기면 어긋남 d초에서 합이 1 ± d/XF_FADE를 넘지 않는다(가장 덜 민감한 곡선)
     const uA = (t) => {
       const d = Math.min(t, n - t);
       return d < quiet ? 0 : d < quiet + fade ? (d - quiet) / fade : 1;
     };
-    const xf = (u) => Math.sin(u * Math.PI / 2);
     const AL = new Float32Array(n), AR = new Float32Array(n), BL = new Float32Array(n), BR = new Float32Array(n);
-    const edge = quiet + fade;
+    const edge = quiet + fade, shift = Math.round(XF_OFFSET * sr) % n;
     for (let t = 0; t < n; t++) {
-      const ca = (p0 + t) % n, ga = xf(uA(t));
+      const ca = (p0 + t) % n, ga = Math.sqrt(uA(t));
       AL[t] = L[ca] * ga; AR[t] = R[ca] * ga;
     }
     // B는 A 자리 −edge ~ +edge(되감기 앞뒤)에 맞는 곳만 채운다. 나머지는 0(무음).
-    // A는 되감길 때 잠깐 멈춰(Chrome 약 0.08초, iOS 수십 ms) 그 뒤로 그만큼 늦게 돈다 → B는 되감기 뒤쪽에서 XF_GAP초 늦게 빠진다
+    // A는 되감길 때 잠깐 멈춰(Chrome 약 0.06초, iOS 수십 ms) 그 뒤로 그만큼 늦게 돈다 → B는 되감기 뒤쪽에서 XF_GAP초 늦게 빠진다
     const gap = Math.round(XF_GAP * sr);
     for (let k = -edge; k <= edge + gap; k++) {
       const i = (k - half + 2 * n) % n, t = (k + n) % n, u = k < 0 ? uA(t) : k < gap ? 0 : uA(k - gap);
-      const gb = xf(1 - u), cb = (p0 + t) % n;
+      const gb = Math.sqrt(1 - u), cb = (p0 + t + shift) % n;
       BL[i] = L[cb] * gb; BR[i] = R[cb] * gb;
     }
     const urls = [URL.createObjectURL(wavBlob(AL, AR, sr)), URL.createObjectURL(wavBlob(BL, BR, sr))];
@@ -394,7 +401,7 @@ class Ambient extends EventTarget {
       el.addEventListener('seeked', () => res(), { once: true });
       setTimeout(res, 1500);
     });
-    const bAt = (START_AT - hs + SYNC_AHEAD + secs) % secs;
+    const bAt = (START_AT - hs + secs) % secs;
     Promise.all([ready(A), ready(B)]).then(() => Promise.all([seekTo(A, START_AT), seekTo(B, bAt)])).then(() => {
       if (tok !== this.mixTok) { urls.forEach((u) => URL.revokeObjectURL(u)); return; }
       ambLog('start', { secs, a: r2(A.currentTime), b: r2(B.currentTime), want: r2(bAt) });
@@ -432,11 +439,11 @@ class Ambient extends EventTarget {
     });
   }
 
-  /** 직접 재생: B가 맞출 자리(A와 같은 소리 + SYNC_AHEAD)보다 몇 초 앞인지(0이면 딱 맞음) */
+  /** 직접 재생: B가 맞출 자리(A 자리 − 반 바퀴)보다 몇 초 앞인지(0이면 딱 맞음) */
   pairDrift() {
     const m = this.mixOn;
     if (!m) return 0;
-    const n = m.secs, want = (m.A.currentTime - m.hs + SYNC_AHEAD + n) % n;
+    const n = m.secs, want = (m.A.currentTime - m.hs + n) % n;
     let d = (((m.B.currentTime - want) % n) + n) % n;
     if (d > n / 2) d -= n;
     return d;
@@ -448,21 +455,38 @@ class Ambient extends EventTarget {
     if (B && B.playbackRate !== r) { try { B.playbackRate = r; } catch { /* 못 바꾸는 기기 */ } }
   }
 
-  /** 0.5초마다: B가 A와 같은 소리 자리에 있는지 본다. B는 A가 되감기는 앞뒤 짧은 동안만 소리를 내므로,
+  /** 0.5초마다: B가 A 자리 − 반 바퀴에 있는지 본다. B는 A가 되감기는 앞뒤 동안만 소리를 내므로,
    *  그 밖(무음)에서는 자리를 옮기거나 빠르기를 바꿔도 들리지 않는다. 멈춘 쪽은 다시 튼다. */
   syncPair() {
     const m = this.mixOn;
     if (!m || m.A.paused && m.B.paused) return;
     if (m.A.paused) m.A.play().catch(() => {});
     if (m.B.paused) m.B.play().catch(() => {});
-    const n = m.secs, a = m.A.currentTime, edge = XF_QUIET + XF_FADE;
-    // B가 소리를 내는 자리(A 되감기 앞 edge + 여유 2초 ~ 뒤 edge + 0.3초), B 자신이 되감기는 자리(A가 반 바퀴) 근처는 건드리지 않는다
-    if (a < edge + XF_GAP + 0.3 || a > n - edge - 2 || Math.abs(a - m.hs) < 0.4 || document.hidden) { this.rateB(1); return; }
+    const n = m.secs, a = m.A.currentTime, b = m.B.currentTime, edge = XF_QUIET + XF_FADE, now = performance.now();
+    // 멈춘 표시 없이 시각이 그대로인 쪽(끊김)을 기록하고 다시 튼다 — 실제 기기에서 소리가 빠질 때 원인 찾기용
+    for (const [el, k, v] of [[m.A, 'A', a], [m.B, 'B', b]]) {
+      const st = (m.stuck ||= {})[k] ||= { v: -1, at: now, logged: false };
+      if (v !== st.v || el.paused) { st.v = v; st.at = now; st.logged = false; }
+      else if (now - st.at > 1500 && !st.logged) { st.logged = true; ambLog('stuck', { el: k, at: r2(v) }); el.play().catch(() => {}); }
+    }
+    // 건드려도 되는 때: A가 혼자 다 내는 자리(되감기 앞 edge + 2초 ~ 뒤 edge + 0.3초 바깥)이면서 B 자신도 무음인 자리.
+    // B 자신이 되감기는 자리(A가 반 바퀴) 근처도 건드리지 않는다
+    const bEq = (b + m.hs) % n, bLoud = Math.min(bEq, n - bEq) < edge + XF_GAP + 0.2;
+    if (a < edge + XF_GAP + 0.3 || a > n - edge - 2 || Math.abs(a - m.hs) < 0.4 || bLoud) { this.rateB(1); return; }
     const d = this.pairDrift();
+    if (document.hidden) {
+      // 화면이 꺼진 동안: 스크립트가 언제 멈출지 몰라 빠르기는 1로 두고, 크게 어긋났을 때만 옮긴다
+      this.rateB(1);
+      if (Math.abs(d) > SYNC_HIDDEN) {
+        ambLog('seek-B', { d: r2(d), hidden: 1 });
+        try { m.B.currentTime = (a - m.hs + 0.05 + n) % n; } catch { /* 아직 못 옮김 */ }
+      }
+      return;
+    }
     if (Math.abs(d) > SYNC_FAR) {
       this.rateB(1);
       ambLog('seek-B', { d: r2(d) });
-      try { m.B.currentTime = (a - m.hs + SYNC_AHEAD + 0.05 + n) % n; } catch { /* 아직 못 옮김 */ }
+      try { m.B.currentTime = (a - m.hs + 0.05 + n) % n; } catch { /* 아직 못 옮김 */ }
     } else if (Math.abs(d) > SYNC_FINE) {
       // B가 앞서면(d > 0) 느리게, 뒤지면 빠르게. SYNC_TAU초에 걸쳐 따라잡는다
       const r = 1 - Math.max(-SYNC_RATE, Math.min(SYNC_RATE, d / SYNC_TAU));

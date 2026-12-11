@@ -1,5 +1,6 @@
-// 직접 재생(iPhone·iPad) 배경 소리 점검: A·B 두 <audio>가 같은 소리 자리를 지키는지, B 자리 옮기기가 iPad처럼
-// 0.3~0.6초 빗나가도 빠르기로 맞추는지, 만든 A·B WAV를 받아 둔다(세기 분석은 amb_direct_check.py).
+// 직접 재생(iPhone·iPad) 배경 소리 점검: B가 A 자리 − 반 바퀴를 지키는지, B 자리 옮기기가 iPad처럼
+// 0.3~0.6초 빗나가도 빠르기로 맞추는지, 화면이 꺼진 동안 크게 벌어진 B를 옮기는지(빠르기는 1로),
+// 만든 A·B WAV를 받아 둔다(세기 분석은 amb_direct_check.py, 소리 전부는 amb_audit.cjs).
 //   (web 폴더에서) python -m http.server 8791 --bind 127.0.0.1
 //   node tools/test/amb_direct.cjs [소리 id=white] [지켜볼 초=75] [WAV 둘 폴더]
 const fs = require('fs');
@@ -57,9 +58,27 @@ async function unlock(page) {
     const r = await page.evaluate(() => { const a = window.__sp.ambient, m = a.mixOn; return { a: m.A.currentTime, b: m.B.currentTime, d: a.pairDrift(), rate: m.B.playbackRate, pa: m.A.paused, pb: m.B.paused }; });
     const s = (Date.now() - t0) / 1000;
     rows.push({ s, ...r });
-    if (firstGood === null && Math.abs(r.d) < 0.01) firstGood = s;
+    if (firstGood === null && Math.abs(r.d) < 0.025) firstGood = s;
     if (firstGood !== null && s > firstGood + 3) maxAfter = Math.max(maxAfter, Math.abs(r.d));
   }
+  // 화면이 꺼진 동안: B를 1.5초 벌려 놓고 document.hidden을 켠다 → 빠르기 1, B가 무음일 때 옮겨 SYNC_HIDDEN(0.8초) 안으로
+  await page.evaluate(() => {
+    window.__hid = true;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__hid });
+    document.dispatchEvent(new Event('visibilitychange'));
+    const m = window.__sp.ambient.mixOn;
+    window.__seekErr = false; m.B.currentTime = (m.B.currentTime + 1.5) % m.secs; window.__seekErr = true;
+  });
+  const hid = [];
+  for (let i = 0; i < 40; i++) {
+    await page.waitForTimeout(250);
+    hid.push(await page.evaluate(() => { const a = window.__sp.ambient; return { d: a.pairDrift(), rate: a.mixOn.B.playbackRate }; }));
+  }
+  const hidEnd = hid[hid.length - 1], rateNot1 = hid.filter((x) => x.rate !== 1).length;
+  console.log(`화면 꺼짐 흉내: 1.5초 벌림 → 10초 뒤 어긋남 ${(hidEnd.d * 1000).toFixed(0)} ms, 빠르기 1이 아니던 때 ${rateNot1}번`);
+  await page.evaluate(() => { window.__hid = false; document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(8000);
+  console.log(`화면 다시 켬 8초 뒤 어긋남 ${(await page.evaluate(() => window.__sp.ambient.pairDrift()) * 1000).toFixed(0)} ms`);
   const log = await page.evaluate(() => JSON.parse(localStorage.getItem('sp-amblog') || '[]').slice(-30));
   const seeks = await page.evaluate(() => window.__seeks);
   // 만든 A·B WAV를 받아 둔다
@@ -76,7 +95,7 @@ async function unlock(page) {
   fs.writeFileSync(path.join(outDir, `${id}-trace.json`), JSON.stringify({ rows, log, meta: { p0: wav.p0, secs: wav.secs, hs: wav.hs } }, null, 1));
   const sample = rows.filter((_, i) => i % 8 === 0).map((r) => `${r.s.toFixed(1)}s A ${r.a.toFixed(2)} d ${(r.d * 1000).toFixed(0)}ms rate ${r.rate}`);
   console.log(sample.join('\n'));
-  console.log(`자리 옮기기(빗나감 흉내) ${seeks}번, 10 ms 안으로 들어온 때 ${firstGood}s, 그 3초 뒤부터 최대 어긋남 ${(maxAfter * 1000).toFixed(1)} ms`);
+  console.log(`자리 옮기기(빗나감 흉내) ${seeks}번, 25 ms 안으로 들어온 때 ${firstGood}s, 그 3초 뒤부터 최대 어긋남 ${(maxAfter * 1000).toFixed(1)} ms`);
   console.log('기록:', log.map((e) => `${e.kind}${e.d != null ? ` d=${e.d}` : ''}`).join(' | '));
   console.log('오류:', errors.length ? errors.join(' / ') : '없음');
   await browser.close();

@@ -16,6 +16,33 @@ const rr = (a, b) => a + R() * (b - a);
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
+// 빗방울 고리가 들 수 있는 곳(보이는 물) 마스크(2026-12-11 사용자: 비를 켜면 곶의 나무 자리에도 빗방울 고리가 생긴다).
+// 예전엔 고리 자리를 물가 왼쪽 땅(곶·풀밭)까지 넓게 골랐고, 물가 나무·바위가 물 위로 걸친 곳도 가리지 않았다.
+// 이제 물(바다·개울)을 칠한 판에서, 그 위에 그리는 땅·바위·나무·덤불·풀을 본 그림과 같은 모양으로 지워 두고
+// 고리가 다 자란 크기까지 이 판 안에 들 때만 띄운다.
+const MASK = 0.5; // 마스크 배율(본 그림의 절반 해상도)
+function waterMask(w, h, path) {
+  const c = canvas(w * MASK, h * MASK), m = c.getContext('2d');
+  m.scale(MASK, MASK);
+  m.fillStyle = '#fff'; m.fill(path);
+  m.globalCompositeOperation = 'destination-out'; // 이 뒤로 그리는 것은 색과 상관없이 지운다
+  return m;
+}
+/** 본 그림(g)과 마스크(m)에 같은 난수로 그린다 — 나무·바위 모양이 둘에서 같게. 인자는 미리 계산해 둘 것 */
+function twin(g, m, rng, fn) {
+  const v = [];
+  fn(g, () => { const x = rng(); v.push(x); return x; });
+  let i = 0;
+  fn(m, () => (i < v.length ? v[i++] : 0.5));
+}
+function maskBits(m) {
+  const c = m.canvas, d = m.getImageData(0, 0, c.width, c.height).data, a = new Uint8Array(c.width * c.height);
+  for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3] > 200 ? 1 : 0;
+  return { a, w: c.width, h: c.height };
+}
+
+const RING_LIFE = 0.7, RING_MAX = 1 + 9 * RING_LIFE; // 빗방울 고리 수명(초)과 다 자란 크기 배율
+
 const IDS = ['white', 'pink', 'brown', 'rain', 'storm', 'waves', 'fire', 'wind', 'stream', 'night'];
 const NOISE_RGB = { white: [218, 224, 236], pink: [240, 172, 196], brown: [200, 146, 98] };
 
@@ -29,7 +56,7 @@ export class Cove {
     // ── 땅 모양 ──
     // 곶: 왼쪽에서 숲 덮인 언덕이 바다로 내려가 xE에서 수평선에 닿고, 물가가 P까지 내려온다.
     // 모래밭: P에서 오른쪽으로 물가(waterY), P에서 아래로 풀밭과의 경계(sandX). 풀밭은 그 왼쪽, 숲 가장자리(edgeY) 아래.
-    const xE = w * (portrait ? 0.3 : 0.38);
+    const xE = (this.xE = w * (portrait ? 0.3 : 0.38));
     const P = (this.P = [w * (portrait ? 0.4 : 0.47), yH + h * 0.095]);
     const topY = (x) => yH - h * 0.115 * Math.pow(1 - smooth(-0.05 * w, xE, x), 0.85) * (0.82 + 0.3 * fbm(nz, x / (w * 0.09), 4)) - 2 * s;
     const coastX = (y) => lerp(xE, P[0], Math.pow(clamp01((y - yH) / (P[1] - yH)), 0.8)) + fbm(nz, y / (9 * s) + 70, 3) * 5 * s;
@@ -76,6 +103,7 @@ export class Cove {
     for (let y = P[1]; y >= yH; y -= 4) seaPath.lineTo(coastX(y), y);
     seaPath.closePath();
     this.seaPath = seaPath;
+    const seaM = waterMask(w, h, seaPath);
     g.save(); g.clip(seaPath);
     g.fillStyle = vgrad(g, yH, P[1] + h * 0.08, [[0, '#8a6a86'], [0.12, '#5a5a82'], [0.45, '#2c3a62'], [1, '#18243e']]);
     g.fillRect(0, yH, w, h - yH);
@@ -137,6 +165,7 @@ export class Cove {
     g.restore();
     // 땅: 숲 밑바탕(짙음) → 풀밭
     g.fillStyle = '#0c1617'; g.fill(land);
+    seaM.fill(land);
     const meadow = new Path2D();
     meadow.moveTo(-4, h + 2);
     for (let x = -4; x <= P[0] + 4; x += 6) meadow.lineTo(x, Math.max(edgeY(x), yH));
@@ -157,7 +186,7 @@ export class Cove {
     for (let i = 0; i < 9; i++) {
       const y = lerp(yH + h * 0.02, P[1] + h * 0.01, r()), x = coastX(y) + (r() - 0.3) * 10 * s, k = (y - yH) / (P[1] - yH);
       const rw = (5 + 16 * k) * s * (0.6 + 0.7 * r());
-      rock(g, x, y, rw, rw * 0.6, { rng: r, light: '#5a5e74', color: '#33384a', dark: '#161a24', rim: 'rgba(210,220,255,0.12)' });
+      twin(g, seaM, r, (c, rng) => rock(c, x, y, rw, rw * 0.6, { rng, light: '#5a5e74', color: '#33384a', dark: '#161a24', rim: 'rgba(210,220,255,0.12)' }));
     }
     // 숲: 곶 등성이와 숲 가장자리를 따라 가문비(달빛은 오른쪽 위에서)
     const trees = [];
@@ -171,13 +200,13 @@ export class Cove {
       }
     }
     trees.sort((a, b) => a[1] - b[1]);
-    for (const [x, by, hh] of trees) spruce(g, x, by, hh, { rng: r, color: '#0a1416', lit: '#15262b', lightSide: 1, width: 0.27, trunk: '#070c0c' });
+    for (const [x, by, hh] of trees) twin(g, seaM, r, (c, rng) => spruce(c, x, by, hh, { rng, color: '#0a1416', lit: '#15262b', lightSide: 1, width: 0.27, trunk: '#070c0c' }));
     // 숲 가장자리 아래 덤불
     for (let x = -10; x < P[0]; x += (5 + r() * 9) * s) {
       const y = edgeY(x) + 2 * s, rad = (4 + r() * 9) * s;
       if (x > coastX(Math.min(y, P[1])) - rad) continue;
       g.fillStyle = r() < 0.5 ? '#0f1c1c' : '#132422';
-      g.beginPath(); g.ellipse(x, y, rad * 1.3, rad * 0.7, 0, Math.PI, 0); g.fill();
+      for (const c of [g, seaM]) { c.beginPath(); c.ellipse(x, y, rad * 1.3, rad * 0.7, 0, Math.PI, 0); c.fill(); }
     }
     // 모래밭 가장자리 갯그령(풀밭과 모래 사이)
     for (let y = P[1] + 4 * s; y < h; y += (3 + r() * 6) * s) {
@@ -217,6 +246,7 @@ export class Cove {
       g.restore();
     }
     grainOver(g, w, h, 0.03);
+    this.seaBits = maskBits(seaM);
     // 하늘 영역(구름·별·번개는 산과 숲 뒤로)
     const sky = new Path2D();
     sky.moveTo(-4, -4); sky.lineTo(w + 4, -4); sky.lineTo(w + 4, yH);
@@ -238,6 +268,7 @@ export class Cove {
     const water = new Path2D();
     water.moveTo(Le[0][0], Le[0][1]); for (const p of Le) water.lineTo(p[0], p[1]); for (let i = Re.length - 1; i >= 0; i--) water.lineTo(Re[i][0], Re[i][1]); water.closePath();
     this.brook = water;
+    const brM = waterMask(w, h, water);
     for (const pts of [Le, Re]) { // 젖은 둑
       for (let i = 1; i < pts.length; i++) {
         const k = bt(pts[i][1]);
@@ -269,8 +300,8 @@ export class Cove {
     for (const u of [-0.55, -0.1, 0.38]) cross.push([bcx(yc) + u * bhw(yc) + (r() - 0.5) * 8 * s, yc + (r() - 0.5) * 8 * s, (8 + 9 * r()) * s]);
     for (const [x, y, sz] of cross) {
       bgc.fillStyle = 'rgba(200,208,236,0.32)';
-      bgc.beginPath(); bgc.ellipse(x + sz * 0.2, y + sz * 0.5, sz * 1.5, sz * 0.45, 0, 0, TAU); bgc.fill();
-      rock(bgc, x, y, sz, sz * 0.6, { rng: r, light: '#6c7286', color: '#3a4054', dark: '#171c26', rim: 'rgba(210,220,255,0.14)' });
+      for (const c of [bgc, brM]) { c.beginPath(); c.ellipse(x + sz * 0.2, y + sz * 0.5, sz * 1.5, sz * 0.45, 0, 0, TAU); c.fill(); } // 흰 물살 위에는 고리가 안 보인다
+      twin(bgc, brM, r, (c, rng) => rock(c, x, y, sz, sz * 0.6, { rng, light: '#6c7286', color: '#3a4054', dark: '#171c26', rim: 'rgba(210,220,255,0.14)' }));
     }
     this.foamX = cross.map(([x]) => x);
     // 물가: 군데군데 돌, 물 위로 늘어진 풀(물가 선이 곧게 보이지 않게)
@@ -279,9 +310,12 @@ export class Cove {
         const t = bt(y), step = (3 + 16 * t) * s;
         if (r() < 0.16) {
           const yy = y + (r() - 0.5) * step, x = bcx(yy) + side * bside(yy, side) * (0.9 + 0.2 * r()), rw = (2 + 16 * t) * s * (0.5 + r());
-          rock(bgc, x, yy, rw, rw * 0.55, { rng: r, light: '#5c6278', color: '#333849', dark: '#141822', rim: 'rgba(210,220,255,0.08)' });
+          twin(bgc, brM, r, (c, rng) => rock(c, x, yy, rw, rw * 0.55, { rng, light: '#5c6278', color: '#333849', dark: '#141822', rim: 'rgba(210,220,255,0.08)' }));
         }
-        tuft(bgc, bcx(y) + side * bside(y, side) * (1.02 + 0.12 * r()), y + 2 * s, (3 + 26 * t) * s * (0.6 + 0.7 * r()), { rng: r, n: 7, color: ['#1a2b26', '#22372f', '#13211c', '#2a4036'][Math.floor(r() * 4)], width: Math.max(0.6, (0.6 + 1.2 * t) * s), lean: -side * 0.35 });
+        // 물 위로 늘어진 풀(난수는 예전과 같은 차례로 먼저 뽑는다: 자리 → 키 → 색)
+        const tx = bcx(y) + side * bside(y, side) * (1.02 + 0.12 * r()), th = (3 + 26 * t) * s * (0.6 + 0.7 * r());
+        const tc = ['#1a2b26', '#22372f', '#13211c', '#2a4036'][Math.floor(r() * 4)];
+        twin(bgc, brM, r, (c, rng) => tuft(c, tx, y + 2 * s, th, { rng, n: 7, color: tc, width: Math.max(0.6, (0.6 + 1.2 * t) * s), lean: -side * 0.35 }));
         y += step;
       }
     }
@@ -289,8 +323,9 @@ export class Cove {
     for (let i = 0; i < 6; i++) {
       const x = bcx(by0) + (r() - 0.5) * 34 * s, y = by0 + (r() - 0.2) * 6 * s, rad = (5 + r() * 7) * s;
       bgc.fillStyle = r() < 0.5 ? '#0f1c1c' : '#142522';
-      bgc.beginPath(); bgc.ellipse(x, y, rad * 1.4, rad * 0.8, 0, Math.PI, 0); bgc.fill();
+      for (const c of [bgc, brM]) { c.beginPath(); c.ellipse(x, y, rad * 1.4, rad * 0.8, 0, Math.PI, 0); c.fill(); }
     }
+    this.brookBits = maskBits(brM);
 
     // ── 구름(빗소리·천둥 번개): 하늘 폭의 1.6배 띠를 천천히 흘린다 ──
     const cw = Math.round(w * 1.6), chh = Math.round(yH * 1.05);
@@ -553,20 +588,25 @@ export class Cove {
     const rain = Math.min(1, A.rain + A.storm * 1.2);
     if (rain > 0.01) {
       const n = rain * 70 * dt * (w / 900);
+      // 고리는 보이는 물 위에만(땅·숲·물가 바위·개울 돌과 흰 물살·덤불 위에는 없음). 자리를 몇 번 다시 뽑아 수는 그대로
       for (let i = 0; i < n || (i === 0 && R() < n); i++) {
-        if (br > 0.4 && R() < 0.25) { const [x, y] = this.bpos(Math.pow(R(), 0.6), rr(-0.85, 0.85)); this.rings.push({ x, y, k: (y - this.by0) / (h - this.by0), age: 0 }); }
-        else {
-          const x = rr(this.P[0] - w * 0.1, w), y = rr(yH + 3 * s, this.waterY(x) - 2 * s);
-          this.rings.push({ x, y, k: clamp01((y - yH) / (P[1] + h * 0.07 - yH)), age: 0, sea: true });
+        const brookDrop = br > 0.4 && R() < 0.25;
+        for (let tries = 0; tries < 8; tries++) {
+          let x, y, k;
+          if (brookDrop) { [x, y] = this.bpos(Math.pow(R(), 0.6), rr(-0.85, 0.85)); k = (y - this.by0) / (h - this.by0); }
+          else { x = rr(this.xE - 4 * s, w); y = rr(yH + 3 * s, this.waterY(x) - 2 * s); k = clamp01((y - yH) / (P[1] + h * 0.07 - yH)); }
+          if (!this.ringFits(brookDrop ? this.brookBits : this.seaBits, x, y, RING_MAX * (0.4 + 1.4 * k) * s)) continue;
+          this.rings.push(brookDrop ? { x, y, k, age: 0 } : { x, y, k, age: 0, sea: true });
+          break;
         }
       }
     }
     if (this.rings.length) {
       g.lineWidth = Math.max(0.6, 0.8 * s);
-      this.rings = this.rings.filter((q) => (q.age += dt) < 0.7);
+      this.rings = this.rings.filter((q) => (q.age += dt) < RING_LIFE);
       for (const q of this.rings) {
         const rad = (1 + 9 * q.age) * (0.4 + 1.4 * q.k) * s;
-        g.strokeStyle = `rgba(210,220,250,${(0.4 * (1 - q.age / 0.7) * rain).toFixed(3)})`;
+        g.strokeStyle = `rgba(210,220,250,${(0.4 * (1 - q.age / RING_LIFE) * rain).toFixed(3)})`;
         g.beginPath(); g.ellipse(q.x, q.y, rad, rad * 0.32, 0, 0, TAU); g.stroke();
       }
     }
@@ -655,6 +695,20 @@ export class Cove {
   }
 
   bpos(t, u) { const y = this.by0 + (this.h - this.by0) * t; return [this.bcx(y) + u * this.bhw(y), y]; }
+
+  /** 물 마스크(바다·개울)에서 (x, y)가 보이는 물인지 */
+  waterAt(kind, x, y) {
+    const b = kind === 'sea' ? this.seaBits : kind === 'brook' ? this.brookBits : kind;
+    if (!b) return false;
+    const ix = Math.floor(x * MASK), iy = Math.floor(y * MASK);
+    return ix >= 0 && iy >= 0 && ix < b.w && iy < b.h && b.a[iy * b.w + ix] === 1;
+  }
+
+  /** 다 자란 고리(반지름 rad, 납작한 타원)가 가운데와 네 끝 모두 물 위에 드는지 */
+  ringFits(b, x, y, rad) {
+    const ry = rad * 0.32;
+    return this.waterAt(b, x, y) && this.waterAt(b, x - rad, y) && this.waterAt(b, x + rad, y) && this.waterAt(b, x, y - ry) && this.waterAt(b, x, y + ry);
+  }
 
   makeBolt(w) {
     const yH = this.yH;
