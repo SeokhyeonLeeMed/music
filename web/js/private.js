@@ -71,6 +71,16 @@ export function swWarm(file, shard = 0) {
   navigator.serviceWorker?.controller?.postMessage({ type: 'warm', file, shard });
 }
 
+/** 순공 기록 저장 계정(music/p/s.bin, tools/study/build_store.py): 비밀번호로 연 뒤에만. 없으면 null(기록은 이 기기에만) */
+export async function studyStore() {
+  if (!key) return null;
+  try {
+    const plain = await open(await getBin(BASE + 's.bin?v=' + Date.now()));
+    const txt = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    return JSON.parse(txt);
+  } catch { return null; }
+}
+
 /** 비밀번호가 걸려 있는가(k.json이 있으면) */
 export async function locked() {
   try {

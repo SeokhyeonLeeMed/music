@@ -45,6 +45,11 @@
       <button class="icon-btn" id="btn-theme" title="테마 바꾸기" data-icon="palette"></button>
       <button class="icon-btn" id="btn-focus" title="집중 화면 (F)" data-icon="expand"></button>
     </div>
+    <div class="study-hud" id="study-hud" hidden>
+      <div class="sh-top"><span class="sh-sub" id="sh-sub"></span><span class="sh-label">순공</span></div>
+      <div class="sh-time" id="sh-time">0:00:00</div>
+      <div class="sh-goal" id="sh-goal" hidden><span class="sh-gt" id="sh-gt"></span><span class="sh-track"><span class="sh-fill" id="sh-fill"></span></span></div>
+    </div>
     <div class="stage-visual" id="stage-visual"></div>
     <div class="np" id="np">
       <div class="np-composer" id="np-composer"></div>
@@ -54,6 +59,7 @@
     <div class="pomo" id="pomo" hidden>
       <div class="pomo-head">
         <span class="pomo-phase" id="pomo-phase">집중</span>
+        <select class="pomo-sub" id="pomo-sub" title="지금 공부하는 과목(순공 기록)"></select>
         <span class="pomo-dots" id="pomo-dots"></span>
       </div>
       <div class="pomo-time" id="pomo-time">25:00</div>
@@ -92,6 +98,7 @@
     </div>
     <div class="rows" id="rows" tabindex="0"></div>
     <div class="empty" id="empty" hidden></div>
+    <div class="study-view" id="study-view" hidden></div>
     <aside class="queue" id="queue" hidden>
       <div class="queue-head">
         <h2>재생 대기열</h2>

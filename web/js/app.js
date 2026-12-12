@@ -1,7 +1,7 @@
 // 시작점: 불러오기, 테마, 아래 재생 막대, 무대 그림 루프, 단축키, 파일 가져오기
 import { $, h, fmtTime, clamp, drag, surname, IS_IOS, kv } from './util.js';
 import { backend, detectBackend } from './backend.js';
-import { locked, tryRemembered, unlock, onArt } from './private.js';
+import { locked, tryRemembered, unlock, onArt, studyStore } from './private.js';
 import { hydrateIcons, setIcon } from './icons.js';
 import { store } from './store.js';
 import { player } from './player.js';
@@ -12,6 +12,8 @@ import { normView, ASMR_VIEWS } from './scenes.js';
 import { app, toast, openDialog, closeMenu, menuKey, menuOpen, closePopover, popoverOpen } from './ui.js';
 import * as list from './list.js';
 import * as dlg from './dialogs.js';
+import { study, today, hm } from './study.js';
+import * as studyView from './study-view.js';
 
 // 배포 판 번호: Pages 배포 때 .github/workflows/pages.yml이 커밋 번호로 바꾸고 version.txt를 만든다(로컬은 'dev')
 const BUILD = 'dev';
@@ -189,6 +191,43 @@ function renderPomo() {
   dots.title = `오늘 ${p.today || 0}번 집중`;
 }
 
+// ═════════ 순공 시간(study.js): 무대 위 표시·타이머 상자의 과목 ═════════
+let hudKey = '';
+function renderStudyHud() {
+  const cfg = store.s.settings.study;
+  const box = $('#study-hud');
+  box.hidden = !cfg.hud;
+  if (!cfg.hud) return;
+  const t = study.total(today());
+  const live = study.live?.();
+  const goal = study.goal * 60000;
+  const key = `${hm(t, true)}|${live ? live.sub || '-' : ''}|${goal}|${cfg.size}|${study.rev}`;
+  if (key === hudKey) return;
+  hudKey = key;
+  box.style.setProperty('--sh', String(Math.min(3, Math.max(0.6, Number(cfg.size) || 1))));
+  box.classList.toggle('live', !!live);
+  $('#sh-time').textContent = hm(t, true);
+  $('#sh-sub').textContent = live ? (live.sub ? study.name(live.sub) : '집중 중') : '';
+  $('#sh-goal').hidden = !goal;
+  if (goal) {
+    $('#sh-fill').style.width = `${Math.min(1, t / goal) * 100}%`;
+    $('#sh-gt').textContent = t >= goal ? `목표 ${hm(goal)} 채움` : `목표 ${hm(goal)}`;
+  }
+}
+app.renderStudyHud = () => { hudKey = ''; renderStudyHud(); };
+
+/** 집중 타이머 상자의 과목 고르기(과목이 없으면 숨김 — 과목 없이도 쓴다) */
+function fillPomoSub() {
+  const sel = $('#pomo-sub');
+  if (document.activeElement === sel) return;
+  const cur = store.s.pomodoro.subject || '';
+  const opts = [['', '과목 없음'], ...study.subjects().map((x) => [x.id, x.name])];
+  if (cur && !opts.some((o) => o[0] === cur)) opts.push([cur, study.name(cur)]);
+  sel.replaceChildren(...opts.map(([v, n]) => h('option', { value: v }, n)), h('option', { value: '__edit' }, '과목 편집…'));
+  sel.value = cur;
+  sel.hidden = !study.subjects().length && !cur;
+}
+
 // 내 곡 표지는 암호문을 풀어야 보인다 → 풀리면 지금 곡이면 다시 그린다
 onArt((file) => {
   list.artReady(file);
@@ -249,6 +288,12 @@ app.openPicker = dlg.openPicker;
 app.openTrackEditor = dlg.openTrackEditor;
 app.applyTheme = applyTheme;
 app.renderPomo = renderPomo;
+/** 공부 기록(오늘)을 연다 — 집중 화면이면 빠져나와 목록 자리를 보인다 */
+app.openStudy = () => {
+  if (store.s.ui.focus) toggleFocus(false);
+  studyView.showToday();
+  list.setView('study');
+};
 app.closeSideOverlay = () => document.getElementById('app').classList.remove('side-open');
 
 // ═════════ 파일 가져오기 ═════════
@@ -359,6 +404,12 @@ function bindBar() {
   $('#pomo-toggle').addEventListener('click', () => timers.toggle());
   $('#pomo-skip').addEventListener('click', () => timers.skip());
   $('#pomo-reset').addEventListener('click', () => timers.reset());
+  $('#pomo-sub').addEventListener('change', (e) => {
+    const v = e.target.value;
+    if (v === '__edit') { e.target.value = store.s.pomodoro.subject || ''; e.target.blur(); dlg.openSettings('study'); return; }
+    timers.setSubject(v || null);
+    e.target.blur();
+  });
   $('#pomo-close').addEventListener('click', () => { timers.reset(); store.s.ui.pomoVisible = false; store.save(); renderPomo(); });
   document.addEventListener('click', (e) => {
     const a = document.getElementById('app');
@@ -465,7 +516,7 @@ function loop(now) {
       ambient: stageKind === 'scene' ? ambientInfo : null,
     });
     renderTime();
-    if (now - lastPomo > 250) { lastPomo = now; if (!$('#pomo').hidden) renderPomo(); }
+    if (now - lastPomo > 250) { lastPomo = now; if (!$('#pomo').hidden) renderPomo(); renderStudyHud(); list.renderStudyCount(); }
   }
   requestAnimationFrame(loop);
 }
@@ -524,7 +575,11 @@ async function main() {
     return;
   }
   applyTheme();
+  ambient.prepare();
+  // 순공 기록을 모든 기기와 맞출 서버 계정(비밀번호로 연 뒤에만 풀림 — 없으면 이 기기에만 적힘)
+  studyStore().then((c) => { if (c) study.setRemote(c); });
   list.bindList();
+  studyView.bindStudyView();
   bindBar();
   bindKeys();
   bindDrop();
@@ -542,6 +597,15 @@ async function main() {
   });
   player.on('ended-all', () => toast('목록 끝까지 재생했습니다'));
   timers.on('change', renderPomo);
+  timers.on('change', fillPomoSub);
+  study.on('change', () => {
+    hudKey = '';
+    renderStudyHud();
+    list.renderStudyCount();
+    fillPomoSub();
+    if (store.s.view.type === 'study') studyView.render();
+  });
+  study.on('sync', () => studyView.renderMeta());
   ambient.on('change', onAmbientChange);
   timers.on('phase', () => {
     const p = store.s.pomodoro;
@@ -561,6 +625,8 @@ async function main() {
   renderNow();
   renderPlayState();
   renderPomo();
+  fillPomoSub();
+  renderStudyHud();
   if (store.s.ui.focus) toggleFocus(true);
   requestAnimationFrame(loop);
 
@@ -573,16 +639,17 @@ async function main() {
   if (backend.mode === 'browser') store.seedIfEmpty();
   if (store.firstRun && store.lib.tracks.length && kv.ok) toast('처음 켰습니다. 곡을 두 번 누르면 재생됩니다');
   if (backend.mode === 'browser' && !kv.ok) toast('이 기기에서는 플레이리스트·설정이 저장되지 않습니다', { label: '까닭', run: storageHelp });
-  window.__sp = { store, player, timers, ambient, applyTheme, get stage() { return stage; } };
+  window.__sp = { store, player, timers, ambient, study, applyTheme, get stage() { return stage; } };
   watchVersion();
 }
 
 /** 홈 화면 앱(iPad 등)은 며칠씩 다시 읽지 않고 옛 코드로 돈다 — 그러면 새 곡 목록과 어긋난다(옛 코드는 새 저장소 곡을 못 찾음).
- *  화면으로 돌아올 때·30분마다 version.txt를 보고, 새 판이 있고 재생 중이 아니면 새 주소(?v=)로 다시 연다(캐시된 index.html을 피해서). */
+ *  화면으로 돌아올 때·30분마다 version.txt를 보고, 새 판이 있고 재생 중이 아니면 새 주소(?v=)로 다시 연다(캐시된 index.html을 피해서).
+ *  배경 소리가 나거나 집중 타이머가 도는 동안도 다시 열지 않는다(다시 열면 iOS는 누르기 전까지 소리를 못 낸다 — 2026-12-12) */
 function watchVersion() {
   if (BUILD === 'dev') return;
   const check = async () => {
-    if (document.hidden || player.playing) return;
+    if (document.hidden || player.playing || ambient.active().length || store.s.pomodoro.running) return;
     try {
       const r = await fetch('version.txt', { cache: 'no-store' });
       const v = r.ok ? (await r.text()).trim() : '';

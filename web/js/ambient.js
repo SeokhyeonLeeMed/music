@@ -19,6 +19,11 @@
 //    B가 무음인 동안에는 B의 자리를 옮기거나 빠르기(playbackRate)를 바꿔도 들리지 않는다 → 1초 넘게 어긋나면 옮기고,
 //    그 안쪽은 빠르기로 당긴다(iPad는 자리 옮기기가 0.3~0.6초 빗나간다). 화면이 꺼진 동안은 빠르기를 1로 두고
 //    (스크립트가 멈추면 바뀐 빠르기가 남는다) 크게 어긋날 때만 옮긴다.
+//  - 이어 틀기(2026-12-12부터 기본, 'stream'): 위 A·B 방식도 실제 iPad에서 B가 0초에 멈춘 채(멈춤 표시 없이 시각 0, 자리를 옮겨도
+//    0으로 돌아옴) 다시 돌지 않아 1~2분마다 A의 무음 구간이 그대로 들렸다(12-12 사용자 기록). 원인이 B의 되감기·자리 옮기기·blob
+//    읽기·빠르기 중 무엇이든 피하도록, 이제 되감기 자체를 없앤다: 섞은 한 바퀴를 서비스 워커(sw.js)에 넘기면 그 바퀴를 이어 붙인
+//    약 3.4시간짜리 WAV를 amb/<id>.wav로 내주고, <audio> 하나가 처음부터 끝까지 그대로 돈다(자리 옮기기·빠르기 바꾸기 없음).
+//    서비스 워커를 못 쓰면 A·B('pair'), A·B에서 B가 죽으면 한 바퀴 WAV 하나를 <audio loop>로('solo', 되감김 틈만 남음).
 import { player } from './player.js';
 import { store } from './store.js';
 import { wavBlob, silentUrl, kv } from './util.js';
@@ -52,16 +57,42 @@ const START_AT = 3.5;
 // 화면이 꺼진 동안은 SYNC_HIDDEN초 넘게 어긋날 때만 옮긴다(빠르기는 1)
 const SYNC_FAR = 1.0, SYNC_FINE = 0.02, SYNC_TAU = 1.5, SYNC_RATE = 0.25, SYNC_HIDDEN = 0.8;
 
-/** 직접 재생 기록(설정 → 재생 → 배경 소리 기록): 자리 옮김·멈춤·끊김을 최근 80개. iPad에서 소리가 출렁일 때 원인 찾기용 */
+/** 직접 재생 기록(설정 → 재생 → 배경 소리 기록): 틀기·자리 옮김·멈춤·끊김을 최근 150개. iPad에서 소리가 출렁일 때 원인 찾기용 */
 export function ambLog(kind, o = {}) {
   try {
     const L = kv.json('sp-amblog', []);
     L.push({ t: Date.now(), kind, ...o });
-    kv.set('sp-amblog', JSON.stringify(L.slice(-80)));
+    kv.set('sp-amblog', JSON.stringify(L.slice(-150)));
   } catch { /* 저장 못 해도 됨 */ }
 }
 const r2 = (x) => Math.round(x * 100) / 100;
 const REC_DIR = new URL('../ambient/', import.meta.url);
+const s16 = (x) => (x >= 1 ? 32767 : x <= -1 ? -32767 : Math.round(x * 32767));
+const MODES = ['stream', 'pair', 'solo'];
+
+/** 서비스 워커가 이 화면을 맡고 있는가(처음 등록한 직후면 맡을 때까지 잠깐 기다린다) */
+async function swReady() {
+  const sw = navigator.serviceWorker;
+  if (!sw || !window.isSecureContext) return false;
+  if (sw.controller) return true;
+  const reg = await sw.getRegistration().catch(() => null);
+  if (!reg) return false;
+  return new Promise((res) => {
+    const t = setTimeout(() => res(!!sw.controller), 2500);
+    sw.addEventListener('controllerchange', () => { clearTimeout(t); res(true); }, { once: true });
+  });
+}
+/** 섞은 한 바퀴(16비트 스테레오)를 서비스 워커에 넘긴다. 받았다는 답이 오면 true */
+function swPut(id, sr, buf) {
+  const c = navigator.serviceWorker?.controller;
+  if (!c) return Promise.resolve(false);
+  return new Promise((res) => {
+    const ch = new MessageChannel();
+    const t = setTimeout(() => res(false), 4000);
+    ch.port1.onmessage = (e) => { clearTimeout(t); res(!!e.data?.ok); };
+    try { c.postMessage({ type: 'amb-put', id, sr, pcm: buf }, [ch.port2, buf]); } catch { clearTimeout(t); res(false); }
+  });
+}
 
 /** 끝(fade만큼)을 앞에 같은 세기로 겹쳐 이음매 없는 n개짜리 반복을 만든다 */
 function loopify(ch, off, n, fade) {
@@ -119,6 +150,12 @@ class Ambient extends EventTarget {
   get direct() { return player.direct; }
   vol(id) { return this.cfg.vol[id] ?? 0.6; }
   gainOf(id) { const v = this.vol(id); return v * v * 1.6; }
+
+  /** 시작할 때: 직접 재생이면 이어 틀기용 서비스 워커를 등록해 둔다(소리를 켜기 전에 이 화면을 맡도록) */
+  prepare() {
+    if (!this.direct || !('serviceWorker' in navigator) || !window.isSecureContext) return;
+    navigator.serviceWorker.register('sw.js').catch((e) => ambLog('sw-fail', { msg: String(e?.message || e).slice(0, 80) }));
+  }
 
   ensure() {
     if (this.direct) {
@@ -325,10 +362,10 @@ class Ambient extends EventTarget {
   /** 직접 재생: 켠 소리를 하나로 섞어 <audio loop>에 건다(크기를 바꿀 때는 손을 뗀 뒤 한 번만) */
   mix(now) {
     clearTimeout(this.mixTimer);
-    this.mixTimer = setTimeout(() => this.mixNow(), now ? 0 : 350);
+    this.mixTimer = setTimeout(() => this.mixNow().catch((e) => ambLog('mix-fail', { msg: String(e?.message || e).slice(0, 80) })), now ? 0 : 350);
   }
 
-  mixNow() {
+  async mixNow() {
     const act = [...this.voices.entries()];
     const els = this.els;
     if (!els) return;
@@ -338,7 +375,7 @@ class Ambient extends EventTarget {
       const m = this.mixOn;
       this.mixOn = null; // 먼저 비워야 pause 처리기가 다시 틀지 않는다
       for (const el of els) el.pause();
-      if (m) m.urls.forEach((u) => URL.revokeObjectURL(u));
+      if (m) this.release(m);
       return;
     }
     // 섞은 길이 = 켠 소리 중 가장 긴 반복, 적어도 MIX_MIN초(모두 120초의 약수라 서로 맞물린다)
@@ -354,9 +391,132 @@ class Ambient extends EventTarget {
       }
     }
     for (let i = 0; i < n; i++) { L[i] = Math.tanh(L[i]); R[i] = Math.tanh(R[i]); } // 여럿 겹쳐도 찢어지지 않게
-    // 이어 듣던 자리(소리마다 반복 길이가 새 길이의 약수라 같은 자리에서 이어진다). A는 START_AT초에서 그 자리를 낸다
+    // 이어 듣던 자리(소리마다 반복 길이가 새 길이의 약수라 같은 자리에서 이어진다)
     const old = this.mixOn;
     const cont = old ? this.mixPos() : 0;
+    const tok = ++this.mixTok;
+    const forced = kv.get('sp-amb-mode'); // 시험용: stream·pair·solo
+    let mode = MODES.includes(forced) ? forced : this.swBad ? (this.abSolo ? 'solo' : 'pair') : 'stream';
+    if (mode === 'stream' && !(await swReady())) mode = this.abSolo ? 'solo' : 'pair';
+    if (tok !== this.mixTok) return;
+    if (mode === 'pair') this.startPair(L, R, secs, cont, old, tok);
+    else await this.startSingle(mode, L, R, secs, cont, old, tok);
+  }
+
+  /** 다 쓴 섞음을 놓는다(blob 주소). 서비스 워커 쪽은 최근 3개만 남기므로 따로 지우지 않는다 */
+  release(m) {
+    if (m.released) return;
+    m.released = true;
+    (m.urls || []).forEach((u) => URL.revokeObjectURL(u));
+  }
+
+  /** 새 섞음이 소리를 내기 시작했을 때 옛 것을 멈춘다(새 것이 같은 <audio>를 쓰면 그대로) */
+  retire(o) {
+    const cur = this.mixOn;
+    if (o.A !== cur?.A && o.A !== cur?.B) o.A.pause();
+    if (o.B && o.B !== cur?.A && o.B !== cur?.B) { o.B.pause(); o.B.playbackRate = 1; }
+    this.release(o);
+  }
+
+  /** <audio> 하나로: 'stream' = 서비스 워커의 긴 WAV(되감기 없음), 'solo' = 한 바퀴 WAV를 <audio loop>로(되감김 틈만).
+   *  섞음은 지금 듣던 자리(cont)부터 시작하게 돌려 담아 자리 옮기기 없이 처음부터 튼다 */
+  async startSingle(mode, L, R, secs, cont, old, tok) {
+    const sr = DIRECT_SR, n = L.length, p0 = Math.floor(cont * sr) % n;
+    let src, id = null;
+    const urls = [];
+    if (mode === 'stream') {
+      const pcm = new Int16Array(n * 2);
+      for (let t = 0, j = p0; t < n; t++, j++) {
+        if (j >= n) j -= n;
+        pcm[2 * t] = s16(L[j]);
+        pcm[2 * t + 1] = s16(R[j]);
+      }
+      id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const ok = await swPut(id, sr, pcm.buffer);
+      if (tok !== this.mixTok) return;
+      if (!ok) {
+        this.swBad = true;
+        ambLog('stream-fail', { why: 'sw' });
+        mode = this.abSolo ? 'solo' : 'pair';
+        if (mode === 'pair') { this.startPair(L, R, secs, cont, old, tok); return; }
+      } else src = `amb/${id}.wav`;
+    }
+    if (mode === 'solo') {
+      const AL = new Float32Array(n), AR = new Float32Array(n);
+      for (let t = 0, j = p0; t < n; t++, j++) { if (j >= n) j -= n; AL[t] = L[j]; AR[t] = R[j]; }
+      src = URL.createObjectURL(wavBlob(AL, AR, sr));
+      urls.push(src);
+    }
+    const pair = old ? 1 - old.pair : this.pair;
+    const A = this.els[pair * 2];
+    A.loop = true;
+    A.playbackRate = 1;
+    A.src = src;
+    let playErr = '';
+    A.play().catch((e) => { playErr = String(e?.name || e); ambLog('play-fail', { el: 'A', mode, msg: playErr }); });
+    const m = { mode, A, B: null, urls, id, src, p0: cont, secs, pair, hs: 0 };
+    this.mixOn = m;
+    this.pair = pair;
+    clearInterval(this.syncTimer);
+    this.syncTimer = setInterval(() => this.watchOne(), 1000);
+    // 새 <audio>의 시각이 실제로 흐르기 시작하면 옛 것을 멈춘다. 8초 안에 못 돌면(서비스 워커가 주소를 못 내줌 등)
+    // 옛 것으로 돌아가 다음 방식으로 다시 섞는다. 재생 허락이 없어 막힌 것이면 방식은 그대로 두고 옛 것을 계속 튼다
+    let tries = 0, lastA = -1;
+    const watch = () => {
+      if (tok !== this.mixTok) { if (old) this.release(old); return; } // 더 새 섞음이 넘겨받음
+      const a = A.currentTime, moving = lastA >= 0 && a !== lastA;
+      lastA = a;
+      if (!A.paused && moving) {
+        m.started = true;
+        ambLog('start', { mode, secs, a: r2(a) });
+        if (old) this.retire(old);
+        return;
+      }
+      const failed = !!A.error || A.networkState === 3;
+      if (!failed && ++tries <= 160) { setTimeout(watch, 50); return; }
+      const blocked = !failed && playErr === 'NotAllowedError';
+      ambLog(blocked ? 'blocked' : `${mode}-fail`, { err: A.error?.code || 0, ns: A.networkState, rs: A.readyState, play: playErr });
+      this.mixOn = old && !old.released ? old : null;
+      if (this.mixOn !== m) A.pause();
+      this.release(m);
+      if (!this.mixOn) clearInterval(this.syncTimer);
+      else { clearInterval(this.syncTimer); this.syncTimer = setInterval(() => (this.mixOn?.mode === 'pair' ? this.syncPair() : this.watchOne()), this.mixOn.mode === 'pair' ? 500 : 1000); }
+      if (blocked) return;
+      if (mode === 'stream') this.swBad = true; else this.abSolo = false;
+      this.mix(true);
+    };
+    setTimeout(watch, 50);
+  }
+
+  /** 하나로 틀 때 1초마다: 멈췄으면 다시 틀고, 멈춤 표시 없이 시각이 그대로면(끊김) 기록하고 다시 틀고,
+   *  6초 넘게 그대로면 같은 자리에서 다시 받는다(5번까지) */
+  watchOne() {
+    const m = this.mixOn;
+    if (!m || m.mode === 'pair' || !m.started) return; // 처음 틀 때는 startSingle이 지켜본다
+    const A = m.A, now = performance.now(), a = A.currentTime;
+    if (A.paused) { A.play().catch(() => {}); return; }
+    const st = (m.st ||= { v: a, at: now, logged: false, reloads: 0 });
+    if (a !== st.v) { st.v = a; st.at = now; st.logged = false; return; }
+    const still = now - st.at;
+    if (still > 2000 && !st.logged) {
+      st.logged = true;
+      ambLog('stuck', { el: 'A', mode: m.mode, at: r2(a), rs: A.readyState, ns: A.networkState, err: A.error?.code || 0, hidden: document.hidden ? 1 : 0 });
+      A.play().catch(() => {});
+    } else if (still > 6000 && st.reloads < 5) {
+      st.reloads++;
+      st.at = now;
+      st.logged = false;
+      ambLog('reload', { mode: m.mode, at: r2(a), n: st.reloads });
+      A.addEventListener('loadedmetadata', () => { try { A.currentTime = a; } catch { /* 처음부터 */ } A.play().catch(() => {}); }, { once: true });
+      if (m.mode === 'stream') A.src = `${m.src}?r=${st.reloads}`;
+      else A.load();
+      A.play().catch(() => {});
+    }
+  }
+
+  /** A·B 두 재생기(서비스 워커를 못 쓸 때) */
+  startPair(L, R, secs, cont, old, tok) {
+    const els = this.els, sr = DIRECT_SR, n = L.length;
     const p0s = ((cont - START_AT) % secs + secs) % secs, p0 = Math.floor(p0s * sr) % n;
     const half = Math.floor(n / 2), quiet = Math.round(XF_QUIET * sr), fade = Math.round(XF_FADE * sr);
     // A 파일 자리 t(표본)에서 A가 내는 세기 몫 u(0~1, 제곱 기준): 되감기는 자리(t = 0 = n) 앞뒤 quiet 동안 0, fade 동안 곧게 1로.
@@ -387,7 +547,6 @@ class Ambient extends EventTarget {
     A.loop = B.loop = true;
     A.src = urls[0]; B.src = urls[1];
     B.playbackRate = 1;
-    const tok = ++this.mixTok;
     const hs = half / sr;
     const ready = (el) => new Promise((res) => {
       if (el.readyState >= 1) { res(); return; }
@@ -404,10 +563,10 @@ class Ambient extends EventTarget {
     const bAt = (START_AT - hs + secs) % secs;
     Promise.all([ready(A), ready(B)]).then(() => Promise.all([seekTo(A, START_AT), seekTo(B, bAt)])).then(() => {
       if (tok !== this.mixTok) { urls.forEach((u) => URL.revokeObjectURL(u)); return; }
-      ambLog('start', { secs, a: r2(A.currentTime), b: r2(B.currentTime), want: r2(bAt) });
+      ambLog('start', { mode: 'pair', secs, a: r2(A.currentTime), b: r2(B.currentTime), want: r2(bAt) });
       A.play().catch((e) => ambLog('play-fail', { el: 'A', msg: String(e?.name || e) }));
       B.play().catch((e) => ambLog('play-fail', { el: 'B', msg: String(e?.name || e) }));
-      this.mixOn = { A, B, urls, p0: p0s, secs, pair, hs };
+      this.mixOn = { mode: 'pair', A, B, urls, p0: p0s, secs, pair, hs };
       this.pair = pair;
       clearInterval(this.syncTimer);
       this.syncTimer = setInterval(() => this.syncPair(), 500);
@@ -416,12 +575,11 @@ class Ambient extends EventTarget {
       const stopOld = () => {
         if (done) return;
         done = true;
-        if (this.mixOn?.A !== old.A) { old.A.pause(); old.B.pause(); old.B.playbackRate = 1; }
-        old.urls.forEach((u) => URL.revokeObjectURL(u));
+        this.retire(old);
       };
       const watch = () => {
         if (tok !== this.mixTok) { // 더 새 섞음이 그 자리를 넘겨받음
-          if (!done) { done = true; old.urls.forEach((u) => URL.revokeObjectURL(u)); }
+          if (!done) { done = true; this.release(old); }
           return;
         }
         if (++tries > 60) { stopOld(); return; }
@@ -442,7 +600,7 @@ class Ambient extends EventTarget {
   /** 직접 재생: B가 맞출 자리(A 자리 − 반 바퀴)보다 몇 초 앞인지(0이면 딱 맞음) */
   pairDrift() {
     const m = this.mixOn;
-    if (!m) return 0;
+    if (!m || !m.B) return 0;
     const n = m.secs, want = (m.A.currentTime - m.hs + n) % n;
     let d = (((m.B.currentTime - want) % n) + n) % n;
     if (d > n / 2) d -= n;
@@ -459,7 +617,7 @@ class Ambient extends EventTarget {
    *  그 밖(무음)에서는 자리를 옮기거나 빠르기를 바꿔도 들리지 않는다. 멈춘 쪽은 다시 튼다. */
   syncPair() {
     const m = this.mixOn;
-    if (!m || m.A.paused && m.B.paused) return;
+    if (!m || m.mode !== 'pair' || m.A.paused && m.B.paused) return;
     if (m.A.paused) m.A.play().catch(() => {});
     if (m.B.paused) m.B.play().catch(() => {});
     const n = m.secs, a = m.A.currentTime, b = m.B.currentTime, edge = XF_QUIET + XF_FADE, now = performance.now();
@@ -467,32 +625,42 @@ class Ambient extends EventTarget {
     for (const [el, k, v] of [[m.A, 'A', a], [m.B, 'B', b]]) {
       const st = (m.stuck ||= {})[k] ||= { v: -1, at: now, logged: false };
       if (v !== st.v || el.paused) { st.v = v; st.at = now; st.logged = false; }
-      else if (now - st.at > 1500 && !st.logged) { st.logged = true; ambLog('stuck', { el: k, at: r2(v) }); el.play().catch(() => {}); }
+      else if (now - st.at > 1500 && !st.logged) { st.logged = true; ambLog('stuck', { el: k, at: r2(v), rs: el.readyState, ns: el.networkState, hidden: document.hidden ? 1 : 0 }); el.play().catch(() => {}); }
+      else if (k === 'B' && now - st.at > 5000) { this.bDead(m, 'stuck', v); return; }
     }
     // 건드려도 되는 때: A가 혼자 다 내는 자리(되감기 앞 edge + 2초 ~ 뒤 edge + 0.3초 바깥)이면서 B 자신도 무음인 자리.
     // B 자신이 되감기는 자리(A가 반 바퀴) 근처도 건드리지 않는다
     const bEq = (b + m.hs) % n, bLoud = Math.min(bEq, n - bEq) < edge + XF_GAP + 0.2;
     if (a < edge + XF_GAP + 0.3 || a > n - edge - 2 || Math.abs(a - m.hs) < 0.4 || bLoud) { this.rateB(1); return; }
     const d = this.pairDrift();
-    if (document.hidden) {
-      // 화면이 꺼진 동안: 스크립트가 언제 멈출지 몰라 빠르기는 1로 두고, 크게 어긋났을 때만 옮긴다
+    // 화면이 꺼진 동안은 스크립트가 언제 멈출지 몰라 빠르기를 1로 두고, 크게 어긋났을 때만 옮긴다.
+    // 옮겨도 4번 내리 그대로면 B가 죽은 것(12-12 iPad: 시각 0에서 안 움직임) → 하나로 튼다
+    const far = document.hidden ? SYNC_HIDDEN : SYNC_FAR;
+    if (Math.abs(d) > far) {
       this.rateB(1);
-      if (Math.abs(d) > SYNC_HIDDEN) {
-        ambLog('seek-B', { d: r2(d), hidden: 1 });
-        try { m.B.currentTime = (a - m.hs + 0.05 + n) % n; } catch { /* 아직 못 옮김 */ }
-      }
+      m.seekN = (m.seekN || 0) + 1;
+      if (m.seekN >= 4) { this.bDead(m, 'seek', b, d); return; }
+      if (m.seekN === 1) ambLog('seek-B', { d: r2(d), ...(document.hidden ? { hidden: 1 } : {}) });
+      try { m.B.currentTime = (a - m.hs + 0.05 + n) % n; } catch { /* 아직 못 옮김 */ }
       return;
     }
-    if (Math.abs(d) > SYNC_FAR) {
-      this.rateB(1);
-      ambLog('seek-B', { d: r2(d) });
-      try { m.B.currentTime = (a - m.hs + 0.05 + n) % n; } catch { /* 아직 못 옮김 */ }
-    } else if (Math.abs(d) > SYNC_FINE) {
+    m.seekN = 0;
+    if (document.hidden) { this.rateB(1); return; }
+    if (Math.abs(d) > SYNC_FINE) {
       // B가 앞서면(d > 0) 느리게, 뒤지면 빠르게. SYNC_TAU초에 걸쳐 따라잡는다
       const r = 1 - Math.max(-SYNC_RATE, Math.min(SYNC_RATE, d / SYNC_TAU));
       if (Math.abs(d) > 0.05 && m.B.playbackRate === 1) ambLog('nudge-B', { d: r2(d) });
       this.rateB(Math.round(r * 1000) / 1000);
     } else this.rateB(1);
+  }
+
+  /** A·B에서 B가 돌지 않는다: A의 무음 구간이 1분마다 그대로 들리므로 한 바퀴 WAV 하나(되감김 틈만 남음)로 바꾼다 */
+  bDead(m, why, b, d) {
+    if (m.dead) return;
+    m.dead = true;
+    ambLog('B-dead', { why, at: r2(b), ...(d != null ? { d: r2(d) } : {}), rs: m.B.readyState, ns: m.B.networkState });
+    this.abSolo = true;
+    this.mix(true);
   }
 
   /** 직접 재생: 지금 섞음 안에서 듣고 있는 자리(초) */

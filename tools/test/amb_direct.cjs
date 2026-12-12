@@ -42,7 +42,8 @@ async function unlock(page) {
   await page.goto(SITE);
   await unlock(page);
   await page.waitForFunction(() => window.__sp);
-  await page.evaluate(() => { window.__sp.store.s.settings.audioMode = 'element'; window.__sp.store.save(); window.__sp.store.save.flush?.(); });
+  // A·B 방식을 직접 고른다(2026-12-12부터 기본은 서비스 워커 이어 틀기 — amb_stream.cjs)
+  await page.evaluate(() => { window.__sp.store.s.settings.audioMode = 'element'; window.__sp.store.save(); window.__sp.store.save.flush?.(); localStorage.setItem('sp-amb-mode', 'pair'); });
   await page.waitForTimeout(800);
   await page.reload();
   await unlock(page);

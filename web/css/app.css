@@ -468,3 +468,141 @@ kbd { font-family: var(--font-num); font-size: 11px; border: 1px solid var(--lin
 .lock-btn { width: 100%; height: 40px; font-size: 14px; font-weight: 600; color: #1a130c; background: #d6a04f; border: 0; border-radius: 2px; cursor: pointer; }
 .lock-btn:disabled { opacity: 0.6; cursor: default; }
 .lock-err { min-height: 1.2em; margin: 0; font-size: 13px; color: #e0785a; }
+
+/* ── 순공 시간: 무대 위 표시(크기 --sh는 설정 → 공부) ── */
+.study-hud { position: absolute; top: 54px; right: 28px; z-index: 2; pointer-events: none; text-align: right;
+             --sh: 1; font-size: calc(12px * var(--sh)); color: var(--fg-2); line-height: 1.3; }
+.sh-top { display: flex; justify-content: flex-end; align-items: baseline; gap: .6em; letter-spacing: .04em; }
+.sh-label { font-weight: 600; color: var(--accent); }
+.study-hud.live .sh-label::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-right: .45em;
+                                    background: currentColor; vertical-align: .08em; }
+.sh-sub { max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-time { font-family: var(--font-num); font-size: calc(30px * var(--sh)); font-weight: 500; color: var(--fg-2); line-height: 1.1;
+           font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.study-hud.live .sh-time { color: var(--fg); }
+.sh-goal { display: flex; align-items: center; justify-content: flex-end; gap: .6em; margin-top: .35em; }
+.sh-gt { font-family: var(--font-num); font-size: .92em; }
+.sh-track { display: block; width: calc(90px * var(--sh)); height: max(2px, calc(3px * var(--sh))); background: var(--line); }
+.sh-fill { display: block; height: 100%; background: var(--accent); }
+.stage.scene-mode .study-hud { --fg: #fff; --fg-2: rgba(255,255,255,.82); --line: rgba(255,255,255,.28); text-shadow: 0 1px 10px rgba(0,0,0,.45); }
+.stage.scene-mode .sh-label { color: #cfe3f5; }
+/* 풍경이 아닌 무대(턴테이블·카세트·모던)는 그림 위에 겹치지 않게 그림 위 오른쪽 줄에 둔다 */
+.stage:not(.scene-mode) .study-hud { position: relative; top: auto; right: auto; align-self: flex-end; flex: none; margin: -6px 0 8px; }
+@media (max-width: 860px) { .stage.scene-mode .study-hud { top: 46px; right: 16px; } .stage:not(.scene-mode) .study-hud { margin: 4px 0 6px; } }
+
+/* 집중 타이머 상자의 과목 */
+.pomo-sub { appearance: none; -webkit-appearance: none; border: 0; border-left: 1px solid var(--line-strong); border-radius: 0;
+            background: none; color: var(--fg-2); font-size: 12px; height: 18px; padding: 0 4px 0 8px; margin: 0 auto 0 8px;
+            max-width: 170px; text-overflow: ellipsis; cursor: pointer; }
+.pomo-sub:hover { color: var(--fg); }
+.pomo-sub option { color: var(--fg); background: var(--panel); }
+
+/* ── 공부 기록(목록 자리, study-view.js) ── */
+.study-view { flex: 1; min-height: 0; overflow-y: auto; position: relative; padding: 14px 20px 32px; }
+.sv-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sv-modes button { min-width: 46px; }
+.sv-nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.sv-nav .icon-btn svg.i { width: 18px; height: 18px; }
+.sv-prev svg.i { transform: scaleX(-1); }
+.sv-label { font-size: 13px; font-weight: 600; min-width: 132px; text-align: center; }
+.sv-nav [disabled] { opacity: .3; cursor: default; background: none !important; }
+.sv-hero { padding: 22px 0 18px; border-bottom: 1px solid var(--line); }
+.sv-total { display: flex; align-items: baseline; gap: 10px; }
+.sv-total-n { font-family: var(--font-num); font-size: 44px; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
+.sv-total-u { font-size: 13px; color: var(--fg-2); font-weight: 600; }
+.sv-line { font-size: 13px; color: var(--fg-2); margin-top: 6px; }
+.sv-goal { margin-top: 10px; max-width: 360px; }
+.sv-goal-track { height: 4px; background: var(--track); }
+.sv-goal-fill { height: 100%; background: var(--accent); }
+.sv-sec { padding: 18px 0 4px; }
+.sv-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; font-size: 12px; font-weight: 600;
+        color: var(--fg-3); letter-spacing: .04em; margin: 0 0 10px; }
+.sv-h > span { font-weight: 400; }
+.sv-chip { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
+/* 하루 흐름 띠 */
+.sv-tl { position: relative; height: 32px; background: var(--bg-2); border: 1px solid var(--line); }
+.sv-tl-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.sv-tl-tick.minor { top: 62%; }
+.sv-tl-seg { position: absolute; top: 4px; bottom: 4px; border-radius: 2px; box-shadow: 0 0 0 1px var(--bg-2); }
+.sv-tl-now { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--fg); }
+.sv-tl-axis { position: relative; height: 20px; font-family: var(--font-num); font-size: 11px; color: var(--fg-3); }
+.sv-tl-axis span { position: absolute; top: 4px; transform: translateX(-50%); }
+.sv-tl-axis span:first-child { transform: none; }
+.sv-tl-axis span:last-child { transform: translateX(-100%); }
+.sv-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: 12px; color: var(--fg-2); }
+.sv-legend span { display: inline-flex; align-items: center; gap: 6px; }
+/* 과목별 막대 */
+.sv-subs { display: grid; grid-template-columns: minmax(70px, max-content) minmax(60px, 1fr) auto auto; gap: 9px 12px; align-items: center; }
+.sv-sub { display: contents; }
+.sv-sub-name { display: flex; align-items: center; gap: 8px; font-size: 13px; min-width: 0; max-width: 180px; overflow: hidden;
+               white-space: nowrap; text-overflow: ellipsis; }
+.sv-sub-track { display: block; height: 12px; }
+.sv-sub-bar { display: block; height: 100%; border-radius: 0 2px 2px 0; }
+.sv-sub-v { font-family: var(--font-num); font-size: 12px; text-align: right; }
+.sv-sub-p { font-family: var(--font-num); font-size: 11px; color: var(--fg-3); text-align: right; min-width: 32px; }
+/* 적힌 시간 */
+.sv-segs { border-top: 1px solid var(--line-soft); }
+.sv-seg { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 4px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+.sv-seg-t { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.sv-seg-d { color: var(--fg-2); font-size: 12px; }
+.sv-seg-src { font-size: 11px; color: var(--fg-3); border: 1px solid var(--line-strong); padding: 0 4px; border-radius: 2px; }
+.sv-seg-now { font-size: 12px; color: var(--fg-2); min-width: 32px; text-align: center; }
+.sv-seg.live .sv-seg-t { font-weight: 600; }
+.sv-seg .grow { flex: 1; }
+.sv-sel { height: 28px; font-size: 12px; max-width: 150px; }
+.sv-empty { font-size: 13px; color: var(--fg-3); margin: 4px 0; }
+.sv-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; margin-bottom: 10px;
+          background: var(--bg-2); border: 1px solid var(--line); }
+.sv-add label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg-2); }
+.sv-add input[type=time] { height: 30px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--fg); border-radius: var(--radius);
+                           padding: 0 6px; font-family: var(--font-num); outline: none; }
+.sv-add input[type=time]:focus { border-color: var(--accent); }
+.sv-add-hint { flex-basis: 100%; margin: 0; font-size: 11px; color: var(--fg-3); }
+/* 주: 날마다 막대 */
+.sv-week { --wplot: 160px; --wlab: 41px; position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.sv-wcol { display: flex; flex-direction: column; border: 0; background: none; padding: 0; color: var(--fg); min-width: 0; }
+.sv-wcol[disabled] { cursor: default; }
+.sv-wplot { position: relative; height: var(--wplot); display: flex; align-items: flex-end; justify-content: center;
+            border-bottom: 1px solid var(--line-strong); }
+.sv-wcol:not([disabled]):hover .sv-wplot { background: var(--hover); }
+.sv-wbar { display: block; width: min(24px, 60%); min-height: 2px; background: var(--accent); border-radius: 2px 2px 0 0; }
+.sv-wday { height: 22px; line-height: 22px; font-size: 12px; color: var(--fg-2); text-align: center; }
+.sv-wv { height: 18px; line-height: 18px; font-family: var(--font-num); font-size: 11px; color: var(--fg-2); text-align: center; }
+.sv-wcol.today .sv-wday, .sv-wcol.today .sv-wv { color: var(--fg); font-weight: 700; }
+.sv-wgoal { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--fg-3); pointer-events: none; font-style: normal; }
+.sv-wgoal span { position: absolute; right: 0; bottom: 2px; font-family: var(--font-num); font-size: 10px; color: var(--fg-2);
+                 background: var(--bg); padding: 0 3px; }
+/* 월: 달력 진하기(강조색 한 가지) */
+.sv-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.sv-cal-w { font-size: 11px; color: var(--fg-3); text-align: center; padding-bottom: 4px; }
+.sv-cell { position: relative; min-height: 46px; border: 0; border-radius: var(--radius); padding: 4px 5px; text-align: left;
+           display: flex; flex-direction: column; justify-content: space-between; color: var(--fg); background: var(--bg-2); }
+.sv-cell-d { font-family: var(--font-num); font-size: 11px; color: var(--fg-2); }
+.sv-cell-v { align-self: flex-end; font-family: var(--font-num); font-size: 11px; }
+.sv-cell-ok { position: absolute; top: 3px; right: 3px; display: flex; }
+.sv-cell-ok svg.i { width: 12px; height: 12px; stroke-width: 2.6; }
+.sv-cell.lv1, .sv-scale .lv1 { background: color-mix(in srgb, var(--accent) 16%, var(--bg-2)); }
+.sv-cell.lv2, .sv-scale .lv2 { background: color-mix(in srgb, var(--accent) 34%, var(--bg-2)); }
+.sv-cell.lv3, .sv-scale .lv3 { background: color-mix(in srgb, var(--accent) 56%, var(--bg-2)); }
+.sv-cell.lv4, .sv-scale .lv4 { background: var(--accent); }
+.sv-cell.lv4 { color: var(--accent-fg); }
+.sv-cell.lv4 .sv-cell-d { color: inherit; }
+.sv-cell.lvf { background: none; box-shadow: inset 0 0 0 1px var(--line-soft); cursor: default; }
+.sv-cell.lvf .sv-cell-d { color: var(--fg-3); }
+.sv-cell.today { box-shadow: inset 0 0 0 2px var(--fg); }
+.sv-cell:not([disabled]):hover { box-shadow: inset 0 0 0 1px var(--fg-2); }
+.sv-cell.today:not([disabled]):hover { box-shadow: inset 0 0 0 2px var(--fg); }
+.sv-scale { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 8px; font-size: 11px; color: var(--fg-3); }
+.sv-scale i { display: block; width: 14px; height: 10px; border-radius: var(--radius); }
+.sv-scale span:first-child { margin-right: 2px; }
+.sv-scale span:last-child { margin-left: 2px; }
+.sv-tip { position: absolute; z-index: 5; pointer-events: none; background: var(--fg); color: var(--bg); font-size: 12px; padding: 6px 9px;
+          border-radius: var(--radius); white-space: pre-line; line-height: 1.45; max-width: 240px; }
+/* 설정 → 공부: 과목 목록 */
+.sub-list { border: 1px solid var(--line); border-radius: var(--radius); }
+.sub-list > div { display: flex; align-items: center; gap: 8px; padding: 3px 6px 3px 10px; border-bottom: 1px solid var(--line-soft); }
+.sub-list > div:last-child { border-bottom: 0; }
+.sub-list input[type=text] { flex: 1; height: 28px; border-color: transparent; background: none; }
+.sub-list input[type=text]:hover { border-color: var(--line-strong); }
+.sub-list .off input[type=text] { color: var(--fg-3); text-decoration: line-through; }
+.sub-list .off .sv-chip { box-shadow: inset 0 0 0 1px var(--fg-3); }

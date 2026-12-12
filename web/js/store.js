@@ -34,6 +34,7 @@ export const DEFAULT_STATE = {
     pomodoro: { focus: 25, short: 5, long: 15, every: 4, breakMusic: 'pause', autoNext: true, chime: true, chimeVolume: 0.6 },
     ambient: { vol: {}, master: 0.8, autoScene: true, last: [] },
     scene: { view: 'live', prevView: 'live', asmrKind: 'asmr', noiseColor: true, hud: { clock: true, date: true, weather: true, sun: true } },
+    study: { hud: true, size: 1 }, // 무대 위 순공 시간 보이기·크기(기기마다)
   },
   ui: { focus: false, pomoVisible: false, sideOpen: false, themeBeforeScene: null },
   volume: 0.8,
@@ -46,7 +47,7 @@ export const DEFAULT_STATE = {
   view: { type: 'library', id: null },
   sort: { library: 'album' },
   playback: { ctx: null, list: [], order: [], pos: -1, queue: [], current: null, fromQueue: false, time: 0 },
-  pomodoro: { phase: 'idle', running: false, endsAt: 0, remaining: 0, done: 0, day: '', today: 0 },
+  pomodoro: { phase: 'idle', running: false, endsAt: 0, remaining: 0, done: 0, day: '', today: 0, seg: null, subject: null },
 };
 
 function merge(def, val) {

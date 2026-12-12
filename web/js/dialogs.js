@@ -7,6 +7,8 @@ import { store, CATEGORIES, CATEGORY_NAME } from './store.js';
 import { player, EQ_FREQS, EQ_PRESETS, directMode } from './player.js';
 import { timers, PHASE_NAME } from './timer.js';
 import { ambient, SOUNDS } from './ambient.js';
+import { study, today, hm, hmText } from './study.js';
+import { subColor } from './study-view.js';
 const SOUND_NAME = Object.fromEntries(SOUNDS.map((x) => [x.id, x.name]));
 import { VIEWS, ASMR_VIEWS } from './scenes.js';
 import { THEMES, themePreview, WOOD_OPTIONS, VINYL_OPTIONS, SHELL_OPTIONS, VFD_OPTIONS } from './stages.js';
@@ -18,10 +20,10 @@ const ACCENTS = ['#2f5bea', '#0f766e', '#c2410c', '#be123c', '#7c3aed', '#15803d
 export function openSettings(tab = 'theme') {
   const body = h('div.dlg-body');
   const tabs = h('div.tabs');
-  const TABS = [['theme', '테마'], ['play', '재생'], ['timer', '타이머'], ['library', '보관함'], ['keys', '단축키']];
+  const TABS = [['theme', '테마'], ['play', '재생'], ['timer', '타이머'], ['study', '공부'], ['library', '보관함'], ['keys', '단축키']];
   const show = (k) => {
     for (const b of tabs.children) b.classList.toggle('on', b.dataset.k === k);
-    body.replaceChildren(...{ theme: themeTab, play: playTab, timer: timerTab, library: libraryTab, keys: keysTab }[k]());
+    body.replaceChildren(...{ theme: themeTab, play: playTab, timer: timerTab, study: studyTab, library: libraryTab, keys: keysTab }[k]());
     hydrateIcons(body);
   };
   for (const [k, l] of TABS) tabs.append(h('button', { dataset: { k }, onclick: () => show(k) }, l));
@@ -118,12 +120,15 @@ function openPlayLog() {
 /** 직접 재생(iPhone·iPad) 배경 소리의 A·B 자리 옮김·멈춤·끊김 — 소리가 출렁일 때 원인 찾기용 */
 function openAmbLog() {
   const L = kv.json('sp-amblog', []);
-  const KIND = { start: '틀기', aligned: '새 A 돎', 'seek-B': 'B 자리 옮김', 'nudge-B': 'B 빠르기로 맞춤', pause: '멈춤', waiting: '끊김(받는 중)', stalled: '끊김(멈춤)', 'play-fail': '틀기 실패' };
+  const KIND = { start: '틀기', aligned: '새 A 돎', 'seek-B': 'B 자리 옮김', 'nudge-B': 'B 빠르기로 맞춤', pause: '멈춤', waiting: '끊김(받는 중)', stalled: '끊김(멈춤)', 'play-fail': '틀기 실패',
+    stuck: '시각이 멈춤', reload: '같은 자리에서 다시 받기', 'B-dead': 'B가 돌지 않음 → 하나로', 'stream-fail': '이어 틀기 실패 → A·B로', 'solo-fail': '하나로 틀기 실패',
+    blocked: '재생 허락 없음(화면을 누른 뒤 다시)', 'mix-fail': '섞기 실패', 'sw-fail': '서비스 워커 등록 실패' };
+  const MODE = { stream: '이어 틀기', pair: 'A·B', solo: '하나' };
   const p2 = (x) => String(x).padStart(2, '0');
   const rows = L.slice().reverse().map((e) => {
     const d = new Date(e.t);
     const { t, kind, ...rest } = e;
-    const extra = Object.entries(rest).map(([k, v]) => `${k} ${v}`).join(', ');
+    const extra = Object.entries(rest).map(([k, v]) => (k === 'mode' ? MODE[v] || v : `${k} ${v}`)).join(', ');
     return h('div.form-row', h('label', `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`),
       h('div.ctl', h('span', `${KIND[kind] || kind}${extra ? ` (${extra})` : ''}`)));
   });
@@ -150,6 +155,63 @@ function timerTab() {
     row('알림음', switchBtn(p.chime, (v) => { p.chime = v; store.save(); }), vol,
       h('button.text-btn', { onclick: () => player.chime('up', p.chimeVolume) }, '들어 보기')),
     hint('타이머를 시작해도 음악은 저절로 켜지지 않습니다. 휴식 때 일시정지된 음악만 다음 집중 때 이어집니다. 타이머는 아래 막대의 시계 단추나 P 키로 시작합니다.'),
+  ];
+}
+
+// ═════════ 공부(순공 시간) ═════════
+/** 무대 위 순공 표시: 켜고 끄기 + 크기 */
+function hudControls() {
+  const c = S().study;
+  const size = h('input', { type: 'range', min: 0.6, max: 3, step: 0.1, value: c.size || 1, style: { width: '140px', accentColor: 'var(--accent)' } });
+  const v = h('span.num', { style: { fontSize: '12px', color: 'var(--fg-3)', minWidth: '36px' } }, `${Math.round((c.size || 1) * 100)}%`);
+  size.addEventListener('input', () => { c.size = Number(size.value); v.textContent = `${Math.round(c.size * 100)}%`; store.save(); app.renderStudyHud(); });
+  const sw = switchBtn(c.hud, (on) => { c.hud = on; store.save(); app.renderStudyHud(); });
+  return { sw, size, v };
+}
+
+function studyTab() {
+  const goal = h('input', { type: 'number', min: 0, max: 16, step: 0.5, value: study.goal ? study.goal / 60 : '' , placeholder: '없음' });
+  goal.addEventListener('change', () => {
+    const hrs = Math.max(0, Math.min(16, Math.round((Number(goal.value) || 0) * 2) / 2));
+    goal.value = hrs || '';
+    study.setGoal(hrs * 60);
+  });
+  const list = h('div.sub-list');
+  const drawSubs = () => {
+    const all = study.subjects(true);
+    list.replaceChildren(...all.map((x) => {
+      const name = h('input', { type: 'text', value: x.name, maxlength: 40 });
+      name.addEventListener('change', () => { if (name.value.trim()) study.renameSubject(x.id, name.value); else name.value = x.name; });
+      name.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') name.blur(); });
+      return h('div', { class: x.hidden ? 'off' : null },
+        h('i.sv-chip', { style: { background: x.hidden ? 'transparent' : subColor(x.id) } }), name,
+        h('button.text-btn', { onclick: () => { study.hideSubject(x.id, !x.hidden); drawSubs(); } }, x.hidden ? '다시 넣기' : '빼기'));
+    }), ...(all.length ? [] : [h('p.form-hint', { style: { margin: '8px 10px' } }, '과목이 없습니다. 과목 없이도 순공 시간은 적힙니다.')]));
+  };
+  drawSubs();
+  const add = h('input', { type: 'text', placeholder: '새 과목 이름', maxlength: 40 });
+  const doAdd = () => { const x = study.addSubject(add.value); if (x) { add.value = ''; drawSubs(); } };
+  add.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') doAdd(); });
+  const hud = hudControls();
+  const sync = h('span', { style: { color: 'var(--fg-2)' } });
+  const drawSync = () => {
+    const sy = study.sy;
+    const last = sy.last ? new Date(sy.last) : null;
+    const when = last ? `${last.getMonth() + 1}/${last.getDate()} ${String(last.getHours()).padStart(2, '0')}:${String(last.getMinutes()).padStart(2, '0')}` : '아직 없음';
+    sync.textContent = !study.remote ? '이 기기에만 적힘(비밀번호로 연 사이트에서만 서버에 저장)'
+      : sy.state === 'busy' ? '맞추는 중…' : sy.state === 'err' ? `못 맞춤: ${sy.err} — 30초 뒤 다시` : `맞춤 · 마지막 ${when}`;
+  };
+  drawSync();
+  const onSync = () => { if (!sync.isConnected) { study.removeEventListener('sync', onSync); return; } drawSync(); };
+  study.on('sync', onSync);
+  return [
+    row('하루 목표', goal, '시간', h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '비워 두면 목표 없이 적기만 합니다')),
+    h('div.form-row', h('label', '과목'), h('div.ctl', { style: { display: 'block' } }, list,
+      h('div', { style: { display: 'flex', gap: '8px', marginTop: '8px' } }, add, h('button.btn', { onclick: doAdd }, '더하기')))),
+    row('무대에 보이기', hud.sw, hud.size, hud.v),
+    row('서버', sync, study.remote ? h('button.text-btn', { onclick: () => study.syncNow() }, '지금 맞추기') : null),
+    hint('집중 타이머의 집중 단계가 도는 동안(휴식·일시정지는 빼고)을 순공 시간으로 적습니다. 화면이 꺼지거나 다른 앱으로 가도 그대로 셉니다. 날짜는 새벽 5시에 바뀝니다.'),
+    hint('기록·목표·과목은 서버에 두고 모든 기기가 하나로 씁니다. 무대 표시와 크기는 기기마다 따로 정합니다. 과목을 빼도 지난 기록의 과목 이름과 색은 남습니다.'),
   ];
 }
 
@@ -373,10 +435,46 @@ export function renderTimerPop(pop) {
       h('div.pop-row', showSw, h('span', '무대에 타이머 보이기')),
       h('div.pop-note', `집중 ${S().pomodoro.focus}분 · 휴식 ${S().pomodoro.short}분 · 오늘 ${p.today || 0}번 끝냄`),
       h('div.pop-row', h('button.text-btn', { onclick: () => { app.openSettings('timer'); } }, '시간·휴식 방식 바꾸기'))),
+    studySec(),
     h('div.pop-sec', h('div.pop-h', h('span', '수면 타이머')), sleepSeg, sleepStatus));
   draw();
   drawSleep();
-  pop._tick = () => { draw(); drawSleep(); };
+  pop._tick = () => { draw(); drawSleep(); pop._study?.(); };
+}
+
+/** 타이머 창의 순공 칸: 오늘 합계·목표, 과목, 무대 표시, 공부 기록 열기 */
+function studySec() {
+  const pop = $('#pop-timer');
+  const sum = h('span.num', '');
+  const note = h('div.pop-note', '');
+  const sel = h('select.select', { style: { flex: '1', minWidth: '0' } });
+  const fill = () => {
+    if (document.activeElement === sel) return;
+    const cur = store.s.pomodoro.subject || '';
+    const opts = [['', '과목 없음'], ...study.subjects().map((x) => [x.id, x.name])];
+    if (cur && !opts.some((o) => o[0] === cur)) opts.push([cur, study.name(cur)]);
+    sel.replaceChildren(...opts.map(([v, n]) => h('option', { value: v }, n)), h('option', { value: '__edit' }, '과목 편집…'));
+    sel.value = cur;
+  };
+  sel.addEventListener('change', () => {
+    if (sel.value === '__edit') { sel.value = store.s.pomodoro.subject || ''; app.openSettings('study'); return; }
+    timers.setSubject(sel.value || null);
+  });
+  const draw = () => {
+    const t = study.total(today()), g = study.goal * 60000;
+    sum.textContent = hm(t, true);
+    note.textContent = g ? `목표 ${hmText(g)} · ${Math.min(100, Math.round(t / g * 100))}%${t >= g ? ' 채움' : ''}` : '하루 목표 없음 — 적기만 합니다';
+  };
+  const hud = hudControls();
+  fill(); draw();
+  pop._study = () => { draw(); fill(); };
+  return h('div.pop-sec',
+    h('div.pop-h', h('span', '오늘 순공'), sum),
+    note,
+    h('div.pop-row', h('span', { style: { color: 'var(--fg-2)', fontSize: '12px', flex: 'none' } }, '과목'), sel),
+    h('div.pop-row', hud.sw, h('span', '무대에 보이기'), hud.size),
+    h('div.pop-row', h('button.text-btn', { onclick: () => { app.openStudy(); } }, '공부 기록 보기'),
+      h('button.text-btn', { onclick: () => app.openSettings('study') }, '목표·과목 바꾸기')));
 }
 
 // ═════════ 이퀄라이저 팝오버 ═════════
@@ -562,6 +660,7 @@ export function bindPopovers() {
   timers.on('change', tick);
   timers.on('sleep-tick', tick);
   timers.on('sleep', tick);
+  study.on('change', tick);
   addEventListener('resize', () => { const p = popoverOpen(); if (p) placePop(p, p._anchor); });
 }
 

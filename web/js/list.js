@@ -5,8 +5,10 @@ import { icon, hydrateIcons, setIcon } from './icons.js';
 import { store, sorter, CATEGORIES, CATEGORY_NAME } from './store.js';
 import { player } from './player.js';
 import { app, toast, openMenu, confirmBox, promptBox } from './ui.js';
+import { study, today, hm } from './study.js';
+import * as studyView from './study-view.js';
 
-const VIEW_NAMES = { library: '모든 곡', albums: '앨범', fav: '즐겨찾기', recent: '최근 재생' };
+const VIEW_NAMES = { library: '모든 곡', albums: '앨범', fav: '즐겨찾기', recent: '최근 재생', study: '공부 기록' };
 const LIB_SORTS = [['album', '앨범 순'], ['title', '제목'], ['composer', '작곡가'], ['duration', '짧은 곡부터'], ['duration-desc', '긴 곡부터'], ['added', '최근 추가']];
 const PL_SORTS = [['', '정렬하기…'], ['album', '앨범 순으로'], ['title', '제목 순으로'], ['composer', '작곡가 순으로'], ['duration', '짧은 곡부터'], ['duration-desc', '긴 곡부터']];
 
@@ -156,6 +158,12 @@ export function setView(type, id = null) {
   $('#rows').scrollTop = 0;
 }
 
+/** 왼쪽 "공부 기록" 옆 오늘 합계만 고치기(1초마다 불려도 가볍게) */
+export function renderStudyCount() {
+  const c = $('#nav-study .count');
+  if (c) { const v = hm(study.total(today())); if (c.textContent !== v) c.textContent = v; }
+}
+
 // ═════════ 왼쪽 ═════════
 export function renderSide() {
   const v = store.s.view;
@@ -172,7 +180,9 @@ export function renderSide() {
   lib.append(...[item('library', 'disc', '모든 곡', store.libraryIds.length),
     nAlbums ? item('albums', 'album', '앨범', nAlbums) : null,
     item('fav', 'heart', '즐겨찾기', store.s.favorites.length),
-    item('recent', 'recent', '최근 재생', null)].filter(Boolean));
+    item('recent', 'recent', '최근 재생', null),
+    item('study', 'chart', '공부 기록', hm(study.total(today())))].filter(Boolean));
+  lib.lastElementChild.id = 'nav-study';
   const fav = lib.querySelector('[data-icon="heart"]');
   dropTarget(fav, (ids) => {
     let n = 0;
@@ -281,6 +291,23 @@ export function renderHead() {
   const v = store.s.view;
   const title = $('#list-title');
   title.textContent = viewName();
+  // 공부 기록: 곡 목록 대신 기록 화면(study-view.js)
+  const isStudy = v.type === 'study';
+  $('.list-actions').hidden = isStudy;
+  $('#study-view').hidden = !isStudy;
+  $('#rows').hidden = isStudy;
+  if (isStudy) {
+    $('#list-crumb').hidden = true;
+    title.classList.remove('editable');
+    title.title = '';
+    const head = title.closest('.list-head');
+    head.classList.remove('has-art');
+    head.querySelector('.list-art')?.remove();
+    $('#rows-head').hidden = true;
+    $('#empty').hidden = true;
+    studyView.renderMeta();
+    return;
+  }
   title.classList.toggle('editable', v.type === 'playlist');
   // 앨범 한 장: 위에 "앨범"(눌러서 앨범 모두로), 왼쪽에 표지
   const al = v.type === 'album' ? albumOf(v.id) : null;
@@ -308,6 +335,7 @@ export function renderHead() {
 }
 
 export function renderList() {
+  if (store.s.view.type === 'study') { rows = []; sel.clear(); renderHead(); studyView.render(); return; }
   if (store.s.view.type === 'albums') { renderAlbumGrid(norm(query.trim())); return; }
   const src = sourceIds();
   const q = norm(query.trim());

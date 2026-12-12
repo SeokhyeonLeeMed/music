@@ -1,8 +1,11 @@
-// 집중 타이머(뽀모도로식 집중/휴식)와 수면 타이머
+// 집중 타이머(뽀모도로식 집중/휴식)와 수면 타이머.
+// 순공 시간(study.js): 집중 단계가 도는 동안을 구간으로 적는다 — 시작·계속 때 열고(p.seg), 일시정지·끝·건너뛰기·처음으로 때 닫는다.
+// 앱을 닫았다 열면 열린 구간이 이어지고, 그새 집중 시간이 끝났으면 끝 시각(endsAt)에서 닫는다.
 import { store } from './store.js';
 import { player } from './player.js';
 import { todayKey } from './util.js';
 import { ambient } from './ambient.js';
+import { study } from './study.js';
 
 export const PHASE_NAME = { idle: '대기', focus: '집중', short: '짧은 휴식', long: '긴 휴식' };
 
@@ -12,6 +15,7 @@ class Timers extends EventTarget {
     this.sleep = { mode: 'off', endsAt: 0, fading: false };
     this.pausedByTimer = false;
     this.ducked = false;
+    this.ready = false; // restore() 전에는 돌지 않는다(저장된 상태를 읽은 뒤 restore 전에 tick이 끝난 집중을 "방금 끝남"으로 처리해 휴식을 시작하던 것)
     setInterval(() => this.tick(), 250);
   }
 
@@ -38,11 +42,39 @@ class Timers extends EventTarget {
     return 1 - this.remaining() / this.len(p.phase);
   }
 
-  /** 앱을 다시 켰을 때: 시간이 지나 버린 단계는 처음 상태로 */
+  /** 앱을 다시 켰을 때: 시간이 지나 버린 단계는 처음 상태로(그새 끝난 집중은 끝 시각까지 순공으로) */
   restore() {
     const p = this.p;
-    if (p.running && p.endsAt < Date.now()) Object.assign(p, { phase: 'idle', running: false, remaining: 0, fresh: false });
+    if (p.running && p.endsAt < Date.now()) {
+      if (p.phase === 'focus') this.closeSeg(p.endsAt);
+      Object.assign(p, { phase: 'idle', running: false, remaining: 0, fresh: false });
+    }
+    if (!(p.running && p.phase === 'focus')) p.seg = null;
     this.rollDay();
+    study.live = () => { const q = this.p; return q.running && q.phase === 'focus' && q.seg ? q.seg : null; };
+    this.ready = true;
+  }
+
+  // ── 순공 구간 ──
+  openSeg() {
+    const p = this.p;
+    if (!p.seg) p.seg = { s: Date.now(), sub: p.subject || null };
+  }
+  closeSeg(end = Date.now()) {
+    const p = this.p, g = p.seg;
+    if (!g) return;
+    p.seg = null;
+    study.addSeg(g.s, Math.min(end, Date.now()), g.sub);
+  }
+  /** 과목 바꾸기(집중 중이면 여기서 구간을 끊고 새 과목으로 잇는다). null = 과목 없음 */
+  setSubject(id) {
+    const p = this.p;
+    if ((p.subject || null) === (id || null)) return;
+    const open = !!p.seg;
+    if (open) this.closeSeg();
+    p.subject = id || null;
+    if (open) this.openSeg();
+    this.changed();
   }
 
   rollDay() {
@@ -57,6 +89,7 @@ class Timers extends EventTarget {
     if (p.running) return;
     p.running = true;
     p.endsAt = Date.now() + p.remaining;
+    if (p.phase === 'focus') this.openSeg();
     if (p.fresh) { p.fresh = false; this.hooks(p.phase); }
     this.changed();
   }
@@ -66,12 +99,14 @@ class Timers extends EventTarget {
     if (!p.running) return;
     p.remaining = this.remaining();
     p.running = false;
+    if (p.phase === 'focus') this.closeSeg();
     this.changed();
   }
 
   toggle() { this.p.running ? this.pause() : this.start(); }
 
   reset() {
+    this.closeSeg();
     Object.assign(this.p, { phase: 'idle', running: false, remaining: 0, done: 0, fresh: false });
     this.restoreMusic(false);
     this.changed();
@@ -90,6 +125,7 @@ class Timers extends EventTarget {
     p.fresh = !run;
     if (run) {
       p.endsAt = Date.now() + p.remaining;
+      if (phase === 'focus') this.openSeg();
       this.hooks(phase);
     }
     this.changed();
@@ -116,6 +152,7 @@ class Timers extends EventTarget {
     const p = this.p, c = this.cfg;
     this.rollDay();
     if (p.phase === 'focus') {
+      this.closeSeg(skipped ? Date.now() : p.endsAt); // 화면이 꺼져 늦게 알았어도 끝 시각까지만
       if (!skipped) { p.done += 1; p.today += 1; }
       const every = Math.max(2, Number(c.every) || 4);
       const next = p.done > 0 && p.done % every === 0 ? 'long' : 'short';
@@ -140,6 +177,7 @@ class Timers extends EventTarget {
   sleepRemaining() { return this.sleep.mode === 'time' ? Math.max(0, this.sleep.endsAt - Date.now()) : 0; }
 
   tick() {
+    if (!this.ready) return;
     const p = this.p;
     if (p.running && Date.now() >= p.endsAt) this.finish(false);
     if (p.running) this.emit('tick');
