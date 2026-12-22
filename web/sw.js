@@ -51,6 +51,17 @@ function plain(file, shard) {
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+// ③ "쉴까요?" 알림을 누르면 열려 있는 화면으로 간다. 알림의 단추(쉬기·계속)는 화면(notify.js)에 넘긴다
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const c = all[0];
+    if (!c) return self.clients.openWindow('./');
+    c.postMessage({ type: 'rest-ask', act: e.action || '' });
+    return c.focus().catch(() => {});
+  })());
+});
 // ② 배경 소리 이어 틀기(2026-12-12, iOS 직접 재생). <audio loop>는 끝에서 처음으로 되감을 때 빈다. 예전에는 두 재생기(A·B)가
 // 서로 되감는 틈을 메웠는데, 실제 iPad에서 B가 0초에 멈춘 채 다시 돌지 않아(멈춤 표시 없이 시각 0, 자리를 옮겨도 0으로 돌아옴)
 // 1~2분마다 소리가 비었다. 이제 화면(ambient.js)이 섞은 한 바퀴(16비트 스테레오 PCM)를 'amb-put'으로 넘기면, amb/<id>.wav 주소에

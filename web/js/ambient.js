@@ -1,7 +1,7 @@
 // 배경 소리(ASMR): 소음 3가지 + 자연의 소리 7가지를 섞어 듣는다. 음악과 따로 켜고 끈다.
 // 마지막으로 쓴 묶음(settings.ambient.last)을 남겨, 풍경에서 ASMR을 고르면 그대로 다시 켠다.
-//  - 빗소리·천둥 번개·파도·시냇물: 실제 녹음(web/ambient/*.mp3, 출처는 sounds.json). 끝을 앞에 겹쳐 이음매 없이 반복한다.
-//  - 나머지: ambient-dsp.js(Web Worker)가 처음 켤 때 한 번 합성한다.
+//  - 자연의 소리: 실제 녹음(web/ambient/*.mp3, 출처는 sounds.json). 끝을 앞에 겹쳐 이음매 없이 반복한다.
+//  - 소음: ambient-dsp.js(Web Worker)가 처음 켤 때 한 번 합성한다.
 // 재생 방식
 //  - 보통: Web Audio(소리마다 AudioBufferSourceNode + gain)
 //  - 직접 재생(iOS, 화면이 꺼져도 재생): 켠 소리를 하나로 섞어 WAV로 만들어 <audio loop>로 튼다.
@@ -35,10 +35,10 @@ export const SOUNDS = [
   { id: 'rain', name: '빗소리', group: 'nature', icon: 'rain', rec: true },
   { id: 'storm', name: '천둥 번개', group: 'nature', icon: 'storm', rec: true },
   { id: 'waves', name: '파도', group: 'nature', icon: 'wave', rec: true },
-  { id: 'fire', name: '장작불', group: 'nature', icon: 'fire', secs: 60 },
-  { id: 'wind', name: '바람', group: 'nature', icon: 'wind', secs: 60 },
+  { id: 'fire', name: '모닥불', group: 'nature', icon: 'fire', rec: true },
+  { id: 'wind', name: '바람', group: 'nature', icon: 'wind', rec: true },
   { id: 'stream', name: '시냇물', group: 'nature', icon: 'stream', rec: true },
-  { id: 'night', name: '여름밤 풀벌레', group: 'nature', icon: 'moon', secs: 30 },
+  { id: 'night', name: '여름밤 풀벌레', group: 'nature', icon: 'moon', rec: true },
 ];
 export const SOUND = Object.fromEntries(SOUNDS.map((s) => [s.id, s]));
 const DIRECT_SR = 44100;

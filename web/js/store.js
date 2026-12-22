@@ -2,15 +2,7 @@
 import { debounce, uid } from './util.js';
 import { backend } from './backend.js';
 
-/** 2026-12-03에 더한 잔잔한 곡(히사이시 조 결의 퍼블릭 도메인 곡) — 이미 있는 "잔잔한 곡" 플레이리스트에 넣어 준다 */
-const CALM_2026_12_03 = new Set([
-  'satie-gymnopedies-no-1-lent-et-douloureux-01', 'debussy-deux-arabesques-l-66-no-1-in-e-major-01',
-  'debussy-preludes-book-1-l-117-no-8-la-fille-aux-cheveux-de-l-01', 'ravel-pavane-pour-une-infante-defunte-m-19-01',
-  'schumann-kinderszenen-op-15-no-7-traumerei-01', 'elgar-salut-d-amour-op-12-01', 'massenet-thais-meditation-01',
-  'saint-saens-le-carnaval-des-animaux-no-13-le-cygne-01',
-]);
-
-/** 분류(왼쪽 "분류" 아래, 플레이리스트보다 밑에 나온다) */
+/** 곡마다 하나씩 붙은 분류. 화면에는 믹스(MIXES)와 클래식 안의 거르개로만 나온다 */
 export const CATEGORIES = [
   ['piano', '피아노 독주'], ['orchestra', '관현악'], ['concerto', '협주곡'], ['chamber', '실내악'],
   ['solo', '기악 독주'], ['vocal', '성악'], ['jazz', '재즈'], ['christmas', '크리스마스 캐롤'],
@@ -18,25 +10,46 @@ export const CATEGORIES = [
 ];
 export const CATEGORY_NAME = Object.fromEntries(CATEGORIES);
 
+const CLASSICAL = new Set(['piano', 'orchestra', 'concerto', 'chamber', 'solo', 'vocal']);
+/** 내 폴더의 피아노 앨범에서 잔잔한 곡(트랙 번호) */
+const CALM_LOCAL = new Set([1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 13, 15, 16, 24]);
+const isCalm = (t) => !!t.calm || (t.album === 'The Best of Classical Piano' && CALM_LOCAL.has(t.trackNo));
+const isPop = (t) => t.source === 'private' && (t.category === 'jpop' || t.category === 'kpop');
+/** 믹스: 보관함에서 그때그때 골라 만드는 목록. 곡이 늘면 저절로 들어간다(고칠 수 없음, 플레이리스트로 떠낼 수는 있음).
+ *  한 곡이 어느 믹스에도 들지 않는 일이 없게 한다(시험 e2e가 확인). */
+export const MIXES = [
+  { id: 'calm', name: '잔잔하게', pick: isCalm },
+  { id: 'focus', name: '가사 없이', pick: (t) => isCalm(t) || t.category === 'lofi' || t.category === 'game' || (isPop(t) && t.group !== 'casual' && !t.yt) },
+  { id: 'song', name: '노래', pick: (t) => isPop(t) && (t.group === 'casual' || !!t.yt) },
+  { id: 'ost', name: 'OST와 연주곡', pick: (t) => isPop(t) && t.group !== 'casual' && !t.yt },
+  { id: 'classical', name: '클래식', pick: (t) => CLASSICAL.has(t.category) },
+  { id: 'jazz', name: '재즈', pick: (t) => t.category === 'jazz' },
+  { id: 'lofi', name: 'Lo-fi와 게임', pick: (t) => t.category === 'lofi' || t.category === 'game' },
+  { id: 'carol', name: '캐롤', pick: (t) => t.category === 'christmas' },
+  { id: 'etc', name: '그 밖의 곡', pick: (t) => !t.category || t.category === 'other' || (!isPop(t) && (t.category === 'jpop' || t.category === 'kpop')) },
+];
+export const MIX = Object.fromEntries(MIXES.map((m) => [m.id, m]));
+
 export const DEFAULT_STATE = {
   v: 1,
   settings: {
-    theme: 'turntable',
-    turntable: { wood: 'walnut', vinyl: 'black' },
-    cassette: { shell: 'smoke', display: 'cyan' },
-    modern: { mode: 'system', accent: '#2f5bea', spectrum: true },
+    theme: 'scene', // 'scene'(풍경) | 'turntable' | 'cassette' | 'cover'
+    graphics: '3d', // 풍경 그림: '3d' | '2d'
+    deckGraphics: '2d', // 턴테이블과 카세트 그림: '3d' | '2d'
+    appearance: 'dark', // 'dark' | 'light' | 'system'
+    cover: { spectrum: true },
     font: 'plex',
     reduceMotion: false,
     fadeOnPause: true,
     audioMode: 'auto',
     resumeOnStart: false,
     eq: { on: false, preset: 'flat', gains: [0, 0, 0, 0, 0] },
-    pomodoro: { focus: 25, short: 5, long: 15, every: 4, breakMusic: 'pause', autoNext: true, chime: true, chimeVolume: 0.6 },
+    pomodoro: { focus: 25, short: 5, long: 15, every: 4, breakMusic: 'pause', autoNext: true, chime: true, chimeVolume: 0.6, notify: true },
     ambient: { vol: {}, master: 0.8, autoScene: true, last: [] },
-    scene: { view: 'live', prevView: 'live', asmrKind: 'asmr', noiseColor: true, hud: { clock: true, date: true, weather: true, sun: true } },
+    scene: { view: 'live', prevView: 'live', noiseColor: true, face: 'auto', hud: { clock: true, date: true, weather: true, sun: true } },
     study: { hud: true, size: 1 }, // 무대 위 순공 시간 보이기·크기(기기마다)
   },
-  ui: { focus: false, pomoVisible: false, sideOpen: false, themeBeforeScene: null },
+  ui: { focus: false, pomoVisible: true, tab: 'music', themeBeforeScene: null },
   volume: 0.8,
   muted: false,
   shuffle: false,
@@ -44,7 +57,8 @@ export const DEFAULT_STATE = {
   playlists: [],
   favorites: [],
   recent: [],
-  view: { type: 'library', id: null },
+  view: { type: 'home', id: null },
+  retired: {}, // 믹스로 바뀐 옛 기본 플레이리스트(되돌릴 때를 위한 사본)
   sort: { library: 'album' },
   playback: { ctx: null, list: [], order: [], pos: -1, queue: [], current: null, fromQueue: false, time: 0 },
   pomodoro: { phase: 'idle', running: false, endsAt: 0, remaining: 0, done: 0, day: '', today: 0, seg: null, subject: null },
@@ -82,78 +96,51 @@ class Store extends EventTarget {
     this.setLibrary(lib);
     this.firstRun = !st || !st.v;
     this.s = merge(DEFAULT_STATE, st || {});
+    this.migrateLook(st);
     this.pruneBuiltin();
-    if (this.firstRun) this.seed();
-    else this.addNewCalm();
-    this.seedGroups();
+    this.retireSeeds();
   }
 
-  /** 기본 플레이리스트(2026-12-08 사용자 요청): Classical = 기본 곡 중 클래식 전부, Casual = 내 곡 중 group "casual"
-   *  (새로 받은 앨범 중 가사 있는 곡과 RADWIMPS — 가사 없는 곡은 2026-12-10부터 뺌), Jazz = 재즈 전부. 이름이 같은 플레이리스트가 있으면 거기에 더한다.
-   *  `groupSeen[이름]` = 이미 넣어 준 곡 — 나중에 곡이 늘면 새 곡만 더하고, 사용자가 뺀 곡은 다시 넣지 않는다.
-   *  기기마다(localStorage) 따로라 내 곡 목록이 풀린 뒤에 한다. */
-  seedGroups() {
-    const all = this.lib.tracks;
-    if (!all.some((t) => t.source === 'private')) return;
-    const CLASSICAL = new Set(['piano', 'orchestra', 'concerto', 'chamber', 'solo', 'vocal']);
-    const defs = [
-      ['Classical', (t) => t.source === 'builtin' && CLASSICAL.has(t.category)],
-      ['Casual', (t) => t.source === 'private' && t.group === 'casual'],
-      ['Jazz', (t) => t.source !== 'local' && t.category === 'jazz'],
-    ];
-    const seen = (this.s.groupSeen ||= {});
-    const out = (this.s.groupOut ||= {});
-    let dirty = false;
-    for (const [name, pick] of defs) {
-      const prev = new Set(seen[name] || []);
-      // 예전에 넣어 준 곡 중 이제 조건에 안 맞는 곡(2026-12-10 사용자: "Casual에는 가사가 없는 곡은 포함하지 말 것" —
-      // 가사 없는 곡은 group이 casual이 아니게 됨)을 한 번만 뺀다. groupOut에 적어 두어 사용자가 다시 넣은 곡은 그대로 둔다.
-      const done = new Set(out[name] || []);
-      const gone = [...prev].filter((id) => { const t = this.tracks.get(id); return t && !pick(t) && !done.has(id); });
-      if (gone.length) {
-        const g = new Set(gone);
-        const p = this.s.playlists.find((x) => x.name === name);
-        if (p && p.trackIds.some((id) => g.has(id))) {
-          p.trackIds = p.trackIds.filter((id) => !g.has(id));
-          p.updated = Date.now();
-          this.emit('change', { what: 'playlists', id: p.id });
-        }
-        out[name] = [...done, ...gone];
-        dirty = true;
-      }
-      const fresh = all.filter(pick).map((t) => t.id).filter((id) => !prev.has(id));
-      if (!fresh.length) continue;
-      let p = this.s.playlists.find((x) => x.name === name);
-      if (!p) p = this.createPlaylist(name, []);
-      const have = new Set(p.trackIds);
-      p.trackIds.push(...fresh.filter((id) => !have.has(id)));
-      p.updated = Date.now();
-      seen[name] = [...prev, ...fresh];
-      this.changed('playlists', p.id);
-    }
-    if (dirty) this.save();
+  /** 옛 설정(테마 다섯 가지 옵션)을 지금 모양으로 */
+  migrateLook(old) {
+    const st = this.s.settings, was = old?.settings;
+    if (st.theme === 'modern') { st.theme = 'cover'; if (!was?.appearance && was?.modern?.mode) st.appearance = was.modern.mode; }
+    if (!['scene', 'turntable', 'cassette', 'cover'].includes(st.theme)) st.theme = 'scene';
+    if (this.s.ui.themeBeforeScene === 'modern') this.s.ui.themeBeforeScene = 'cover';
+    for (const k of ['turntable', 'cassette', 'modern']) delete st[k];
   }
 
-  /** 나중에 더한 잔잔한 기본 곡을 이미 만들어 둔 "잔잔한 곡" 플레이리스트에 한 번만 넣는다.
-   *  `calmSeen` = 이미 넣어 준(또는 처음부터 있던) 곡 — 사용자가 뺀 곡은 다시 넣지 않는다. */
-  addNewCalm() {
-    const calm = this.lib.tracks.filter((t) => t.source === 'builtin' && t.calm).map((t) => t.id);
-    if (!calm.length) return;
-    const bare = (id) => id.replace(/^pd-/, '');
-    if (!Array.isArray(this.s.calmSeen)) this.s.calmSeen = calm.filter((id) => !CALM_2026_12_03.has(bare(id)));
-    const fresh = calm.filter((id) => !this.s.calmSeen.includes(id));
-    if (!fresh.length) return;
-    const p = this.s.playlists.find((x) => x.name === '잔잔한 곡');
-    if (p) {
-      const add = fresh.filter((id) => !p.trackIds.includes(id));
-      let at = 0; // 기본 곡 다음, 내 폴더 곡 앞(처음 만들 때와 같은 차례)
-      p.trackIds.forEach((id, i) => { if (this.tracks.get(id)?.source === 'builtin') at = i + 1; });
-      p.trackIds.splice(at, 0, ...add);
-      p.updated = Date.now();
-      this.changed('playlists', p.id);
+  /** 예전에 앱이 만들어 준 플레이리스트(잔잔한 곡·Classical·Casual·Jazz)는 이제 믹스가 맡는다.
+   *  앱이 넣어 준 그대로면 치우고(사본은 retired), 사용자가 곡을 넣거나 뺐으면 플레이리스트로 남긴다. */
+  retireSeeds() {
+    const all = this.lib.tracks, priv = all.some((t) => t.source === 'private'), s = this.s, map = {};
+    const same = (p, want) => { const have = p.trackIds.filter((id) => this.tracks.has(id)); return have.length === want.size && have.every((id) => want.has(id)); };
+    const wantOf = { '잔잔한 곡': () => new Set(all.filter(isCalm).map((t) => t.id)), Classical: () => new Set(all.filter((t) => t.source === 'builtin' && CLASSICAL.has(t.category)).map((t) => t.id)),
+      Casual: () => new Set(all.filter((t) => t.source === 'private' && t.group === 'casual').map((t) => t.id)), Jazz: () => new Set(all.filter((t) => t.source !== 'local' && t.category === 'jazz').map((t) => t.id)) };
+    const mixOf = { '잔잔한 곡': 'calm', Classical: 'classical', Casual: 'song', Jazz: 'jazz' };
+    for (const name of Object.keys(wantOf)) {
+      if (s.retired[name] || ((name === 'Casual' || name === 'Jazz') && !priv)) continue;
+      const p = s.playlists.find((x) => x.name === name);
+      if (!p) continue;
+      const want = wantOf[name](), seen = name === '잔잔한 곡' ? s.calmSeen : s.groupSeen?.[name];
+      // 앱이 마지막으로 넣어 준 뒤에 늘어난 곡은 빼고 견준다
+      if (Array.isArray(seen)) for (const id of [...want]) if (!seen.includes(id) && !p.trackIds.includes(id)) want.delete(id);
+      if (!same(p, want)) continue;
+      s.retired[name] = { ...p }; map[p.id] = mixOf[name];
     }
-    this.s.calmSeen.push(...fresh);
+    if (!Object.keys(map).length) return;
+    s.playlists = s.playlists.filter((p) => !map[p.id]);
+    for (const v of [s.view, s.playback.ctx]) if (v?.type === 'playlist' && map[v.id]) { v.type = 'mix'; v.id = map[v.id]; }
     this.save();
+  }
+
+  /** 믹스의 곡(보관함 차례) */
+  mixIds(id) { const m = MIX[id]; return m ? this.libraryIds.filter((x) => m.pick(this.tracks.get(x))) : []; }
+  /** 곡이 있는 믹스. 캐롤은 11~12월에만 앞에 */
+  mixes(now = new Date()) {
+    const L = MIXES.map((m) => ({ ...m, ids: this.mixIds(m.id) })).filter((m) => m.ids.length);
+    if (now.getMonth() >= 10) { const i = L.findIndex((m) => m.id === 'carol'); if (i > 2) L.splice(2, 0, ...L.splice(i, 1)); }
+    return L;
   }
 
   /** 기본 곡 목록에서 빠진 곡(예: Goldberg 변주 30곡)을 플레이리스트·즐겨찾기·대기열에서 지운다.
@@ -179,11 +166,6 @@ class Store extends EventTarget {
     if (n) this.save();
   }
 
-  /** 브라우저 판: 처음엔 폴더가 없어 곡이 없다가 나중에 생기므로 그때 기본 플레이리스트를 만든다 */
-  seedIfEmpty() {
-    if (!this.s.seeded && !this.s.playlists.length && this.lib.tracks.length) { this.seed(); }
-  }
-
   setLibrary(lib) {
     this.lib = lib;
     this.tracks = new Map(lib.tracks.map((t) => [t.id, t]));
@@ -202,20 +184,6 @@ class Store extends EventTarget {
     }
     if (isNew) this.lib.tracks.push(t);
     this.emit('library');
-  }
-
-  /** 처음 켰을 때: 기본 앨범에서 잔잔한 곡만 모은 플레이리스트를 하나 만들어 둔다 */
-  seed() {
-    const calm = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 13, 15, 16, 24];
-    const builtin = this.lib.tracks.filter((t) => t.source === 'builtin' && t.calm).map((t) => t.id);
-    const local = this.lib.tracks
-      .filter((t) => t.album === 'The Best of Classical Piano' && calm.includes(t.trackNo))
-      .sort((a, b) => a.trackNo - b.trackNo)
-      .map((t) => t.id);
-    const ids = [...builtin, ...local];
-    if (ids.length) { this.createPlaylist('잔잔한 곡', ids); this.s.seeded = true; }
-    this.s.calmSeen = builtin;
-    this.save();
   }
 
   // ── 플레이리스트 ──
@@ -241,7 +209,7 @@ class Store extends EventTarget {
 
   deletePlaylist(id) {
     this.s.playlists = this.s.playlists.filter((p) => p.id !== id);
-    if (this.s.view.type === 'playlist' && this.s.view.id === id) this.s.view = { type: 'library', id: null };
+    if (this.s.view.type === 'playlist' && this.s.view.id === id) this.s.view = { type: 'home', id: null };
     this.changed('playlists', id);
   }
 

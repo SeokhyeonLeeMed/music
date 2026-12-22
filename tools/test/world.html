@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>무대 시험</title><style>html,body{margin:0;height:100%;background:#000}#r{position:fixed;inset:0}canvas{width:100%;height:100%;display:block}</style><div id="r"></div>
+<script type="module">
+// 무대 하나만 띄워 본다: world.html?w=live&date=2026-12-23T18:30&code=0&cloud=30&prog=0.4&on=rain,fire
+const q = new URLSearchParams(location.search), w = q.get('w') || 'live';
+const { WorldStage } = await import('../../web/js/world.js');
+let W, st = { playing: q.get('play') !== '0', progress: Number(q.get('prog') || 0.35), time: 83, duration: 240, levels: [0.6, 0.55], spectrum: null, volume: 0.8, reduceMotion: false };
+const on = (q.get('on') || '').split(',').filter(Boolean);
+st.ambient = { active: () => on, isOn: (i) => on.includes(i), level: () => 0.6, timeline: () => null };
+if (w === 'live') { const { Seoul } = await import('../../web/js/world-seoul.js'); W = new Seoul({ face: q.get('face'), date: q.get('date'), wx: { code: Number(q.get('code') || 0), cloud: Number(q.get('cloud') || 20), temp: Number(q.get('temp') || 3), wind: 8 } }); }
+else if (w === 'turntable' || w === 'cassette') { const m = await import('../../web/js/world-decks.js'); W = new m[w === 'turntable' ? 'Turntable' : 'Cassette'](); }
+else { const m = await import('../../web/js/world-nature.js'); W = w === 'mix' ? new m.Cove() : new m.Lake(w); }
+if (q.get('zoom')) W.frameCam = function (asp) { const [x, y, z, h] = this.focus, c = this.cam, m = y + h * Number(q.get('zy') || 0.5) - this.eye(); c.fov = Number(q.get('zoom')); c.aspect = asp; c.updateProjectionMatrix(); this.az = Math.atan2(x, -z) * 180 / Math.PI; this.pitch = Math.atan2(m, Math.hypot(x, z)) * 180 / Math.PI; };
+const t0 = performance.now(); const s = new WorldStage(document.getElementById('r'), {}, W, {}); window.build = performance.now() - t0;
+if (q.get('t')) s.setTrack({ id: 'x', title: q.get('t'), composer: q.get('c') || 'Frédéric Chopin' });
+s.time = Number(q.get('time') || 50); let last = performance.now(), n = 0; window.S = s; window.st = st;
+(function loop(now) { const dt = Math.min(0.1, ((now || last) - last) / 1000); last = now || last; s.frame(dt, st); window.n = ++n; requestAnimationFrame(loop); })();
+</script>

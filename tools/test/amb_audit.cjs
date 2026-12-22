@@ -1,7 +1,7 @@
 // 배경 소리 전수 조사(2026-12-11 사용자: "싹 다 전수조사"): 소리 10가지(+ 묶음 몇 개)를 두 재생 방식으로 점검한다.
 //  1) 보통(Web Audio, PC): 소리마다 반복 버퍼를 이어 붙인 그대로 0.1초 창 세기를 재서, 이음매가 원래 굴곡보다 꺼지지 않는지
 //  2) 직접 재생(iPhone·iPad): 앱이 만든 A·B WAV를 받아 둔다 → amb_direct_check.py가 어긋남·되감김 틈·B 멈춤·메아리를 본다
-//   (web 폴더에서) python -m http.server 8791 --bind 127.0.0.1
+//   python tools/test/serve.py
 //   node tools/test/amb_audit.cjs [WAV 폴더]   →   python tools/test/amb_direct_check.py <WAV 폴더> all
 const fs = require('fs');
 const path = require('path');

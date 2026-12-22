@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>2D 무대 시험</title><link rel="stylesheet" href="../../web/css/app.css"><style>html,body,#r{margin:0;height:100%;width:100%;overflow:hidden}.flat,.flat canvas{position:absolute;inset:0;width:100%;height:100%}</style><div id="r"></div>
+<script type="module">
+// ?w=live|mix|spring|…|turntable|cassette &face &date=2026-12-23T17:00 &code &cloud &on=rain,fire &time &p(진행)
+import { makeFlat } from '../../web/js/flat-stages.js';
+const q = new URLSearchParams(location.search), g = (k, d) => q.get(k) ?? d, on = g('on', '').split(',').filter(Boolean);
+const s = makeFlat(g('w', 'live'), document.getElementById('r'), { onToggle: () => { window.hit = 'toggle'; }, onPrev() {}, onNext() {}, onSeekFrac(p) { window.seek = p; }, onSeekHint() {} }, { face: g('face', 'west'), date: q.get('date') ? new Date(q.get('date') + ':00+09:00') : null, wx: q.has('code') || q.has('cloud') ? { code: +g('code', 0), cloud: +g('cloud', 20), wind: 8, temp: 5 } : null });
+s.setTrack({ id: 'x', title: 'Suite bergamasque: Clair de lune', composer: 'Claude Debussy', album: 'Suite bergamasque', artist: '' });
+const st = { playing: g('play', '1') === '1', progress: +g('p', 0.35), time: 83, duration: 300, levels: { l: 0.3, r: 0.12 }, noiseColor: true, ambient: { active: () => on, isOn: (k) => on.includes(k), level: () => 0.55, timeline: () => null } };
+s.time = +g('time', 44); window.c2 = 0; let n = 0, ms = 0; const t0 = performance.now(); let last = t0;
+const loop = (now) => { const a = performance.now(); s.frame(Math.min(0.1, (now - last) / 1000), st); ms += performance.now() - a; last = now; n++; window.done = s.shown && !s.job && ++window.c2 > 5; window.info = `bake ${window.bk ||= s.shown && Math.round(now - t0)} ${(ms / n).toFixed(1)}ms`; requestAnimationFrame(loop); }; document.fonts.ready.then(() => requestAnimationFrame(loop)); window.stage = s;
+</script>

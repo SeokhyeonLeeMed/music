@@ -29,7 +29,7 @@ function runWorker(mono) {
   });
 }
 
-/** src(주소·blob 주소)를 분석 → { fps, frames, bins: Uint8Array(frames×257), rms: Float32Array(frames) } */
+/** src(주소·blob 주소)를 분석 → { fps, frames, bins: Uint8Array(frames×257), rmsL·rmsR: Float32Array(frames) } */
 export function analyze(src) {
   if (cache.has(src)) return cache.get(src);
   const job = (async () => {
@@ -41,8 +41,11 @@ export function analyze(src) {
       const d = ab.getChannelData(c);
       for (let i = 0; i < n; i++) mono[i] += d[i] / ch;
     }
+    // 카세트의 L·R 바늘용 세기: 두 채널을 따로 잰다(모노 파일은 양쪽이 같다)
+    const hop = SR / FPS, frames = Math.max(1, Math.floor(n / hop));
+    const rms = [0, 1].map((c) => { const d = ab.getChannelData(Math.min(c, ch - 1)), o = new Float32Array(frames); for (let f = 0; f < frames; f++) { const a = Math.max(0, Math.floor(f * hop + hop / 2 - FFT / 2)), b = Math.min(n, a + FFT); let s = 0; for (let i = a; i < b; i++) s += d[i] * d[i]; o[f] = Math.sqrt(s / Math.max(1, b - a)); } return o; });
     const r = await runWorker(mono);
-    return { fps: FPS, frames: r.frames, bins: r.bins, rms: r.rms, binCount: BINS };
+    return { fps: FPS, frames: Math.min(frames, r.frames), bins: r.bins, rmsL: rms[0], rmsR: rms[1], binCount: BINS };
   })();
   cache.set(src, job);
   job.catch(() => cache.delete(src));

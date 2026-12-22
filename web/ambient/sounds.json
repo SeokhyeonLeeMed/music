@@ -95,5 +95,67 @@
    "license_url": "https://creativecommons.org/licenses/by/3.0"
   },
   "note": "덴마크 칼룬보르 피오르 자갈 해변에서 2 m 거리로 녹음한 파도. 물결 사이 골짜기끼리 잇도록 시작점을 골랐다"
+ },
+ "fire": {
+  "file": "fire.mp3",
+  "loop": 120.0,
+  "pre": 0.5,
+  "xfade": 3.0,
+  "smooth": 0.12,
+  "events": [],
+  "edit": "28.0초부터 120초를 잘라 반복하게 이음, 음량 조정, 두 녹음을 겹침",
+  "more": [
+   {
+    "title": "Buryanek State Recreation Area - Camp Fire",
+    "url": "https://archive.org/details/aporee_57170_65434",
+    "author": "Matt Todd",
+    "license": "퍼블릭 도메인",
+    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/"
+   }
+  ],
+  "source": {
+   "title": "Royal National Park, NSW, Australia - campfire by marley lagoon",
+   "url": "https://archive.org/details/aporee_40321_46050",
+   "author": "Jeremy Hegge",
+   "license": "퍼블릭 도메인",
+   "license_url": "http://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  "note": "호주 로열 국립공원 늪가의 작은 모닥불(바탕)에, 미국 버라이어넥 휴양지 캠핑장의 모닥불(타닥거림)을 겹쳤다. 낮은 웅웅거림과 지나치게 튀는 소리는 눌렀다"
+ },
+ "wind": {
+  "file": "wind.mp3",
+  "loop": 120.0,
+  "pre": 0.5,
+  "xfade": 3.0,
+  "smooth": 0.5,
+  "events": [],
+  "edit": "214.0초부터 120초를 잘라 반복하게 이음, 음량 조정",
+  "more": [],
+  "source": {
+   "title": "Unnamed Road, 5291 Miren, Slovenia - Pine forest in the wind",
+   "url": "https://archive.org/details/aporee_51715_59066",
+   "author": "Bojan Marusic",
+   "license": "퍼블릭 도메인",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  "note": "슬로베니아 미렌의 솔숲에 부는 바람. 세졌다 잦아들기를 되풀이하는 120초를 골랐다"
+ },
+ "night": {
+  "file": "night.mp3",
+  "loop": 60.0,
+  "pre": 0.5,
+  "xfade": 3.0,
+  "smooth": 0.3,
+  "events": [],
+  "edit": "104.0초부터 60초를 잘라 반복하게 이음, 음량 조정",
+  "more": [],
+  "source": {
+   "title": "2951 NW Hayes Ave, Corvallis, OR 97330, USA - Night insects in quiet Corvallis suburb",
+   "url": "https://archive.org/details/aporee_65348_75468",
+   "author": "Peter Cusack",
+   "license": "퍼블릭 도메인",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  "note": "미국 오리건주 코밸리스 주택가의 여름밤 풀벌레. 차가 지나가지 않는 104~168초를 썼다"
  }
 }

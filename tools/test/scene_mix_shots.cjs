@@ -1,5 +1,5 @@
 // ASMR(통합) 풍경 사진: 배경 소리 묶음마다 무대를 찍어 켠 소리의 것만 나오는지 본다.
-//   (web 폴더에서) python -m http.server 8791 --bind 127.0.0.1
+//   python tools/test/serve.py
 //   node tools/test/scene_mix_shots.cjs [사진 폴더]
 const fs = require('fs');
 const path = require('path');
@@ -9,7 +9,7 @@ const SITE = process.env.SP_SITE || 'http://127.0.0.1:8791/';
 const PWFILE = path.join(__dirname, '../../../general_assistant/_secret/password.txt');
 const out = process.argv[2] || path.join(os.tmpdir(), 'study-player-shots', 'mix');
 fs.mkdirSync(out, { recursive: true });
-const COMBOS = [[], ['rain'], ['rain', 'waves'], ['storm'], ['fire', 'night'], ['stream', 'wind'], ['white'], ['pink', 'brown'], ['waves', 'fire', 'stream', 'night', 'wind', 'rain']];
+const COMBOS = [['fire'], ['rain'], ['waves'], ['stream'], ['wind'], ['night'], ['rain', 'waves'], ['storm'], ['fire', 'night'], ['stream', 'wind'], ['white'], ['pink', 'brown'], ['waves', 'fire', 'stream', 'night', 'wind', 'rain']];
 const VIEWPORTS = (process.env.SHOT_VP || 'desk,phone').split(',');
 
 async function unlock(page) {
@@ -27,12 +27,13 @@ async function unlock(page) {
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    await page.route('**/music/p/s.bin*', (r) => r.abort());
     await page.goto(SITE);
     await unlock(page);
     await page.waitForFunction(() => window.__sp);
     await page.evaluate(() => {
       const st = window.__sp.store.s.settings;
-      st.theme = 'scene'; st.scene.view = 'mix'; st.scene.asmrKind = 'mix'; st.ambient.autoScene = true;
+      st.theme = 'scene'; st.scene.view = 'mix'; st.ambient.autoScene = true;
       window.__sp.store.s.ui.focus = true;
       window.__sp.store.save(); window.__sp.store.save.flush?.();
     });

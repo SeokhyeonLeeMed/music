@@ -1,5 +1,5 @@
 // 직접 재생 배경 소리 "이어 틀기"(2026-12-12) 점검 — 서비스 워커가 한 바퀴를 이어 붙인 긴 WAV를 내주고 <audio> 하나가 되감기 없이 도는지.
-//   (web 폴더에서) python -m http.server 8791 --bind 127.0.0.1
+//   python tools/test/serve.py
 //   node tools/test/amb_stream.cjs [소리 id=rain] [지켜볼 초=75]
 // 확인: ① 서비스 워커 응답 바이트가 한 바퀴마다 똑같다(머리 44바이트 + PCM, 바퀴 경계도 이어짐)
 //       ② 실제 소리(captureStream → 분석기)가 반복 길이를 넘겨도 끊기지 않고, 시각이 되감기지 않는다
@@ -16,11 +16,11 @@ let fails = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (!ok) fails++; };
 
 async function unlock(page) {
-  await page.waitForSelector('.lock input[type=password], #rows .row', { timeout: 30000 });
+  await page.waitForFunction(() => window.__sp?.list || document.querySelector('.lock input[type=password]'), null, { timeout: 60000 });
   if (!(await page.$('.lock'))) return;
   await page.fill('.lock input[type=password]', fs.readFileSync(PWFILE, 'utf8').trim()); // 출력 금지
   await page.click('.lock-btn');
-  await page.waitForSelector('#rows .row', { timeout: 60000 });
+  await page.waitForFunction(() => window.__sp?.list, null, { timeout: 60000 });
 }
 async function openDirect(ctx, mode) {
   const page = await ctx.newPage();

@@ -1,4 +1,4 @@
-// 시작점: 불러오기, 테마, 아래 재생 막대, 무대 그림 루프, 단축키, 파일 가져오기
+// 시작점: 불러오기, 판(음악·소리·공부·화면) 열고 닫기, 무대, 아래 막대, 단축키, 파일 가져오기
 import { $, h, fmtTime, clamp, drag, surname, IS_IOS, kv } from './util.js';
 import { backend, detectBackend } from './backend.js';
 import { locked, tryRemembered, unlock, onArt, studyStore } from './private.js';
@@ -6,10 +6,13 @@ import { hydrateIcons, setIcon } from './icons.js';
 import { store } from './store.js';
 import { player } from './player.js';
 import { timers, PHASE_NAME } from './timer.js';
-import { THEMES } from './stages.js';
+import { STAGES, STAGE_NAME, makeStage, graphicsKey, normView, stageId, seoulFace } from './stages.js';
 import { ambient } from './ambient.js';
-import { normView, ASMR_VIEWS } from './scenes.js';
-import { app, toast, openDialog, closeMenu, menuKey, menuOpen, closePopover, popoverOpen } from './ui.js';
+import { weather, sunTimes, describe } from './weather.js';
+import { thumb } from './cover.js';
+import { bindNotify } from './notify.js';
+import * as panels from './panels.js';
+import { app, toast, openDialog, menuKey, closePopover, popoverOpen } from './ui.js';
 import * as list from './list.js';
 import * as dlg from './dialogs.js';
 import { study, today, hm } from './study.js';
@@ -18,58 +21,55 @@ import * as studyView from './study-view.js';
 // 배포 판 번호: Pages 배포 때 .github/workflows/pages.yml이 커밋 번호로 바꾸고 version.txt를 만든다(로컬은 'dev')
 const BUILD = 'dev';
 let stage = null;
-let stageKind = '';
+let stageKind = '', stageMode = '';
 let seekDrag = null;
 
-// ═════════ 테마 ═════════
+// ═════════ 모양과 무대 ═════════
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+const narrowMQ = matchMedia('(max-width: 860px) and (min-height: 501px), (max-width: 1040px) and (orientation: portrait)');
+let building = 0;
 function applyTheme() {
-  const st = store.s.settings;
-  const root = document.documentElement;
-  root.dataset.theme = st.theme;
+  const st = store.s.settings, root = document.documentElement;
+  root.dataset.look = st.appearance === 'system' ? (darkMQ.matches ? 'dark' : 'light') : st.appearance === 'light' ? 'light' : 'dark';
   root.dataset.font = st.font;
-  root.dataset.vfd = st.cassette.display;
-  root.dataset.mode = st.modern.mode === 'system' ? (darkMQ.matches ? 'dark' : 'light') : st.modern.mode;
-  root.style.setProperty('--user-accent', st.modern.accent);
-  const n = parseInt(st.modern.accent.slice(1), 16);
-  const L = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
-  root.style.setProperty('--accent-fg', st.theme === 'modern' ? (L > 0.6 ? '#111' : '#fff') : '');
-  if (st.theme !== 'modern') root.style.removeProperty('--accent-fg');
   document.body.classList.toggle('reduce-motion', !!st.reduceMotion);
-  // 설치한 앱(웹 앱)의 제목 표시줄 색을 지금 테마의 왼쪽 막대 색에 맞춘다
-  const tc = getComputedStyle(root).getPropertyValue('--bg-2').trim();
-  if (tc) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', tc);
-  if (stageKind !== st.theme) {
-    stage?.destroy();
-    stageKind = st.theme;
-    stage = (THEMES[st.theme] || THEMES.turntable).make($('#stage-visual'), {
-      onToggle: () => player.toggle(),
-      onSeekFrac: (f, startPlaying) => {
-        if (!player.cur) return;
-        player.seek(f * player.duration);
-        if (startPlaying && !player.playing) player.play();
-      },
-      onVolume: (v) => player.setVolume(v),
-      volume: () => store.s.volume,
-      duration: () => player.duration,
-    });
-  }
-  $('#stage-visual').style.aspectRatio = { turntable: '1100 / 760', cassette: '1000 / 760', modern: '600 / 700' }[st.theme] || '';
-  $('#stage').classList.toggle('scene-mode', st.theme === 'scene');
-  $('#btn-scene').hidden = st.theme !== 'scene';
-  stage.setOptions(st[st.theme] || {});
-  stage.setTrack(player.track());
-  updateThemeName();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
+  const id = stageId(st), want = id === 'live' ? `live:${seoulFace(st.scene.face)}` : id;
+  root.dataset.stage = id;
+  const mode = st[graphicsKey(id)] === '2d' ? '2d' : '3d';
+  root.classList.toggle('flat-deck', mode === '2d' && graphicsKey(id) === 'deckGraphics');
+  if (stageKind !== want || (stageMode !== mode && id !== 'cover')) {
+    // 새 무대를 짓는 동안(0.5초쯤) 화면이 먼저 답하게: 옛 무대를 걷고 다음 그림 뒤에 짓는다
+    stageKind = want; stageMode = mode; stage?.destroy(); stage = null;
+    const n = ++building;
+    requestAnimationFrame(() => setTimeout(() => { if (n === building) buildStage(); }, 0));
+  } else setStageOptions();
+  wxAt = 0; renderWx(); updateThemeName(); panels.markStage();
 }
-darkMQ.addEventListener('change', () => { if (store.s.settings.modern.mode === 'system') applyTheme(); });
+function buildStage() {
+  stage = makeStage(stageKind.split(':')[0], $('#stage-visual'), {
+    onToggle: () => player.toggle(), onPrev: () => player.prev(), onNext: () => player.next(),
+    onSeekFrac: (f, startPlaying) => { if (!player.cur) return; player.seek(f * player.duration); if (startPlaying && !player.playing) player.play(); },
+    onSeekHint: seekHint,
+  }, stageKind.split(':')[1], stageMode);
+  setStageOptions();
+  stage.setTrack(player.track());
+}
+function setStageOptions() { stage?.setOptions(stageKind === 'cover' ? store.s.settings.cover : store.s.settings.scene); }
+app.saveLook = () => { store.save(); applyTheme(); };
+darkMQ.addEventListener('change', () => applyTheme());
+/** 톤암을 끄는 동안 손가락 위에 시각 */
+function seekHint(f, e) {
+  let el = $('.seek-hint');
+  if (f == null) { el?.remove(); return; }
+  if (!el) $('#stage').append((el = h('div.seek-hint')));
+  const r = $('#stage').getBoundingClientRect(); el.style.left = `${e.clientX - r.left}px`; el.style.top = `${e.clientY - r.top}px`; el.textContent = fmtTime(f * player.duration);
+}
 
-/** 테마·풍경 이름은 바뀔 때만 3초쯤 보였다가 사라진다 */
+/** 무대 이름은 바뀔 때만 3초쯤 보였다가 사라진다 */
 let themeNameTimer = 0;
 function updateThemeName() {
-  const th = store.s.settings.theme;
-  const name = th === 'scene' ? (stage?.sceneName?.(ambientInfo) || '')
-    : { turntable: 'Turntable', cassette: 'Cassette Deck', modern: 'Modern' }[th] || '';
-  const el = $('#stage-theme-name');
+  const name = STAGE_NAME[stageId(store.s.settings)] || '', el = $('#stage-theme-name');
   if (el.dataset.name === name) return;
   el.dataset.name = name;
   el.textContent = name;
@@ -78,53 +78,77 @@ function updateThemeName() {
   if (name) themeNameTimer = setTimeout(() => el.classList.remove('show'), 3200);
 }
 
-/** ASMR(ASMR·ASMR(통합))이 아닌 풍경 중 마지막으로 고른 것 */
-const plainView = (sc) => (ASMR_VIEWS.has(normView(sc.prevView)) ? 'live' : normView(sc.prevView));
-/** 소리를 켜면 갈 ASMR 풍경: 마지막으로 고른 쪽(ASMR 또는 ASMR(통합)) */
-const asmrView = (sc) => (ASMR_VIEWS.has(sc.asmrKind) ? sc.asmrKind : 'asmr');
+/** 지금 서울: 날짜·시계·날씨·일출 일몰(하나씩 끌 수 있음) */
+let wxAt = 0;
+function renderWx() {
+  const o = store.s.settings.scene.hud, on = stageId(store.s.settings) === 'live' && (o.clock !== false || o.date !== false || o.weather !== false || o.sun !== false);
+  $('#wx').hidden = !on; $('#stage').classList.toggle('has-wx', on);
+  if (!on || Date.now() - wxAt < 1000) return;
+  wxAt = Date.now();
+  const fmt = (opt, d = new Date()) => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', ...opt }).format(d), hhmm = (t) => fmt({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, new Date(t));
+  const w = weather(), sun = sunTimes(), parts = [];
+  if (o.weather !== false && w) parts.push(`${describe(w.code).name} ${Math.round(w.temp)}°`);
+  if (o.sun !== false && sun.rise && sun.set) parts.push(`일출 ${hhmm(sun.rise)}`, `일몰 ${hhmm(sun.set)}`);
+  const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  put($('#wx-date'), o.date !== false ? fmt({ month: 'long', day: 'numeric', weekday: 'long' }) : '');
+  put($('#wx-time'), o.clock !== false ? hhmm(Date.now()) : '');
+  const el = $('#wx-now'); if (el.dataset.t !== parts.join('|')) { el.dataset.t = parts.join('|'); el.replaceChildren(...parts.map((x) => h('span', x))); }
+}
 
-/** 배경 소리를 (아무것도 없다가) 켜면 풍경을 ASMR로, 다 끄면 원래 풍경·테마로(설정에서 끌 수 있음).
- *  소리를 켠 채 다른 풍경을 고르면 그 풍경을 그대로 둔다. */
+/** 소리 풍경이 아닌 풍경 중 마지막으로 고른 것 */
+const plainView = (sc) => (normView(sc.prevView) === 'mix' ? 'live' : normView(sc.prevView));
+/** 배경 소리를 (아무것도 없다가) 켜면 무대를 소리 풍경으로, 다 끄면 원래 무대로(소리 판에서 끌 수 있음).
+ *  소리를 켠 채 다른 무대를 고르면 그대로 둔다. */
 let ambientWasOn = false;
 function onAmbientChange() {
   const st = store.s.settings, ui = store.s.ui, sc = st.scene;
   const on = ambient.active().length + ambient.loading.size > 0;
   const was = ambientWasOn;
   ambientWasOn = on;
-  $('#btn-ambient').classList.toggle('on', on);
+  $('.nav-btn[data-tab="sound"]').classList.toggle('live', on);
   if (on && !was && st.ambient.autoScene) {
-    if (!ASMR_VIEWS.has(sc.view)) { sc.prevView = sc.view; sc.view = asmrView(sc); }
+    if (sc.view !== 'mix') { sc.prevView = sc.view; sc.view = 'mix'; }
     if (st.theme !== 'scene') { ui.themeBeforeScene = st.theme; st.theme = 'scene'; }
-    store.save();
-    applyTheme();
+    app.saveLook();
   } else if (!on && was) {
     let changed = false;
-    if (ASMR_VIEWS.has(sc.view)) { sc.view = plainView(sc); changed = true; }
+    if (sc.view === 'mix') { sc.view = plainView(sc); changed = true; }
     if (ui.themeBeforeScene && st.theme === 'scene') { st.theme = ui.themeBeforeScene; ui.themeBeforeScene = null; changed = true; }
-    if (changed) { store.save(); applyTheme(); }
+    if (changed) app.saveLook();
   }
-  updateThemeName();
+}
+function cycleTheme() {
+  const ids = STAGES.map((x) => x[0]).filter((x) => x !== 'mix');
+  panels.pickStage(ids[(ids.indexOf(stageId(store.s.settings)) + 1) % ids.length]);
 }
 
-function cycleTheme() {
-  const keys = Object.keys(THEMES);
-  const st = store.s.settings;
-  st.theme = keys[(keys.indexOf(st.theme) + 1) % keys.length];
-  store.s.ui.themeBeforeScene = null;
-  store.save();
-  applyTheme();
-  toast(`테마: ${THEMES[st.theme].name}`);
+// ═════════ 판 열고 닫기 ═════════
+let tab = null; // null = 닫힘(좁은 화면에서는 '재생')
+function setTab(t, { save = true } = {}) {
+  if (t === 'play') t = null;
+  tab = t;
+  const a = $('#app');
+  if (t && a.classList.contains('focus')) toggleFocus(false);
+  a.classList.toggle('open', !!t);
+  for (const p of document.querySelectorAll('.pane')) p.hidden = p.dataset.tab !== t;
+  for (const b of document.querySelectorAll('.nav-btn')) { const on = b.dataset.tab === (t || 'play'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+  if (t !== 'music' && !$('#queue').hidden) list.toggleQueue(false);
+  if (t === 'study') { studyView.render(); panels.refreshTimer(); }
+  if (save) { store.s.ui.tab = t || 'play'; store.save(); }
 }
+app.openPanel = () => { if (!tab) setTab('music'); };
+app.setTab = setTab;
 
 // ═════════ 지금 곡 표시 ═════════
 function renderNow() {
   const t = player.track();
   $('#np-composer').textContent = t ? (t.composer || t.artist || '') : '';
-  $('#np-title').textContent = t ? t.title : '재생할 곡을 고르세요';
+  $('#np-title').textContent = t ? t.title : '';
   const pb = store.s.playback;
   const meta = [];
   if (t?.source !== 'builtin' && t?.album) meta.push(t.album);
-  $('#np-meta').textContent = meta.join('  ·  ');
+  $('#np-meta').textContent = meta.join(', ');
+  $('#bar-art').replaceChildren(...(t ? [thumb(t)] : [])); $('#bar-art').dataset.aid = t?.id || '';
   $('#bar-title').textContent = t ? t.title : '—';
   $('#bar-sub').textContent = t ? (t.composer || t.artist || '') : '';
   const fav = $('#btn-fav');
@@ -140,6 +164,7 @@ function renderNow() {
 function renderPlayState() {
   setIcon($('#btn-play'), player.playing ? 'pause' : 'play');
   $('#btn-play').title = player.playing ? '일시정지 (Space)' : '재생 (Space)';
+  $('#btn-play').setAttribute('aria-label', player.playing ? '일시정지' : '재생');
   const t = player.track();
   document.title = t ? `${player.playing ? '▶ ' : ''}${surname(t.composer)} – ${t.title}` : 'Study Player';
   list.markPlaying();
@@ -172,26 +197,22 @@ function renderTime() {
   $('#t-dur').textContent = fmtTime(d);
 }
 
-// ═════════ 집중 타이머(무대 아래) ═════════
+// ═════════ 무대 위 타이머 ═════════
 function renderPomo() {
-  const box = $('#pomo');
-  const p = store.s.pomodoro;
-  const vis = store.s.ui.pomoVisible || p.phase !== 'idle';
-  box.hidden = !vis;
-  $('#btn-timer').classList.toggle('on', p.phase !== 'idle' || timers.sleep.mode !== 'off');
-  if (!vis) return;
-  $('#pomo-phase').textContent = p.phase === 'idle' ? '집중 준비' : `${PHASE_NAME[p.phase]}${p.running ? '' : ' · 멈춤'}`;
-  $('#pomo-time').textContent = fmtTime(timers.remaining() / 1000);
-  $('#pomo-fill').style.width = `${timers.progress() * 100}%`;
-  $('#pomo-toggle').textContent = p.running ? '일시정지' : p.phase === 'idle' ? '집중 시작' : '계속';
-  const every = Math.max(2, Number(store.s.settings.pomodoro.every) || 4);
-  const inCycle = p.done % every;
-  const dots = $('#pomo-dots');
-  dots.replaceChildren(...Array.from({ length: every }, (_, i) => h('i', { class: i < inCycle || (inCycle === 0 && p.done > 0 && p.phase === 'long') ? 'on' : null })));
-  dots.title = `오늘 ${p.today || 0}번 집중`;
+  const box = $('#pomo'), p = store.s.pomodoro;
+  $('.nav-btn[data-tab="study"]').classList.toggle('live', p.running && p.phase === 'focus');
+  box.hidden = !store.s.ui.pomoVisible;
+  if (box.hidden) return;
+  const x = panels.timerText();
+  box.classList.toggle('over', x.over);
+  $('#pomo-phase').textContent = x.phase;
+  $('#pomo-time').textContent = x.time;
+  $('#pomo-toggle').textContent = x.toggle;
+  $('#pomo-skip').textContent = x.skip;
+  $('#pomo-skip').hidden = p.phase === 'idle';
 }
 
-// ═════════ 순공 시간(study.js): 무대 위 표시·타이머 상자의 과목 ═════════
+// ═════════ 순공 시간(study.js): 무대 위 표시 ═════════
 let hudKey = '';
 function renderStudyHud() {
   const cfg = store.s.settings.study;
@@ -207,7 +228,7 @@ function renderStudyHud() {
   box.style.setProperty('--sh', String(Math.min(3, Math.max(0.6, Number(cfg.size) || 1))));
   box.classList.toggle('live', !!live);
   $('#sh-time').textContent = hm(t, true);
-  $('#sh-sub').textContent = live ? (live.sub ? study.name(live.sub) : '집중 중') : '';
+  $('#sh-sub').textContent = live ? (live.sub ? study.name(live.sub) : '') : '';
   $('#sh-goal').hidden = !goal;
   if (goal) {
     $('#sh-fill').style.width = `${Math.min(1, t / goal) * 100}%`;
@@ -215,18 +236,6 @@ function renderStudyHud() {
   }
 }
 app.renderStudyHud = () => { hudKey = ''; renderStudyHud(); };
-
-/** 집중 타이머 상자의 과목 고르기(과목이 없으면 숨김 — 과목 없이도 쓴다) */
-function fillPomoSub() {
-  const sel = $('#pomo-sub');
-  if (document.activeElement === sel) return;
-  const cur = store.s.pomodoro.subject || '';
-  const opts = [['', '과목 없음'], ...study.subjects().map((x) => [x.id, x.name])];
-  if (cur && !opts.some((o) => o[0] === cur)) opts.push([cur, study.name(cur)]);
-  sel.replaceChildren(...opts.map(([v, n]) => h('option', { value: v }, n)), h('option', { value: '__edit' }, '과목 편집…'));
-  sel.value = cur;
-  sel.hidden = !study.subjects().length && !cur;
-}
 
 // 내 곡 표지는 암호문을 풀어야 보인다 → 풀리면 지금 곡이면 다시 그린다
 onArt((file) => {
@@ -238,7 +247,6 @@ onArt((file) => {
 // ═════════ 보관함이 바뀐 뒤 ═════════
 app.afterLibrary = () => {
   if (backend.mode === 'browser') {
-    store.seedIfEmpty();
     if (!player.cur && store.tracks.has(store.s.playback.current)) player.restore();
   }
   list.renderSide();
@@ -288,13 +296,6 @@ app.openPicker = dlg.openPicker;
 app.openTrackEditor = dlg.openTrackEditor;
 app.applyTheme = applyTheme;
 app.renderPomo = renderPomo;
-/** 공부 기록(오늘)을 연다 — 집중 화면이면 빠져나와 목록 자리를 보인다 */
-app.openStudy = () => {
-  if (store.s.ui.focus) toggleFocus(false);
-  studyView.showToday();
-  list.setView('study');
-};
-app.closeSideOverlay = () => document.getElementById('app').classList.remove('side-open');
 
 // ═════════ 파일 가져오기 ═════════
 async function importFiles(files) {
@@ -369,7 +370,7 @@ function bindBar() {
     app.afterFavChange();
     toast(on ? '즐겨찾기에 넣었습니다' : '즐겨찾기에서 뺐습니다');
   });
-  $('#bar-title').addEventListener('click', revealCurrent);
+  $('#bar-art').addEventListener('click', revealCurrent);
 
   const seek = $('#seek'), tip = $('#seek-tip');
   const frac = (e) => { const r = seek.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1); };
@@ -389,48 +390,41 @@ function bindBar() {
   vol.addEventListener('wheel', wheelVol, { passive: false });
   $('#btn-mute').addEventListener('wheel', wheelVol, { passive: false });
 
-  // 무대 단추
+  seek.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); player.seekBy(e.key === 'ArrowRight' ? 5 : -5); } });
+
+  for (const b of document.querySelectorAll('.nav-btn')) b.addEventListener('click', () => { const t = b.dataset.tab; setTab(t === tab && !narrowMQ.matches ? null : t); if (t === 'music' && !$('#queue').hidden) list.toggleQueue(false); });
   $('#btn-focus').addEventListener('click', () => toggleFocus());
-  $('#btn-theme').addEventListener('click', () => dlg.openSettings('theme'));
-  const sideToggle = () => document.getElementById('app').classList.toggle('side-open');
-  $('#btn-side').addEventListener('click', sideToggle);
-  $('#btn-side2').addEventListener('click', sideToggle);
   $('#btn-settings').addEventListener('click', () => dlg.openSettings());
-  $('#btn-import').addEventListener('click', () => {
-    if (backend.mode !== 'browser') $('#file-input').click();
-    else if (backend.supported) app.openFolder();
-    else $('#dir-input').click();
-  });
-  $('#pomo-toggle').addEventListener('click', () => timers.toggle());
+  $('#pomo-toggle').addEventListener('click', panels.toggleTimer);
   $('#pomo-skip').addEventListener('click', () => timers.skip());
-  $('#pomo-reset').addEventListener('click', () => timers.reset());
-  $('#pomo-sub').addEventListener('change', (e) => {
-    const v = e.target.value;
-    if (v === '__edit') { e.target.value = store.s.pomodoro.subject || ''; e.target.blur(); dlg.openSettings('study'); return; }
-    timers.setSubject(v || null);
-    e.target.blur();
-  });
-  $('#pomo-close').addEventListener('click', () => { timers.reset(); store.s.ui.pomoVisible = false; store.save(); renderPomo(); });
-  document.addEventListener('click', (e) => {
-    const a = document.getElementById('app');
-    if (a.classList.contains('side-open') && !$('#side').contains(e.target) && !e.target.closest('#btn-side, #btn-side2')) a.classList.remove('side-open');
-  });
+  narrowMQ.addEventListener('change', () => { if (!narrowMQ.matches) toggleFocus(false); });
+  // 집중 화면: 3초 가만히 두면 단추가 사라지고, 움직이거나 누르면 다시 보인다(누르기로 멈추지 않는다)
+  let idle = 0;
+  const wake = () => { const a = $('#app'); a.classList.remove('idle'); clearTimeout(idle); if (a.classList.contains('focus')) idle = setTimeout(() => a.classList.add('idle'), 3000); };
+  for (const k of ['pointermove', 'pointerdown', 'keydown']) addEventListener(k, wake, { passive: true });
+  app.wakeFocus = wake;
 }
 
 function revealCurrent() {
   if (!player.cur) return;
   const ctx = store.s.playback.ctx;
   const v = store.s.view;
-  if (ctx && (ctx.type !== v.type || (ctx.id ?? null) !== (v.id ?? null))) list.setView(ctx.type, ctx.id);
+  setTab('music');
+  if (ctx?.type && (ctx.type !== v.type || (ctx.id ?? null) !== (v.id ?? null))) list.setView(ctx.type, ctx.id);
   requestAnimationFrame(() => document.querySelector(`#rows .row[data-id="${player.cur}"]`)?.scrollIntoView({ block: 'center' }));
 }
 
+let beforeFocus = null;
 function toggleFocus(force) {
   const a = document.getElementById('app');
   const on = force === undefined ? !a.classList.contains('focus') : force;
+  if (on && narrowMQ.matches) return; // 좁은 화면은 재생 탭이 곧 집중 화면
+  if (on) { beforeFocus = tab; setTab(null, { save: false }); }
   a.classList.toggle('focus', on);
+  if (!on && force === undefined && beforeFocus) setTab(beforeFocus, { save: false });
   store.s.ui.focus = on;
   setIcon($('#btn-focus'), on ? 'collapse' : 'expand');
+  a.classList.remove('idle'); app.wakeFocus?.();
   $('#btn-focus').title = on ? '집중 화면 끝내기 (F / Esc)' : '집중 화면 (F)';
   store.save();
 }
@@ -445,7 +439,7 @@ function bindKeys() {
     if (e.key === 'Escape') {
       if (popoverOpen()) { closePopover(); return; }
       if (!$('#queue').hidden) { list.toggleQueue(false); return; }
-      if (document.getElementById('app').classList.contains('focus')) { toggleFocus(false); return; }
+      if ($('#app').classList.contains('focus')) { toggleFocus(); return; }
       return;
     }
     if (typing) return;
@@ -465,7 +459,7 @@ function bindKeys() {
     if (ctrl || e.altKey) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); player.seekBy(e.shiftKey ? 30 : 5); return; }
     if (e.key === 'ArrowLeft') { e.preventDefault(); player.seekBy(e.shiftKey ? -30 : -5); return; }
-    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target !== $('#rows')) { $('#rows').focus(); return; }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target !== $('#rows')) { if (tab === 'music') $('#rows').focus(); return; }
     switch (k) {
       case 'm': player.toggleMute(); break;
       case 's': player.setShuffle(!store.s.shuffle); toast(store.s.shuffle ? '셔플 켬' : '셔플 끔'); break;
@@ -473,9 +467,9 @@ function bindKeys() {
       case 'l': $('#btn-fav').click(); break;
       case 'q': list.toggleQueue(); break;
       case 'f': toggleFocus(); break;
-      case 'p': timers.toggle(); store.s.ui.pomoVisible = true; renderPomo(); toast(store.s.pomodoro.running ? `${PHASE_NAME[store.s.pomodoro.phase]} 시작` : '타이머 멈춤'); break;
+      case 'p': panels.toggleTimer(); renderPomo(); toast(store.s.pomodoro.running ? `${PHASE_NAME[store.s.pomodoro.phase]} 시작` : '타이머 멈춤'); break;
       case 't': cycleTheme(); break;
-      case 'a': $('#btn-ambient').click(); break;
+      case 'a': setTab(tab === 'sound' ? null : 'sound'); break;
       case '/': e.preventDefault(); focusSearch(); break;
       default: return;
     }
@@ -483,7 +477,7 @@ function bindKeys() {
 }
 
 function focusSearch() {
-  toggleFocus(false);
+  setTab('music');
   const s = $('#search');
   s.focus();
   s.select();
@@ -503,20 +497,21 @@ function loop(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (!document.hidden) {
-    const d = player.duration;
-    stage?.frame(dt, {
+    const d = player.duration, covered = !!tab && narrowMQ.matches; // 판이 무대를 다 덮으면 그리지 않는다
+    if (!covered) stage?.frame(dt, {
       playing: player.playing,
       progress: d ? player.time / d : 0,
       time: player.time,
       duration: d,
       levels: player.levels(stageKind === 'cassette'),
-      spectrum: stageKind === 'modern' ? player.spectrum() : null,
+      spectrum: stageKind === 'cover' && store.s.settings.cover.spectrum !== false ? player.spectrum() : null,
       volume: store.s.muted ? 0 : store.s.volume,
       reduceMotion: store.s.settings.reduceMotion,
-      ambient: stageKind === 'scene' ? ambientInfo : null,
+      ambient: ambientInfo,
+      noiseColor: store.s.settings.scene.noiseColor !== false,
     });
     renderTime();
-    if (now - lastPomo > 250) { lastPomo = now; if (!$('#pomo').hidden) renderPomo(); renderStudyHud(); list.renderStudyCount(); }
+    if (now - lastPomo > 250) { lastPomo = now; renderPomo(); renderStudyHud(); renderWx(); if (stageKind.startsWith('live') && stageKind !== `live:${seoulFace(store.s.settings.scene.face)}`) applyTheme(); }
   }
   requestAnimationFrame(loop);
 }
@@ -538,8 +533,7 @@ function lockScreen() {
     const btn = h('button.lock-btn', { type: 'submit' }, '열기');
     const err = h('p.lock-err', '');
     const form = h('form.lock-box',
-      h('img', { src: 'icons/logo.svg', alt: '', width: 44, height: 44 }),
-      h('div.lock-name', h('b', 'STUDY'), ' PLAYER'),
+      h('div.lock-name', 'STUDY PLAYER'),
       pw, h('label.lock-rem', rem, ' 이 기기에서 기억하기'), btn, err);
     const wrap = h('div.lock', form);
     form.addEventListener('submit', async (e) => {
@@ -561,19 +555,20 @@ async function main() {
   await detectBackend();
   document.documentElement.dataset.backend = backend.mode;
   document.documentElement.dataset.ios = IS_IOS ? '1' : '';
-  if (backend.mode === 'browser') $('#btn-import span').textContent = '음악 폴더 열기';
   if (await locked() && !(await tryRemembered())) await lockScreen();
   try {
     await store.load();
-    // 예전 풍경 값(자동·크리스마스)을 지금 목록으로. 다시 열면 배경 소리는 꺼져 있으니 ASMR이었으면 그 전 풍경으로
-    const sc = store.s.settings.scene;
+    // 예전 풍경 값을 지금 목록으로. 다시 열면 배경 소리는 꺼져 있으니 소리 풍경이었으면 그 전 무대로
+    const sc = store.s.settings.scene, ui = store.s.ui;
     sc.view = normView(sc.view);
-    if (ASMR_VIEWS.has(sc.view)) sc.view = plainView(sc);
+    if (sc.view === 'mix') { sc.view = plainView(sc); if (ui.themeBeforeScene && store.s.settings.theme === 'scene') store.s.settings.theme = ui.themeBeforeScene; }
+    ui.themeBeforeScene = null;
   } catch (e) {
     const what = backend.mode === 'server' ? '서버에 연결하지 못했습니다' : '시작하지 못했습니다';
     document.body.replaceChildren(h('div', { style: { padding: '40px', fontSize: '15px' } }, `${what}: ${e.message}`));
     return;
   }
+  panels.bindPanels();
   applyTheme();
   ambient.prepare();
   // 순공 기록을 모든 기기와 맞출 서버 계정(비밀번호로 연 뒤에만 풀림 — 없으면 이 기기에만 적힘)
@@ -584,6 +579,7 @@ async function main() {
   bindKeys();
   bindDrop();
   dlg.bindPopovers();
+  setTab(store.s.ui.tab === 'play' || narrowMQ.matches ? null : ['music', 'sound', 'study', 'look'].includes(store.s.ui.tab) ? store.s.ui.tab : 'music', { save: false });
 
   player.on('track', () => { renderNow(); list.renderQueue(); });
   player.on('state', renderPlayState);
@@ -597,20 +593,17 @@ async function main() {
   });
   player.on('ended-all', () => toast('목록 끝까지 재생했습니다'));
   timers.on('change', renderPomo);
-  timers.on('change', fillPomoSub);
   study.on('change', () => {
     hudKey = '';
     renderStudyHud();
-    list.renderStudyCount();
-    fillPomoSub();
-    if (store.s.view.type === 'study') studyView.render();
+    studyView.render();
   });
   study.on('sync', () => studyView.renderMeta());
   ambient.on('change', onAmbientChange);
   timers.on('phase', () => {
     const p = store.s.pomodoro;
     renderPomo();
-    toast(p.phase === 'focus' ? (p.running ? '휴식 끝 — 다시 집중' : '휴식 끝. 준비되면 시작을 누르세요') : `집중 끝 — ${PHASE_NAME[p.phase]} ${store.s.settings.pomodoro[p.phase === 'long' ? 'long' : 'short']}분`);
+    toast(p.phase === 'focus' ? (p.running ? '휴식이 끝나 다시 집중합니다' : '휴식이 끝났습니다') : `${store.s.settings.pomodoro[p.phase]}분 쉽니다`);
   });
   timers.on('sleep', renderPomo);
   timers.on('sleep-done', () => toast('수면 타이머: 재생을 멈췄습니다'));
@@ -625,7 +618,7 @@ async function main() {
   renderNow();
   renderPlayState();
   renderPomo();
-  fillPomoSub();
+  bindNotify();
   renderStudyHud();
   if (store.s.ui.focus) toggleFocus(true);
   requestAnimationFrame(loop);
@@ -635,11 +628,9 @@ async function main() {
   beat();
   setInterval(beat, 10000);
   addEventListener('beforeunload', () => { player.savePos(); store.save.flush?.(); backend.saveStateNow(store.s); });
-  addEventListener('contextmenu', (e) => { if (!e.target.closest('input, textarea, .row, .nav-item')) e.preventDefault(); });
-  if (backend.mode === 'browser') store.seedIfEmpty();
-  if (store.firstRun && store.lib.tracks.length && kv.ok) toast('처음 켰습니다. 곡을 두 번 누르면 재생됩니다');
+  addEventListener('contextmenu', (e) => { if (!e.target.closest('input, textarea, .row, .link, .mix, .al-card')) e.preventDefault(); });
   if (backend.mode === 'browser' && !kv.ok) toast('이 기기에서는 플레이리스트·설정이 저장되지 않습니다', { label: '까닭', run: storageHelp });
-  window.__sp = { store, player, timers, ambient, study, applyTheme, get stage() { return stage; } };
+  window.__sp = { store, player, timers, ambient, study, applyTheme, list, setTab, pickStage: panels.pickStage, get stage() { return stage; } };
   watchVersion();
 }
 

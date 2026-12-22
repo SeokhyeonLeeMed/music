@@ -1,7 +1,7 @@
 // 직접 재생(iPhone·iPad) 배경 소리 점검: B가 A 자리 − 반 바퀴를 지키는지, B 자리 옮기기가 iPad처럼
 // 0.3~0.6초 빗나가도 빠르기로 맞추는지, 화면이 꺼진 동안 크게 벌어진 B를 옮기는지(빠르기는 1로),
 // 만든 A·B WAV를 받아 둔다(세기 분석은 amb_direct_check.py, 소리 전부는 amb_audit.cjs).
-//   (web 폴더에서) python -m http.server 8791 --bind 127.0.0.1
+//   python tools/test/serve.py
 //   node tools/test/amb_direct.cjs [소리 id=white] [지켜볼 초=75] [WAV 둘 폴더]
 const fs = require('fs');
 const path = require('path');
@@ -13,11 +13,11 @@ const [id = 'white', watchS = '75', outDir = path.join(os.tmpdir(), 'sp-amb')] =
 fs.mkdirSync(outDir, { recursive: true });
 
 async function unlock(page) {
-  await page.waitForSelector('.lock input[type=password], #rows .row', { timeout: 30000 });
+  await page.waitForFunction(() => window.__sp?.list || document.querySelector('.lock input[type=password]'), null, { timeout: 60000 });
   if (!(await page.$('.lock'))) return;
   await page.fill('.lock input[type=password]', fs.readFileSync(PWFILE, 'utf8').trim()); // 출력 금지
   await page.click('.lock-btn');
-  await page.waitForSelector('#rows .row', { timeout: 60000 });
+  await page.waitForFunction(() => window.__sp?.list, null, { timeout: 60000 });
 }
 
 (async () => {

@@ -1,4 +1,4 @@
-// spectro.js의 계산: 1/fps초마다 fft점 스펙트럼(AnalyserNode 방식)과 RMS
+// spectro.js의 계산: 1/fps초마다 fft점 스펙트럼(AnalyserNode 방식)
 function fftMag(re, im) {
   const n = re.length;
   for (let i = 1, j = 0; i < n; i++) {
@@ -28,19 +28,16 @@ self.onmessage = (e) => {
     const hop = sr / fps;
     const frames = Math.max(1, Math.floor(mono.length / hop));
     const out = new Uint8Array(frames * bins);
-    const rms = new Float32Array(frames);
     const win = new Float32Array(fft);
     for (let i = 0; i < fft; i++) win[i] = 0.42 - 0.5 * Math.cos((2 * Math.PI * i) / fft) + 0.08 * Math.cos((4 * Math.PI * i) / fft); // Blackman
     const re = new Float32Array(fft), im = new Float32Array(fft), smooth = new Float32Array(bins);
     const K = 0.6; // AnalyserNode smoothingTimeConstant 0.78을 60 fps에서 쓰던 것 ≈ 30 fps에서 0.6
     for (let f = 0; f < frames; f++) {
       const c = Math.floor(f * hop + hop / 2), s0 = c - fft / 2;
-      let sq = 0;
       for (let i = 0; i < fft; i++) {
         const v = s0 + i >= 0 && s0 + i < mono.length ? mono[s0 + i] : 0;
-        re[i] = v * win[i]; im[i] = 0; sq += v * v;
+        re[i] = v * win[i]; im[i] = 0;
       }
-      rms[f] = Math.sqrt(sq / fft);
       fftMag(re, im);
       for (let k = 0; k < bins; k++) {
         const mag = Math.hypot(re[k], im[k]) / fft;
@@ -49,7 +46,7 @@ self.onmessage = (e) => {
         out[f * bins + k] = Math.max(0, Math.min(255, Math.round(((db + 100) / 70) * 255)));
       }
     }
-    self.postMessage({ id, frames, bins: out, rms }, [out.buffer, rms.buffer]);
+    self.postMessage({ id, frames, bins: out }, [out.buffer]);
   } catch (err) {
     self.postMessage({ id, error: String(err) });
   }

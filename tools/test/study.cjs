@@ -24,12 +24,12 @@ async function open(ctx, { blockStore = true } = {}) {
   page.on('response', (r) => { if (r.status() >= 400 && !/s\.bin|api\/ping/.test(r.url())) errors.push(`${r.status()} ${r.url().replace(SITE, '')}`); });
   if (blockStore) await page.route('**/music/p/s.bin*', (r) => r.abort());
   await page.goto(SITE);
-  await page.waitForSelector('.lock input[type=password], #rows .row', { timeout: 30000 });
+  await page.waitForSelector('.lock input[type=password], #home .mix', { timeout: 30000 });
   if (await page.$('.lock')) {
     await page.fill('.lock input[type=password]', fs.readFileSync(PWFILE, 'utf8').trim());
     await page.click('.lock-btn');
   }
-  await page.waitForSelector('#rows .row', { timeout: 30000 });
+  await page.waitForSelector('#home .mix', { timeout: 30000 });
   await page.waitForFunction(() => window.__sp?.study);
   return { page, errors };
 }
@@ -53,13 +53,14 @@ async function open(ctx, { blockStore = true } = {}) {
   ok(dates.hm === '1:02:03' && dates.txt === '1시간 2분' && dates.txt2 === '45분', `시간 글자 ${dates.hm} · ${dates.txt} · ${dates.txt2}`);
 
   // ── 과목 없이: 타이머 집중 → 구간 ──
-  ok(await ev(page, () => document.querySelector('#nav-study')?.textContent.includes('공부 기록')), '왼쪽에 "공부 기록"');
+  await page.click('.nav-btn[data-tab="study"]');
+  ok(await ev(page, () => !document.querySelector('#pane-study').hidden && !!document.querySelector('#tm-toggle') && !!document.querySelector('.sv-hero')), '공부 판에 타이머와 기록이 함께');
   ok(await ev(page, () => !document.querySelector('#study-hud').hidden && document.querySelector('#sh-time').textContent === '0:00:00'), '무대 위 순공 0:00:00');
-  ok(await ev(page, () => document.querySelector('#pomo-sub').hidden), '과목이 없으면 타이머 상자에 과목 고르기 숨김');
+  ok(await ev(page, () => document.querySelector('#pomo-sub').hidden), '과목이 없으면 과목 고르기 숨김');
   await ev(page, () => { window.__sp.timers.start(); window.__sp.store.s.pomodoro.seg.s -= 10 * 60000; });
   await page.waitForTimeout(700);
   const live = await ev(page, () => ({ hud: document.querySelector('#sh-time').textContent, cls: document.querySelector('#study-hud').className, sub: document.querySelector('#sh-sub').textContent }));
-  ok(/^0:10:0\d$/.test(live.hud) && live.cls.includes('live') && live.sub === '집중 중', `집중 중 무대 표시 ${live.hud} (${live.sub})`);
+  ok(/^0:10:0\d$/.test(live.hud) && live.cls.includes('live') && live.sub === '', `집중 중 무대 표시 ${live.hud} (${live.sub})`);
   await ev(page, () => window.__sp.timers.pause());
   const segs1 = await ev(page, () => window.__sp.study.all(false).map((x) => ({ d: x.e - x.s, sub: x.sub, src: x.src })));
   ok(segs1.length === 1 && Math.abs(segs1[0].d - 600000) < 3000 && segs1[0].sub === null, `일시정지 → 구간 1개 ${Math.round(segs1[0]?.d / 1000)}초, 과목 없음`);
@@ -138,10 +139,8 @@ async function open(ctx, { blockStore = true } = {}) {
       }
     }
   });
-  await page.click('#nav-study');
   await page.waitForSelector('#study-view:not([hidden]) .sv-hero');
-  ok(await ev(page, () => document.querySelector('.list-actions').hidden && document.querySelector('#rows').hidden && document.querySelector('#list-title').textContent === '공부 기록'), '목록 자리에 공부 기록(곡 단추·검색 숨김)');
-  const day = await ev(page, () => ({ segs: document.querySelectorAll('.sv-tl-seg').length, rows: document.querySelectorAll('.sv-seg').length, subs: document.querySelectorAll('.sv-sub').length, total: document.querySelector('.sv-total-n').textContent, meta: document.querySelector('#list-meta').textContent }));
+  const day = await ev(page, () => ({ segs: document.querySelectorAll('.sv-tl-seg').length, rows: document.querySelectorAll('.sv-seg').length, subs: document.querySelectorAll('.sv-sub').length, total: document.querySelector('.sv-total-n').textContent, meta: document.querySelector('#study-meta').textContent }));
   ok(day.segs === 3 && day.rows === 3 && day.subs === 3 && day.total === '1:00', `일: 띠 ${day.segs}, 구간 ${day.rows}, 과목 ${day.subs}, 합계 ${day.total}`);
   ok(/이 기기에만 저장/.test(day.meta), `머리 줄: ${day.meta}`);
   await page.hover('.sv-tl-seg >> nth=-1');
@@ -185,38 +184,52 @@ async function open(ctx, { blockStore = true } = {}) {
   await page.click('.sv-nav .text-btn');
 
   // ── 무대 표시 크기·끄기 ──
-  await page.click('#btn-timer');
-  await page.waitForSelector('#pop-timer:not([hidden]) .pop-sec');
-  ok(await ev(page, () => [...document.querySelectorAll('#pop-timer .pop-h span')].some((s) => s.textContent === '오늘 순공')), '타이머 창에 오늘 순공');
-  await shot(page, 'timer-pop');
-  await ev(page, () => { const r = document.querySelector('#pop-timer input[type=range]'); r.value = '2'; r.dispatchEvent(new Event('input')); });
+  await shot(page, 'pane');
+  await ev(page, () => { const r = document.querySelector('#hud-size'); r.value = '2'; r.dispatchEvent(new Event('input')); });
+  await page.waitForTimeout(150);
   const big = await ev(page, () => parseFloat(getComputedStyle(document.querySelector('#sh-time')).fontSize));
-  ok(Math.abs(big - 60) < 1, `크기 200% → 글자 ${big}px`);
+  ok(Math.abs(big - 68) < 1, `크기 200% → 글자 ${big}px`);
   await shot(page, 'hud-big');
-  await page.click('#pop-timer .switch >> nth=1');
+  await page.click('#hud-on');
   ok(await ev(page, () => document.querySelector('#study-hud').hidden), '무대 표시 끄기');
-  await page.click('#pop-timer .switch >> nth=1');
-  await ev(page, () => { const r = document.querySelector('#pop-timer input[type=range]'); r.value = '1'; r.dispatchEvent(new Event('input')); });
+  await page.click('#hud-on');
+  await ev(page, () => { const r = document.querySelector('#hud-size'); r.value = '1'; r.dispatchEvent(new Event('input')); });
   await page.keyboard.press('Escape');
 
-  // ── 다시 열어도 열린 구간은 끝 시각에서 닫힌다 ──
+  // ── 앱을 닫은 사이 집중 시간이 지나도 계속 세고, 다시 열면 쉴지 묻는다(2026-12-23 요구: 쉰다고 할 때까지 카운트) ──
   const n0 = await ev(page, () => window.__sp.study.all(false).length);
-  // 이 화면의 tick이 먼저 끝내 버리면(그것도 맞는 동작) 다시 여는 길을 못 시험하므로 tick을 세우고 고친다
-  await ev(page, () => { window.__sp.timers.reset(); window.__sp.timers.start(); window.__sp.timers.ready = false; const p = window.__sp.store.s.pomodoro; p.seg.s -= 30 * 60000; p.endsAt = Date.now() - 5 * 60000; window.__sp.store.save(); window.__sp.store.save.flush?.(); });
+  await ev(page, () => { window.__sp.timers.reset(); window.__sp.timers.start(); window.__sp.timers.ready = false; const p = window.__sp.store.s.pomodoro; p.seg.s -= 30 * 60000; p.endsAt = Date.now() - 5.5 * 60000; window.__sp.store.save(); window.__sp.store.save.flush?.(); });
+  await page.waitForTimeout(300);
   await page.reload();
   await page.waitForFunction(() => window.__sp?.study);
-  const re = await ev(page, () => { const a = window.__sp.study.all(false); const x = a.sort((p, q) => q.m - p.m)[0]; return { n: a.length, d: x.e - x.s, phase: window.__sp.store.s.pomodoro.phase }; });
-  ok(re.n === n0 + 1 && Math.abs(re.d - 25 * 60000) < 5000 && re.phase === 'idle', `닫는 사이 끝난 집중은 끝 시각까지(${Math.round(re.d / 60000)}분, 구간 ${n0}→${re.n}, ${re.phase})`);
+  await page.waitForSelector('#ask:not([hidden])', { timeout: 8000 });
+  await page.waitForTimeout(600);
+  const re = await ev(page, () => ({ phase: window.__sp.store.s.pomodoro.phase, run: window.__sp.store.s.pomodoro.running, live: window.__sp.study.live(), trim: document.querySelector('#ask-trim').hidden, t: document.querySelector('#pomo-time').textContent }));
+  ok(re.phase === 'focus' && re.run && Date.now() - re.live.s > 29 * 60000 && !re.trim && /^\+5:3/.test(re.t), `다시 열면 계속 세는 중이고 쉴지 물음(${re.t})`);
+  await shot(page, 'ask');
+  await page.click('#ask-keep');
+  await page.waitForTimeout(400);
+  const kp = await ev(page, () => ({ ask: document.querySelector('#ask').hidden, left: window.__sp.timers.left(), live: window.__sp.study.live(), n: window.__sp.study.all(false).length }));
+  ok(kp.ask && kp.left > 24 * 60000 && Date.now() - kp.live.s > 29 * 60000 && kp.n === n0, '계속 집중: 물음이 닫히고 구간은 이어짐');
+  await ev(page, () => { window.__sp.store.s.pomodoro.endsAt = Date.now() + 300; });
+  await page.waitForSelector('#ask:not([hidden])', { timeout: 5000 });
+  await page.waitForTimeout(1500);
+  ok(await ev(page, () => window.__sp.store.s.pomodoro.phase === 'focus' && window.__sp.timers.over() > 1000), '묻는 동안 저절로 쉬지 않고 계속 셈');
+  await page.click('#ask-rest');
+  await page.waitForTimeout(300);
+  const rs = await ev(page, () => { const a = window.__sp.study.all(false).sort((p, q) => q.m - p.m)[0]; return { phase: window.__sp.store.s.pomodoro.phase, d: a.e - a.s, n: window.__sp.study.all(false).length }; });
+  ok(rs.phase !== 'focus' && rs.phase !== 'idle' && rs.n === n0 + 1 && rs.d > 30 * 60000, `쉬기를 누른 때까지 적음(${Math.round(rs.d / 60000)}분) → ${rs.phase}`);
+  // 지난 시간 빼고 쉬기
+  await ev(page, () => { const T = window.__sp.timers; T.reset(); T.start(); const p = window.__sp.store.s.pomodoro; p.seg.s -= 40 * 60000; p.endsAt = Date.now() - 15 * 60000; });
+  await page.waitForSelector('#ask-trim:not([hidden])', { timeout: 5000 });
+  await page.click('#ask-trim');
+  await page.waitForTimeout(300);
+  const tr = await ev(page, () => { const a = window.__sp.study.all(false).sort((p, q) => q.m - p.m)[0]; return a.e - a.s; });
+  ok(Math.abs(tr - 25 * 60000) < 5000, `지난 시간 빼고 쉬기: ${Math.round(tr / 60000)}분만 적음`);
+  await ev(page, () => window.__sp.timers.reset());
 
-  // ── 테마마다 사진 ──
-  for (const [name, set] of [['modern-light', { theme: 'modern', mode: 'light' }], ['modern-dark', { theme: 'modern', mode: 'dark' }], ['scene', { theme: 'scene' }], ['cassette', { theme: 'cassette' }]]) {
-    await ev(page, (s) => { const st = window.__sp.store.s.settings; st.theme = s.theme; if (s.mode) st.modern.mode = s.mode; window.__sp.applyTheme(); }, set);
-    await page.waitForTimeout(400);
-    await page.click('.sv-modes button:nth-child(2)');
-    await shot(page, `theme-${name}`);
-  }
-  await ev(page, () => { window.__sp.store.s.settings.theme = 'turntable'; window.__sp.applyTheme(); });
   // 좁은 화면(세로 iPad)
+  await ev(page, () => window.__sp.setTab('study'));
   await page.setViewportSize({ width: 820, height: 1180 });
   await page.waitForTimeout(400);
   await shot(page, 'ipad-portrait');

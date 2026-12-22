@@ -94,7 +94,7 @@ class Player extends EventTarget {
     for (const f of this.filters) node = node.connect(f);
     node.connect(this.fade).connect(this.duck).connect(this.master).connect(this.post);
     const split = ctx.createChannelSplitter(2);
-    this.master.connect(split);
+    this.duck.connect(split); // 소리 크기 조절 앞에서 잰다: 바늘은 곡의 L·R 세기를 보인다
     this.aL = ctx.createAnalyser();
     this.aR = ctx.createAnalyser();
     for (const a of [this.aL, this.aR]) { a.fftSize = 2048; a.smoothingTimeConstant = 0.5; }
@@ -175,8 +175,8 @@ class Player extends EventTarget {
     const d = a.data;
     if (!d) return null;
     const f = Math.max(0, Math.min(d.frames - 1, Math.floor(this.audio.currentTime * d.fps)));
-    if (kind === 'rms') return d.rms[f];
-    if (!this.specOut) this.specOut = new Uint8Array(512); // AnalyserNode(fftSize 1024)와 같은 길이 — 모던은 앞 1/4만 쓴다
+    if (kind === 'rms') return { l: d.rmsL[f], r: d.rmsR[f] };
+    if (!this.specOut) this.specOut = new Uint8Array(512); // AnalyserNode(fftSize 1024)와 같은 길이
     this.specOut.set(d.bins.subarray(f * d.binCount, (f + 1) * d.binCount));
     return this.specOut;
   }
@@ -194,7 +194,7 @@ class Player extends EventTarget {
     if (this.direct) {  // 직접 재생: 미리 계산한 세기(카세트일 때만), 아직이면 재생 중 잔잔히 움직이는 값
       if (!this.playing) return { l: 0, r: 0 };
       const v = analyzeDirect ? this.offline('rms') : null;
-      if (v != null) return { l: v, r: v };
+      if (v != null) return v;
       const t = performance.now() / 1000;
       return { l: 0.05 + 0.03 * Math.sin(t * 2.3) + 0.02 * Math.sin(t * 7.1), r: 0.05 + 0.03 * Math.sin(t * 2.9 + 1) + 0.02 * Math.sin(t * 6.3) };
     }

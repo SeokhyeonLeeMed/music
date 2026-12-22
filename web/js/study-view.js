@@ -1,4 +1,4 @@
-// 공부 기록 보기(오른쪽 목록 자리, 왼쪽 "공부 기록"). 일·주·월을 따로 본다. 날짜는 새벽 5시에 바뀐다(study.js dayOf).
+// 공부 기록(공부 판 아래쪽). 일·주·월을 따로 본다. 날짜는 새벽 5시에 바뀐다(study.js dayOf).
 //  - 일: 합계·목표, 05:00~다음 날 05:00 띠(과목 색), 과목별 막대, 적힌 구간(과목 바꾸기·지우기·직접 더하기)
 //  - 주(월요일부터): 날마다 막대(양은 강조색 한 가지) + 목표 선, 합계·평균·가장 많이 한 날, 과목별
 //  - 월: 달력 칸 진하기(강조색 한 가지, 옅음→짙음), 합계·공부한 날·평균·목표 채운 날, 과목별. 칸을 누르면 그날로
@@ -32,12 +32,12 @@ function isDark() {
 const NONE = { dark: '#8a9099', light: '#8b929b' };
 export function subColor(sub, dark = isDark()) { return study.color(sub, dark) || NONE[dark ? 'dark' : 'light']; }
 
-export const isOpen = () => !$('#study-view').hidden;
+export const isOpen = () => !$('#pane-study').hidden;
 
 // ═════════ 그리기 ═════════
 export function render() {
   const box = $('#study-view');
-  if (box.hidden) return;
+  if (!isOpen()) return;
   if (box.contains(document.activeElement) && /^(SELECT|INPUT)$/.test(document.activeElement.tagName)) { pending = true; return; }
   pending = false;
   const dark = isDark();
@@ -47,9 +47,9 @@ export function render() {
   const bar = h('div.sv-bar',
     segBtns(),
     h('div.sv-nav',
-      h('button.icon-btn.sv-prev', { title: '이전', html: icon('chevron'), onclick: () => move(-1) }),
+      h('button.icon-btn.sv-prev', { title: '이전', 'aria-label': '이전', html: icon('chevron'), onclick: () => move(-1) }),
       h('span.sv-label', nav.label),
-      h('button.icon-btn', { title: '다음', html: icon('chevron'), disabled: nav.last || null, onclick: () => move(1) }),
+      h('button.icon-btn', { title: '다음', 'aria-label': '다음', html: icon('chevron'), disabled: nav.last || null, onclick: () => move(1) }),
       h('button.text-btn', { disabled: nav.isNow || null, onclick: () => { st.day = today(); render(); } }, '오늘')));
   const body = st.mode === 'day' ? dayBody(st.day, dark) : st.mode === 'week' ? weekBody(weekOf(st.day), dark) : monthBody(monthOf(st.day), dark);
   box.replaceChildren(bar, body, h('div.sv-tip', { hidden: true }));
@@ -94,7 +94,7 @@ export function renderMeta() {
   const wk = range(weekOf(t), 7).reduce((a, d) => a + study.total(d), 0);
   const sy = study.sy;
   const sync = !study.remote ? '이 기기에만 저장' : sy.state === 'err' ? '서버에 못 맞춤(다시 시도함)' : sy.state === 'busy' ? '서버와 맞추는 중' : '모든 기기와 맞춤';
-  $('#list-meta').textContent = `오늘 ${hm(study.total(t))} · 이번 주 ${hm(wk)} · ${sync}`;
+  $('#study-meta').textContent = `이번 주 ${hm(wk)}, ${sync}`;
 }
 
 // ── 공통 조각 ──
@@ -136,8 +136,8 @@ function dayBody(day, dark) {
   const total = study.total(day);
   const goal = study.goal * 60000;
   const lines = [
-    goal ? `목표 ${hmText(goal)}의 ${Math.round(total / goal * 100)}%${total >= goal ? ' — 채움' : ''}` : null,
-    segs.length ? `집중 ${segs.length}번 · 처음 ${clock(segs[0].cs)} · 마지막 ${segs.at(-1).live ? '지금' : clock(segs.at(-1).ce)}` : '아직 기록이 없습니다. 집중 타이머를 돌리면 적힙니다.',
+    goal ? `목표 ${hmText(goal)}의 ${Math.round(total / goal * 100)}%${total >= goal ? ', 채움' : ''}` : null,
+    segs.length ? `집중 ${segs.length}번, 처음 ${clock(segs[0].cs)}, 마지막 ${segs.at(-1).live ? '지금' : clock(segs.at(-1).ce)}` : '아직 기록이 없습니다.',
   ];
   return h('div.sv-body',
     hero(total, lines, goal),
@@ -178,7 +178,7 @@ function segList(day, segs, dark) {
     h('span.grow'),
     subjectSelect(x.sub, (v) => { if (x.live) timers.setSubject(v); else study.editSeg(x.id, { sub: v }); }),
     x.live ? h('span.sv-seg-now', '재는 중')
-      : h('button.icon-btn.small', { title: '지우기', html: icon('trash'), onclick: () => {
+      : h('button.icon-btn.small', { title: '지우기', 'aria-label': '지우기', html: icon('trash'), onclick: () => {
         study.delSeg(x.id);
         toast(`${clock(x.cs)} – ${clock(x.ce)} 기록을 지웠습니다`, { label: '되돌리기', run: () => study.editSeg(x.id, { del: 0 }) });
       } })));
@@ -225,7 +225,7 @@ function weekBody(mon, dark) {
   const best = Math.max(0, ...past);
   const bestDay = best ? days[vals.indexOf(best)] : null;
   const lines = [
-    past.length ? `하루 평균 ${hmText(total / past.length)}${bestDay ? ` · 가장 많이 한 날 ${WD[weekday(bestDay)]}요일 ${hmText(best)}` : ''}` : null,
+    past.length ? `하루 평균 ${hmText(total / past.length)}${bestDay ? `, 가장 많이 한 날 ${WD[weekday(bestDay)]}요일 ${hmText(best)}` : ''}` : null,
     goal ? `목표(${hmText(goal)}) 채운 날 ${past.filter((v) => v >= goal).length}일` : null,
   ];
   const top = Math.max(goal, best, 3600e3);
@@ -255,7 +255,7 @@ function monthBody(first, dark) {
   const studied = past.filter((v) => v > 0);
   const goal = study.goal * 60000;
   const lines = [
-    `공부한 날 ${studied.length}일${studied.length ? ` · 공부한 날 평균 ${hmText(total / studied.length)}` : ''}`,
+    `공부한 날 ${studied.length}일${studied.length ? `, 공부한 날 평균 ${hmText(total / studied.length)}` : ''}`,
     goal ? `목표(${hmText(goal)}) 채운 날 ${past.filter((v) => v >= goal).length}일` : null,
   ];
   // 진하기 4단계: 기준(목표, 없으면 이달 가장 많이 한 날)의 1/3 미만·2/3 미만·기준 미만·기준 이상
@@ -290,9 +290,9 @@ export function bindStudyView() {
     tip.hidden = false;
     const r = (el.getClientRects().length ? el : e.target).getBoundingClientRect(), b = box.getBoundingClientRect(); // 과목 줄은 display: contents
     const x = Math.min(b.width - tip.offsetWidth - 8, Math.max(8, r.left - b.left + r.width / 2 - tip.offsetWidth / 2));
-    const y = r.top - b.top + box.scrollTop - tip.offsetHeight - 6;
+    const y = r.top - b.top + 0 - tip.offsetHeight - 6;
     tip.style.left = `${x}px`;
-    tip.style.top = `${y < box.scrollTop ? r.bottom - b.top + box.scrollTop + 6 : y}px`;
+    tip.style.top = `${y < 0 ? r.bottom - b.top + 0 + 6 : y}px`;
   });
   box.addEventListener('pointerleave', () => { const tip = box.querySelector('.sv-tip'); if (tip) tip.hidden = true; });
   box.addEventListener('focusout', () => { if (pending) setTimeout(() => { if (pending) render(); }, 0); });

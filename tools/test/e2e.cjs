@@ -16,7 +16,7 @@ const sp = (page, fn, arg) => page.evaluate(fn, arg);
 // 비밀번호(General Assistant와 같음, 출력 금지): 잠금 화면이 뜨면 넣는다
 const PWFILE = path.join(__dirname, '../../../general_assistant/_secret/password.txt');
 async function unlock(page) {
-  await page.waitForSelector('.lock input[type=password], #rows .row', { timeout: 30000 });
+  await page.waitForSelector('.lock input[type=password], #home .mix', { timeout: 30000 });
   if (!(await page.$('.lock'))) return false;
   await page.fill('.lock input[type=password]', 'wrong-password');
   await page.click('.lock-btn');
@@ -26,6 +26,9 @@ async function unlock(page) {
   await page.click('.lock-btn');
   return true;
 }
+const LIB = '.link[data-view="library"]';
+const home = async (page) => { await page.waitForFunction(() => window.__sp?.list, null, { timeout: 60000 }); await sp(page, () => { window.__sp.setTab('music'); window.__sp.list.setView('home'); }); await page.waitForSelector('#home .mix'); };
+const library = async (page) => { await home(page); await page.click(LIB); await page.waitForSelector('#rows .row'); };
 const pl = (page, name) => sp(page, (n) => window.__sp.store.s.playlists.find((p) => p.name === n), name);
 
 (async () => {
@@ -40,24 +43,21 @@ const pl = (page, name) => sp(page, (n) => window.__sp.store.s.playlists.find((p
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
     await page.goto(SERVER);
     await unlock(page);
-    await page.waitForSelector('#rows .row');
+    await library(page);
     const lib = await sp(page, () => {
       const ts = [...window.__sp.store.tracks.values()];
       return { all: ts.length, local: ts.filter((t) => t.source === 'local').length, builtin: ts.filter((t) => t.source === 'builtin').length, rows: document.querySelectorAll('#rows .row').length };
     });
     ok(lib.local === 26 && lib.builtin > 0 && lib.rows === lib.all, `서버 판: 기본 곡 ${lib.builtin} + 내 폴더 ${lib.local} = 목록 ${lib.rows}`);
     ok(await sp(page, () => document.documentElement.dataset.backend === 'server'), '서버 판으로 감지');
-    const calm = await sp(page, () => [...window.__sp.store.tracks.values()].filter((t) => t.calm).length);
-    ok((await pl(page, '잔잔한 곡'))?.trackIds.length === calm + 14, `처음 실행: "잔잔한 곡" = 기본 곡 ${calm} + 내 폴더 14`);
-    const cats = await page.$$eval('#nav-categories .nav-item .label', (els) => els.map((e) => e.textContent));
-    ok(cats.includes('피아노 독주') && cats.includes('관현악'), `분류: ${cats.join(', ')}`);
-    // 사용자 요구: 크리스마스 캐롤은 재즈풍이어도 재즈 분류에 넣지 않는다
-    const carol = /Christmas|Manger|Herald|Three Kings|Tell It on the Mountain|Midnight Clear|Joy to the World|Wenceslas/;
-    const jz = await sp(page, (src) => { const re = new RegExp(src); const ts = [...window.__sp.store.tracks.values()];
-      return { jazz: ts.filter((t) => t.category === 'jazz').length, xmas: ts.filter((t) => t.category === 'christmas').length,
-        mixed: ts.filter((t) => t.category === 'jazz' && re.test(t.title)).length, stray: ts.filter((t) => t.category !== 'christmas' && t.source === 'builtin' && re.test(t.title)).length }; }, carol.source);
-    ok(cats.includes('재즈') && cats.includes('크리스마스 캐롤') && jz.jazz > 0 && jz.xmas > 0 && !jz.mixed && !jz.stray, `재즈 ${jz.jazz}곡, 캐롤 ${jz.xmas}곡(재즈 분류에 캐롤 ${jz.mixed})`);
-    ok(await sp(page, () => { const n = document.querySelector('#nav-playlists'), c = document.querySelector('#nav-categories'); return !!(n.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING); }), '분류는 플레이리스트보다 아래');
+    await home(page);
+    const mix = await sp(page, () => { const { store } = window.__sp, M = store.mixes(), T = (id) => store.tracks.get(id), in_ = new Set(M.flatMap((m) => m.ids)); const g = (id) => M.find((m) => m.id === id)?.ids.map(T) || [];
+      return { names: M.map((m) => `${m.name} ${m.ids.length}`), lost: [...store.tracks.keys()].filter((id) => !in_.has(id)).length, dup: M.some((m) => new Set(m.ids).size !== m.ids.length), jazz: g('jazz').length, carol: g('carol').length, mixed: g('jazz').filter((t) => t.category === 'christmas').length, calm: g('calm').some((t) => t.category === 'christmas') }; });
+    ok(mix.lost === 0 && !mix.dup, `믹스: ${mix.names.join(', ')} (어디에도 안 든 곡 ${mix.lost})`);
+    // 사용자 요구: 크리스마스 캐롤은 재즈풍이어도 재즈에 넣지 않는다
+    ok(mix.carol > 0 && !mix.mixed && !mix.calm, `캐롤 ${mix.carol}곡은 캐롤에만(재즈에 ${mix.mixed})`);
+    ok(await sp(page, () => window.__sp.store.s.playlists.length === 0), '플레이리스트는 비어 있음(기본 묶음은 믹스)');
+    await library(page);
 
     // 재생(기본 곡)
     await page.dblclick('#rows .row:nth-child(1)');
@@ -90,13 +90,16 @@ const pl = (page, name) => sp(page, (n) => window.__sp.store.s.playlists.find((p
     await page.click('#btn-repeat');
     await page.click('#btn-repeat');
 
-    // 분류 보기 → 피아노만 재생
-    await page.click('#nav-categories .nav-item:has-text("피아노 독주")');
+    // 클래식 믹스 → 피아노만 재생
+    await home(page);
+    await page.click('.mix[data-mix="classical"] .mix-open');
+    await page.click('#filters button:has-text("피아노")');
     await page.waitForTimeout(200);
-    ok(await sp(page, () => [...document.querySelectorAll('#rows .row')].every((r) => window.__sp.store.tracks.get(r.dataset.id).category === 'piano')), '피아노 독주 보기에는 피아노 곡만');
+    ok(await sp(page, () => { const r = [...document.querySelectorAll('#rows .row')]; return r.length > 0 && r.every((x) => window.__sp.store.tracks.get(x.dataset.id).category === 'piano'); }), '클래식에서 피아노만 보기');
     await page.click('#btn-play-all');
     await page.waitForTimeout(400);
-    ok(await sp(page, () => window.__sp.store.s.playback.ctx.type === 'category' && window.__sp.store.s.playback.list.every((id) => window.__sp.store.tracks.get(id).category === 'piano')), '분류 재생: 피아노 곡만 이어서');
+    ok(await sp(page, () => window.__sp.store.s.playback.ctx.type === 'mix' && window.__sp.store.s.playback.list.every((id) => window.__sp.store.tracks.get(id).category === 'piano')), '피아노 곡만 이어서 재생');
+    await home(page);
 
     // 플레이리스트
     await page.click('#btn-new-playlist');
@@ -105,7 +108,7 @@ const pl = (page, name) => sp(page, (n) => window.__sp.store.s.playlists.find((p
     await page.keyboard.press('Enter');
     await page.waitForTimeout(200);
     ok(!!(await pl(page, '시험 목록')), '새 플레이리스트 이름: 시험 목록');
-    await page.click('#nav-library .nav-item:nth-child(1)');
+    await library(page);
     await page.click('#rows .row:nth-child(4)');
     await page.click('#rows .row:nth-child(6)', { modifiers: ['Shift'] });
     await page.click('#rows .row:nth-child(6)', { button: 'right' });
@@ -113,10 +116,13 @@ const pl = (page, name) => sp(page, (n) => window.__sp.store.s.playlists.find((p
     await page.click('#menu button:has-text("시험 목록")');
     ok((await pl(page, '시험 목록')).trackIds.length === 3, '오른쪽 클릭으로 3곡 추가');
     await page.click('#rows .row:nth-child(10)');
-    await page.dragAndDrop('#rows .row:nth-child(10)', '#nav-playlists .nav-item:has-text("시험 목록")');
+    await page.click('#rows .row:nth-child(10)', { button: 'right' });
+    await page.click('#menu button:has-text("플레이리스트에 추가")');
+    await page.click('#menu button:has-text("시험 목록")');
     await page.waitForTimeout(200);
-    ok((await pl(page, '시험 목록')).trackIds.length === 4, '끌어 놓기로 1곡 더 추가');
-    await page.click('#nav-playlists .nav-item:has-text("시험 목록")');
+    ok((await pl(page, '시험 목록')).trackIds.length === 4, '1곡 더 추가');
+    await home(page);
+    await page.click('#home-playlists .link:has-text("시험 목록")');
     await page.waitForTimeout(200);
     const before = (await pl(page, '시험 목록')).trackIds;
     const last = await page.locator('#rows .row:nth-child(4)').boundingBox();
@@ -133,7 +139,7 @@ const pl = (page, name) => sp(page, (n) => window.__sp.store.s.playlists.find((p
     ok((await pl(page, '시험 목록')).trackIds.length === 4, '되돌리기');
 
     // 대기열
-    await page.click('#nav-library .nav-item:nth-child(1)');
+    await library(page);
     const qid = await page.getAttribute('#rows .row:nth-child(20)', 'data-id');
     await page.click('#rows .row:nth-child(20)', { button: 'right' });
     await page.click('#menu button:has-text("다음에 재생")');
@@ -157,7 +163,7 @@ const pl = (page, name) => sp(page, (n) => window.__sp.store.s.playlists.find((p
     await page.waitForTimeout(300);
     await page.click('#pomo-skip');
     await page.waitForTimeout(600);
-    ok(await sp(page, () => window.__sp.store.s.pomodoro.phase === 'short' && !window.__sp.player.playing), '건너뛰기 → 휴식, 음악 멈춤');
+    ok(await sp(page, () => window.__sp.store.s.pomodoro.phase === 'short' && !window.__sp.player.playing), '쉬기 → 휴식, 음악 멈춤');
     await page.click('#pomo-skip');
     await page.waitForTimeout(600);
     ok(await sp(page, () => window.__sp.store.s.pomodoro.phase === 'focus' && window.__sp.player.playing), '휴식 끝 → 집중, 음악 다시');
@@ -173,21 +179,23 @@ const pl = (page, name) => sp(page, (n) => window.__sp.store.s.playlists.find((p
     ok(await sp(page, () => window.__sp.store.s.pomodoro.phase === 'focus' && !window.__sp.player.playing), '휴식 중 직접 멈춘 음악은 집중 때 저절로 켜지지 않음');
     await page.click('#btn-play');
     await page.waitForTimeout(300);
-    await page.click('#pomo-close');
+    await sp(page, () => window.__sp.timers.reset());
 
+    await sp(page, () => window.__sp.pickStage('turntable'));
     // 배경 소리 → 풍경 테마 자동 전환 → 끄면 되돌아옴
-    await page.click('#btn-ambient');
+    await page.click('.nav-btn[data-tab="sound"]');
     await page.click('.amb-tile[data-id="rain"]');
     await page.waitForFunction(() => window.__sp && document.querySelector('.amb-tile[data-id="rain"]').classList.contains('on') && !document.querySelector('.amb-tile[data-id="rain"]').classList.contains('loading'), null, { timeout: 30000 });
     await page.waitForTimeout(1500);
-    ok(await sp(page, () => window.__sp.store.s.settings.theme === 'scene'), '빗소리 켜면 풍경 테마로');
+    ok(await sp(page, () => window.__sp.store.s.settings.theme === 'scene' && window.__sp.store.s.settings.scene.view === 'mix'), '빗소리 켜면 소리 풍경으로');
     await page.screenshot({ path: `${out}/s3-scene-rain.png` });
     await page.click('.amb-tile[data-id="rain"]');
     await page.waitForTimeout(300);
-    ok(await sp(page, () => window.__sp.store.s.settings.theme === 'turntable'), '배경 소리 끄면 원래 테마로');
+    ok(await sp(page, () => window.__sp.store.s.settings.theme === 'turntable'), '끄면 원래 무대로');
     await page.keyboard.press('Escape');
 
     // 기본 곡 정보 창
+    await library(page);
     await page.click('#rows .row:nth-child(1)', { button: 'right' });
     await page.click('#menu button:has-text("곡 정보")');
     await page.waitForTimeout(200);
@@ -198,7 +206,7 @@ const pl = (page, name) => sp(page, (n) => window.__sp.store.s.playlists.find((p
     await sp(page, () => window.__sp.store.save.flush());
     await page.waitForTimeout(600);
     await page.reload();
-    await page.waitForSelector('#rows .row');
+    await page.waitForFunction(() => window.__sp?.store.s.playlists.length);
     ok(!!(await pl(page, '시험 목록')), '다시 열어도 플레이리스트 유지');
     console.log('서버 판 콘솔 오류:', errors.length ? errors : '없음');
     await ctx.close();
@@ -209,11 +217,12 @@ const pl = (page, name) => sp(page, (n) => window.__sp.store.s.playlists.find((p
     const ctx = await browser.newContext({ viewport: { width: 1320, height: 820 } });
     const page = await ctx.newPage();
     const errors = [];
-    page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(m.text()); });
+    page.on('console', (m) => { if (m.type() === 'error' && !/404|s\.bin|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    await page.route('**/music/p/s.bin*', (r) => r.abort()); // 실제 순공 기록은 건드리지 않는다
     await page.goto(SITE);
     const hadLock = await unlock(page);
-    await page.waitForSelector('#rows .row');
+    await library(page);
     ok(await sp(page, () => document.documentElement.dataset.backend === 'browser'), '사이트 판으로 감지');
     if (hadLock) { // 내 곡: 목록이 풀리고, 암호문을 받아 풀어 재생되고, 다음 곡을 미리 풀어 둔다
       const mine = await sp(page, () => [...window.__sp.store.tracks.values()].filter((t) => t.source === 'private').map((t) => t.id));
@@ -229,7 +238,6 @@ const pl = (page, name) => sp(page, (n) => window.__sp.store.s.playlists.find((p
     }
     const nb = await sp(page, () => window.__sp.store.libraryIds.length);
     ok(nb > 0, `사이트 판: 기본 곡 ${nb}곡이 바로 보임`);
-    ok(!!(await pl(page, '잔잔한 곡')), '사이트 판: "잔잔한 곡" 만듦');
     await page.dblclick('#rows .row:nth-child(1)');
     await page.waitForTimeout(2500);
     ok(await sp(page, () => window.__sp.player.playing && window.__sp.player.time > 0.5), '사이트 판: 기본 곡 재생');

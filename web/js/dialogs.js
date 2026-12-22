@@ -1,29 +1,24 @@
-// 설정 창, 곡 추가 창, 곡 정보 창, 타이머·이퀄라이저 팝오버
+// 설정 창, 곡 추가 창, 곡 정보 창, 이퀄라이저
 import { $, h, fmtTime, clamp, drag, IS_IOS, kv } from './util.js';
 import { backend } from './backend.js';
 import { priv, forget } from './private.js';
-import { icon, hydrateIcons } from './icons.js';
+import { hydrateIcons } from './icons.js';
 import { store, CATEGORIES, CATEGORY_NAME } from './store.js';
 import { player, EQ_FREQS, EQ_PRESETS, directMode } from './player.js';
-import { timers, PHASE_NAME } from './timer.js';
-import { ambient, SOUNDS } from './ambient.js';
-import { study, today, hm, hmText } from './study.js';
+import { timers } from './timer.js';
+import { study } from './study.js';
+import { askPermission, notifyState } from './notify.js';
 import { subColor } from './study-view.js';
-const SOUND_NAME = Object.fromEntries(SOUNDS.map((x) => [x.id, x.name]));
-import { VIEWS, ASMR_VIEWS } from './scenes.js';
-import { THEMES, themePreview, WOOD_OPTIONS, VINYL_OPTIONS, SHELL_OPTIONS, VFD_OPTIONS } from './stages.js';
 import { app, toast, openDialog, closeDialog, seg, switchBtn, togglePopover, placePop, popoverOpen } from './ui.js';
 
-const ACCENTS = ['#2f5bea', '#0f766e', '#c2410c', '#be123c', '#7c3aed', '#15803d', '#111214'];
-
 // ═════════ 설정 ═════════
-export function openSettings(tab = 'theme') {
+export function openSettings(tab = 'play') {
   const body = h('div.dlg-body');
   const tabs = h('div.tabs');
-  const TABS = [['theme', '테마'], ['play', '재생'], ['timer', '타이머'], ['study', '공부'], ['library', '보관함'], ['keys', '단축키']];
+  const TABS = [['play', '재생'], ['timer', '타이머'], ['study', '공부'], ['library', '보관함'], ['keys', '단축키']];
   const show = (k) => {
     for (const b of tabs.children) b.classList.toggle('on', b.dataset.k === k);
-    body.replaceChildren(...{ theme: themeTab, play: playTab, timer: timerTab, study: studyTab, library: libraryTab, keys: keysTab }[k]());
+    body.replaceChildren(...{ play: playTab, timer: timerTab, study: studyTab, library: libraryTab, keys: keysTab }[k]());
     hydrateIcons(body);
   };
   for (const [k, l] of TABS) tabs.append(h('button', { dataset: { k }, onclick: () => show(k) }, l));
@@ -34,56 +29,12 @@ export function openSettings(tab = 'theme') {
 const row = (label, ...ctl) => h('div.form-row', h('label', label), h('div.ctl', ...ctl));
 const hint = (text) => h('p.form-hint', text);
 const S = () => store.s.settings;
-const saveTheme = () => { store.save(); app.applyTheme(); };
-
-function themeTab() {
-  const st = S();
-  const cards = h('div.theme-cards');
-  for (const [k, th] of Object.entries(THEMES)) {
-    const c = h('button', { class: `theme-card${st.theme === k ? ' on' : ''}`, type: 'button', html: themePreview(k) },
-      h('span.nm', th.name), h('span.ds', th.desc));
-    c.addEventListener('click', () => { st.theme = k; store.s.ui.themeBeforeScene = null; saveTheme(); openSettings('theme'); });
-    cards.append(c);
-  }
-  const opts = [];
-  if (st.theme === 'turntable') {
-    opts.push(row('받침 나무', seg(WOOD_OPTIONS, st.turntable.wood, (v) => { st.turntable.wood = v; saveTheme(); })),
-      row('음반 색', seg(VINYL_OPTIONS, st.turntable.vinyl, (v) => { st.turntable.vinyl = v; saveTheme(); })));
-  } else if (st.theme === 'cassette') {
-    opts.push(row('카세트 껍데기', seg(SHELL_OPTIONS, st.cassette.shell, (v) => { st.cassette.shell = v; saveTheme(); })),
-      row('표시창 색', seg(VFD_OPTIONS, st.cassette.display, (v) => { st.cassette.display = v; saveTheme(); })));
-  } else if (st.theme === 'scene') {
-    const small = (t) => h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, t);
-    opts.push(row('풍경', sceneSelect()),
-      row('현재 날씨 표시', hudSwitches()),
-      row('배경 소리를 켜면', switchBtn(st.ambient.autoScene, (v) => { st.ambient.autoScene = v; store.save(); }), small('ASMR 풍경으로 바꿉니다')),
-      row('소음 색 배경', switchBtn(st.scene.noiseColor, (v) => { st.scene.noiseColor = v; saveTheme(); }), small('ASMR 풍경에서 소음을 그 색으로(통합 풍경은 그 색 안개로) 보여 줍니다')));
-  } else {
-    const sw = h('div.swatches');
-    const pick = h('input', { type: 'color', class: 'swatch-color', value: st.modern.accent, title: '직접 고르기' });
-    const mark = () => { for (const b of sw.querySelectorAll('.swatch')) b.classList.toggle('on', b.dataset.c === st.modern.accent); };
-    for (const c of ACCENTS) {
-      sw.append(h('button', { class: 'swatch', type: 'button', dataset: { c }, style: { background: c }, title: c,
-        onclick: () => { st.modern.accent = c; pick.value = c; mark(); saveTheme(); } }));
-    }
-    pick.addEventListener('input', () => { st.modern.accent = pick.value; mark(); saveTheme(); });
-    sw.append(pick);
-    mark();
-    opts.push(row('밝기', seg([['system', '시스템 따라'], ['light', '밝게'], ['dark', '어둡게']], st.modern.mode, (v) => { st.modern.mode = v; saveTheme(); })),
-      row('강조색', sw),
-      row('스펙트럼 막대', switchBtn(st.modern.spectrum, (v) => { st.modern.spectrum = v; saveTheme(); })));
-  }
-  return [cards, ...opts,
-    row('한글 글꼴', seg([['plex', 'IBM Plex Sans KR'], ['nanum', '나눔스퀘어 네오']], st.font, (v) => { st.font = v; saveTheme(); })),
-    row('움직임 줄이기', switchBtn(st.reduceMotion, (v) => { st.reduceMotion = v; saveTheme(); }), h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '음반·테이프가 돌지 않습니다'))];
-}
 
 function playTab() {
   const st = S();
   return [
-    row('부드럽게 멈추기', switchBtn(st.fadeOnPause, (v) => { st.fadeOnPause = v; store.save(); }), h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '일시정지·재생 때 소리를 잠깐 줄였다 키웁니다')),
-    row('켤 때 이어서 재생', switchBtn(st.resumeOnStart, (v) => { st.resumeOnStart = v; store.save(); }), h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '끄면 지난 위치에 멈춘 채로 켜집니다')),
-    row('이퀄라이저', h('button.btn', { onclick: () => { closeDialog(); setTimeout(() => $('#btn-eq').click(), 50); } }, '이퀄라이저 열기')),
+    row('부드럽게 멈추기', switchBtn(st.fadeOnPause, (v) => { st.fadeOnPause = v; store.save(); }), h('span.note', '일시정지·재생 때 소리를 잠깐 줄였다 키웁니다')),
+    row('켤 때 이어서 재생', switchBtn(st.resumeOnStart, (v) => { st.resumeOnStart = v; store.save(); }), h('span.note', '끄면 지난 위치에 멈춘 채로 켜집니다')),
     row('화면이 꺼져도 재생', seg([['auto', `자동(이 기기: ${IS_IOS ? '켬' : '끔'})`], ['element', '켬'], ['webaudio', '끔']], st.audioMode || 'auto', (v) => {
       st.audioMode = v;
       store.save();
@@ -151,24 +102,16 @@ function timerTab() {
     row('긴 휴식', num('long', 1, 90), '분'),
     row('긴 휴식 간격', num('every', 2, 12), '번 집중마다'),
     row('휴식 때 음악', seg([['continue', '계속 재생'], ['quiet', '작게'], ['pause', '일시정지']], p.breakMusic, (v) => { p.breakMusic = v; store.save(); })),
-    row('휴식 뒤 바로 집중', switchBtn(p.autoNext, (v) => { p.autoNext = v; store.save(); }), h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '끄면 휴식이 끝난 뒤 시작을 눌러야 합니다')),
+    row('휴식 뒤 바로 집중', switchBtn(p.autoNext, (v) => { p.autoNext = v; store.save(); }), h('span.note', '끄면 휴식이 끝난 뒤 시작을 눌러야 합니다')),
+    row('기기 알림', switchBtn(p.notify, async (v) => { p.notify = v; store.save(); if (v && (await askPermission()) === 'denied') toast('이 기기에서 알림이 막혀 있습니다. 기기 설정에서 켜 주십시오'); }), h('span.note', notifyState() === 'none' ? '이 브라우저는 알림을 지원하지 않습니다' : '집중 시간이 끝나면 쉴지 묻습니다')),
     row('알림음', switchBtn(p.chime, (v) => { p.chime = v; store.save(); }), vol,
       h('button.text-btn', { onclick: () => player.chime('up', p.chimeVolume) }, '들어 보기')),
-    hint('타이머를 시작해도 음악은 저절로 켜지지 않습니다. 휴식 때 일시정지된 음악만 다음 집중 때 이어집니다. 타이머는 아래 막대의 시계 단추나 P 키로 시작합니다.'),
+    hint('쉬기를 누를 때까지 타이머와 순공 시간은 계속 셉니다.'),
+    hint('iPhone·iPad에서 다른 앱을 쓰는 동안의 알림은 음악이나 배경 소리가 나고 있을 때만 옵니다.'),
   ];
 }
 
 // ═════════ 공부(순공 시간) ═════════
-/** 무대 위 순공 표시: 켜고 끄기 + 크기 */
-function hudControls() {
-  const c = S().study;
-  const size = h('input', { type: 'range', min: 0.6, max: 3, step: 0.1, value: c.size || 1, style: { width: '140px', accentColor: 'var(--accent)' } });
-  const v = h('span.num', { style: { fontSize: '12px', color: 'var(--fg-3)', minWidth: '36px' } }, `${Math.round((c.size || 1) * 100)}%`);
-  size.addEventListener('input', () => { c.size = Number(size.value); v.textContent = `${Math.round(c.size * 100)}%`; store.save(); app.renderStudyHud(); });
-  const sw = switchBtn(c.hud, (on) => { c.hud = on; store.save(); app.renderStudyHud(); });
-  return { sw, size, v };
-}
-
 function studyTab() {
   const goal = h('input', { type: 'number', min: 0, max: 16, step: 0.5, value: study.goal ? study.goal / 60 : '' , placeholder: '없음' });
   goal.addEventListener('change', () => {
@@ -192,26 +135,24 @@ function studyTab() {
   const add = h('input', { type: 'text', placeholder: '새 과목 이름', maxlength: 40 });
   const doAdd = () => { const x = study.addSubject(add.value); if (x) { add.value = ''; drawSubs(); } };
   add.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') doAdd(); });
-  const hud = hudControls();
   const sync = h('span', { style: { color: 'var(--fg-2)' } });
   const drawSync = () => {
     const sy = study.sy;
     const last = sy.last ? new Date(sy.last) : null;
     const when = last ? `${last.getMonth() + 1}/${last.getDate()} ${String(last.getHours()).padStart(2, '0')}:${String(last.getMinutes()).padStart(2, '0')}` : '아직 없음';
     sync.textContent = !study.remote ? '이 기기에만 적힘(비밀번호로 연 사이트에서만 서버에 저장)'
-      : sy.state === 'busy' ? '맞추는 중…' : sy.state === 'err' ? `못 맞춤: ${sy.err} — 30초 뒤 다시` : `맞춤 · 마지막 ${when}`;
+      : sy.state === 'busy' ? '맞추는 중…' : sy.state === 'err' ? `못 맞춤: ${sy.err} — 30초 뒤 다시` : `맞춤, 마지막 ${when}`;
   };
   drawSync();
   const onSync = () => { if (!sync.isConnected) { study.removeEventListener('sync', onSync); return; } drawSync(); };
   study.on('sync', onSync);
   return [
-    row('하루 목표', goal, '시간', h('span', { style: { color: 'var(--fg-3)', fontSize: '12px' } }, '비워 두면 목표 없이 적기만 합니다')),
+    row('하루 목표', goal, '시간', h('span.note', '비워 두면 목표 없이 적기만 합니다')),
     h('div.form-row', h('label', '과목'), h('div.ctl', { style: { display: 'block' } }, list,
       h('div', { style: { display: 'flex', gap: '8px', marginTop: '8px' } }, add, h('button.btn', { onclick: doAdd }, '더하기')))),
-    row('무대에 보이기', hud.sw, hud.size, hud.v),
     row('서버', sync, study.remote ? h('button.text-btn', { onclick: () => study.syncNow() }, '지금 맞추기') : null),
-    hint('집중 타이머의 집중 단계가 도는 동안(휴식·일시정지는 빼고)을 순공 시간으로 적습니다. 화면이 꺼지거나 다른 앱으로 가도 그대로 셉니다. 날짜는 새벽 5시에 바뀝니다.'),
-    hint('기록·목표·과목은 서버에 두고 모든 기기가 하나로 씁니다. 무대 표시와 크기는 기기마다 따로 정합니다. 과목을 빼도 지난 기록의 과목 이름과 색은 남습니다.'),
+    hint('화면이 꺼지거나 다른 앱으로 가도 셉니다. 날짜는 새벽 5시에 바뀝니다.'),
+    hint('과목을 빼도 지난 기록에는 남습니다.'),
   ];
 }
 
@@ -273,7 +214,7 @@ function keysTab() {
     [['Space'], '재생 / 일시정지'], [['Ctrl', '+', '→'], '다음 곡'], [['Ctrl', '+', '←'], '이전 곡 (3초가 지났으면 처음으로)'],
     [['→', '/', '←'], '5초 앞으로 / 뒤로 (Shift를 함께: 30초)'], [['Ctrl', '+', '↑', '/', '↓'], '소리 크게 / 작게'],
     [['M'], '음소거'], [['S'], '셔플'], [['R'], '반복 (전체 → 한 곡 → 끔)'], [['L'], '지금 곡 즐겨찾기'],
-    [['Q'], '재생 대기열'], [['A'], '배경 소리 섞기 창'], [['F'], '집중 화면'], [['P'], '집중 타이머 시작 / 일시정지'], [['T'], '테마 바꾸기'],
+    [['Q'], '재생 대기열'], [['A'], '소리 판'], [['F'], '집중 화면'], [['P'], '집중 타이머 시작 / 일시정지'], [['T'], '다음 화면'],
     [['Ctrl', '+', 'F'], '검색 (/ 글쇠도 됩니다)'], [['↑', '/', '↓'], '목록에서 곡 고르기'], [['Enter'], '고른 곡 재생'],
     [['Delete'], '고른 곡을 플레이리스트에서 빼기'], [['Ctrl', '+', 'A'], '모두 고르기'], [['Esc'], '닫기 / 집중 화면 끝내기'],
     [['미디어 키'], '재생·다음·이전 (창이 뒤에 있어도)'],
@@ -400,83 +341,6 @@ function openBuiltinInfo(t) {
   openDialog({ title: '곡 정보', body, foot: [h('button.btn', { onclick: closeDialog }, '닫기')] });
 }
 
-// ═════════ 타이머 팝오버 ═════════
-export function renderTimerPop(pop) {
-  const p = store.s.pomodoro;
-  const big = h('div.pop-big', '');
-  const phase = h('span', '');
-  const toggle = h('button.btn.primary', '');
-  const draw = () => {
-    const rem = timers.remaining();
-    big.textContent = fmtTime(rem / 1000);
-    phase.textContent = p.phase === 'idle' ? '집중 준비' : `${PHASE_NAME[p.phase]}${p.running ? '' : ' (멈춤)'}`;
-    toggle.textContent = p.running ? '일시정지' : p.phase === 'idle' ? '집중 시작' : '계속';
-  };
-  toggle.addEventListener('click', () => { timers.toggle(); store.s.ui.pomoVisible = true; app.renderPomo(); draw(); });
-  const showSw = switchBtn(store.s.ui.pomoVisible, (v) => { store.s.ui.pomoVisible = v; store.save(); app.renderPomo(); });
-  const sleepStatus = h('div.pop-note', '');
-  const drawSleep = () => {
-    const sl = timers.sleep;
-    sleepStatus.textContent = sl.mode === 'time' ? `${fmtTime(timers.sleepRemaining() / 1000)} 뒤에 멈춥니다(마지막 8초는 서서히 작아짐)`
-      : sl.mode === 'track' ? '지금 곡이 끝나면 멈춥니다' : '꺼져 있음';
-  };
-  const cur = timers.sleep.mode === 'time' ? `t${timers.sleep.minutes}` : timers.sleep.mode === 'track' ? 'track' : 'off';
-  const sleepSeg = seg([['off', '끔'], ['t15', '15분'], ['t30', '30분'], ['t60', '60분'], ['t90', '90분'], ['track', '곡 끝']], cur, (v) => {
-    if (v === 'off') timers.setSleep('off');
-    else if (v === 'track') timers.setSleep('track');
-    else timers.setSleep('time', Number(v.slice(1)));
-    drawSleep();
-  });
-  pop.replaceChildren(
-    h('div.pop-sec',
-      h('div.pop-h', h('span', '집중 타이머'), phase),
-      big,
-      h('div.pop-row', toggle, h('button.btn', { onclick: () => { timers.skip(); draw(); } }, '건너뛰기'), h('button.btn', { onclick: () => { timers.reset(); draw(); } }, '처음으로')),
-      h('div.pop-row', showSw, h('span', '무대에 타이머 보이기')),
-      h('div.pop-note', `집중 ${S().pomodoro.focus}분 · 휴식 ${S().pomodoro.short}분 · 오늘 ${p.today || 0}번 끝냄`),
-      h('div.pop-row', h('button.text-btn', { onclick: () => { app.openSettings('timer'); } }, '시간·휴식 방식 바꾸기'))),
-    studySec(),
-    h('div.pop-sec', h('div.pop-h', h('span', '수면 타이머')), sleepSeg, sleepStatus));
-  draw();
-  drawSleep();
-  pop._tick = () => { draw(); drawSleep(); pop._study?.(); };
-}
-
-/** 타이머 창의 순공 칸: 오늘 합계·목표, 과목, 무대 표시, 공부 기록 열기 */
-function studySec() {
-  const pop = $('#pop-timer');
-  const sum = h('span.num', '');
-  const note = h('div.pop-note', '');
-  const sel = h('select.select', { style: { flex: '1', minWidth: '0' } });
-  const fill = () => {
-    if (document.activeElement === sel) return;
-    const cur = store.s.pomodoro.subject || '';
-    const opts = [['', '과목 없음'], ...study.subjects().map((x) => [x.id, x.name])];
-    if (cur && !opts.some((o) => o[0] === cur)) opts.push([cur, study.name(cur)]);
-    sel.replaceChildren(...opts.map(([v, n]) => h('option', { value: v }, n)), h('option', { value: '__edit' }, '과목 편집…'));
-    sel.value = cur;
-  };
-  sel.addEventListener('change', () => {
-    if (sel.value === '__edit') { sel.value = store.s.pomodoro.subject || ''; app.openSettings('study'); return; }
-    timers.setSubject(sel.value || null);
-  });
-  const draw = () => {
-    const t = study.total(today()), g = study.goal * 60000;
-    sum.textContent = hm(t, true);
-    note.textContent = g ? `목표 ${hmText(g)} · ${Math.min(100, Math.round(t / g * 100))}%${t >= g ? ' 채움' : ''}` : '하루 목표 없음 — 적기만 합니다';
-  };
-  const hud = hudControls();
-  fill(); draw();
-  pop._study = () => { draw(); fill(); };
-  return h('div.pop-sec',
-    h('div.pop-h', h('span', '오늘 순공'), sum),
-    note,
-    h('div.pop-row', h('span', { style: { color: 'var(--fg-2)', fontSize: '12px', flex: 'none' } }, '과목'), sel),
-    h('div.pop-row', hud.sw, h('span', '무대에 보이기'), hud.size),
-    h('div.pop-row', h('button.text-btn', { onclick: () => { app.openStudy(); } }, '공부 기록 보기'),
-      h('button.text-btn', { onclick: () => app.openSettings('study') }, '목표·과목 바꾸기')));
-}
-
 // ═════════ 이퀄라이저 팝오버 ═════════
 export function renderEqPop(pop) {
   const eq = S().eq;
@@ -540,128 +404,7 @@ export function renderEqPop(pop) {
   sync();
 }
 
-// ═════════ 배경 소리 ═════════
-export function renderAmbientPop(pop) {
-  const cfg = S().ambient;
-  const tiles = (group) => {
-    const grid = h('div.amb-grid');
-    for (const snd of SOUNDS.filter((x) => x.group === group)) {
-      const b = h('button', { class: 'amb-tile', type: 'button', 'data-icon': snd.icon, dataset: { id: snd.id } }, h('span', snd.name));
-      b.addEventListener('click', () => {
-        ambient.toggle(snd.id).catch((e) => toast(`소리를 불러오지 못했습니다: ${e.message}`));
-      });
-      grid.append(b);
-    }
-    return grid;
-  };
-  const mixBox = h('div');
-  const masterIn = h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: cfg.master });
-  masterIn.addEventListener('input', () => ambient.setMaster(Number(masterIn.value)));
-  const draw = () => {
-    for (const b of pop.querySelectorAll('.amb-tile')) {
-      const id = b.dataset.id;
-      b.classList.toggle('on', ambient.isOn(id) || ambient.isLoading(id));
-      b.classList.toggle('loading', ambient.isLoading(id));
-      b.title = ambient.isLoading(id) ? '소리를 만드는 중…' : '';
-    }
-    const act = SOUNDS.filter((x) => ambient.isOn(x.id) || ambient.isLoading(x.id));
-    mixBox.replaceChildren(...(act.length ? [h('div.amb-sub', '켠 소리 크기')] : []), ...act.map((snd) => {
-      const r = h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: ambient.vol(snd.id) });
-      const v = h('span.v', `${Math.round(ambient.vol(snd.id) * 100)}`);
-      r.addEventListener('input', () => { ambient.setVolume(snd.id, Number(r.value)); v.textContent = `${Math.round(r.value * 100)}`; });
-      return h('div.amb-mix', h('span', snd.name), r, v);
-    }));
-  };
-  pop.replaceChildren(
-    h('div.pop-h', h('span', '배경 소리'), h('button.text-btn', { onclick: () => ambient.stopAll() }, '모두 끄기')),
-    h('div.amb-sub', { style: { marginTop: 0 } }, '소음'), tiles('noise'),
-    h('div.pop-row', { style: { marginTop: '8px' } }, switchBtn(S().scene.noiseColor, (v) => { S().scene.noiseColor = v; saveTheme(); }), h('span', '풍경 배경도 소음 색으로')),
-    h('div.amb-sub', '자연의 소리'), tiles('nature'),
-    mixBox,
-    h('div.amb-mix', { style: { marginTop: '12px' } }, h('span', '전체 크기'), masterIn, h('span')),
-    h('div.pop-note', h('button.text-btn', { type: 'button', onclick: () => openAmbientCredits() }, '녹음 출처')));
-  draw();
-  pop._tick = draw;
-}
-
-async function openAmbientCredits() {
-  const list = h('div');
-  openDialog({ title: '배경 소리 녹음 출처', body: list });
-  try {
-    const meta = await ambient.meta();
-    for (const id of Object.keys(meta)) {
-      const m = meta[id], src = m.source;
-      list.append(h('div.credit',
-        h('b', `${SOUND_NAME[id] || id}`), ' — ', h('a', { href: src.url, target: '_blank', rel: 'noopener' }, src.title),
-        h('div', `녹음 ${src.author} · `, h('a', { href: src.license_url, target: '_blank', rel: 'noopener' }, src.license),
-          m.edit ? ` · ${m.edit}` : '')));
-    }
-  } catch (e) { list.append(h('p', `출처를 읽지 못했습니다: ${e.message}`)); }
-}
-
-// ═════════ 풍경 고르기 ═════════
-/** 풍경 고르기. ASMR·ASMR(통합)은 마지막으로 쓴 배경 소리 묶음을 다시 켠다(이미 켜져 있으면 그 풍경만).
- *  고른 쪽을 남겨 두어, 다음에 소리를 켜면 그 풍경으로 간다(asmrKind) */
-function pickView(v) {
-  const sc = S().scene;
-  if (ASMR_VIEWS.has(v)) {
-    if (!ASMR_VIEWS.has(sc.view)) sc.prevView = sc.view;
-    sc.view = v;
-    sc.asmrKind = v;
-    if (!ambient.active().length && !ambient.loading.size) ambient.startLast().catch((e) => toast(`소리를 불러오지 못했습니다: ${e.message}`));
-  } else sc.view = v;
-  saveTheme();
-}
-function sceneSelect() {
-  const sel = h('select.select');
-  for (const [v, name] of VIEWS) sel.append(h('option', { value: v, selected: S().scene.view === v || null }, name));
-  sel.addEventListener('change', () => pickView(sel.value));
-  return sel;
-}
-/** 현재 날씨 위에 보이는 것: 시계·날짜·날씨·일출 일몰을 하나씩 켜고 끈다 */
-function hudSwitches() {
-  const hud = S().scene.hud;
-  const box = h('div.hud-sw');
-  for (const [k, name] of [['clock', '시계'], ['date', '날짜'], ['weather', '날씨'], ['sun', '일출·일몰']]) {
-    box.append(h('label.hud-sw-item', switchBtn(hud[k] !== false, (v) => { hud[k] = v; saveTheme(); }), h('span', name)));
-  }
-  return box;
-}
-export function renderScenePop(pop) {
-  const sc = S().scene;
-  const grid = h('div.amb-grid');
-  const extra = h('div');
-  const drawExtra = () => {
-    extra.replaceChildren(...(sc.view === 'live' ? [h('div.amb-sub', '표시'), hudSwitches()]
-      : ASMR_VIEWS.has(sc.view) ? [h('div.pop-row', { style: { marginTop: '10px' } }, switchBtn(sc.noiseColor, (v) => { sc.noiseColor = v; saveTheme(); }), h('span', sc.view === 'mix' ? '소음은 그 색 안개로' : '소음은 그 색으로'))]
-        : []));
-  };
-  for (const [v, name, sub] of VIEWS) {
-    const b = h('button', { class: `amb-tile scene-tile${sc.view === v ? ' on' : ''}`, type: 'button' }, h('b', name), h('span', sub));
-    b.addEventListener('click', () => {
-      pickView(v);
-      for (const x of grid.children) x.classList.toggle('on', x === b);
-      drawExtra();
-    });
-    grid.append(b);
-  }
-  drawExtra();
-  pop.replaceChildren(h('div.pop-h', h('span', '풍경')), grid, extra);
-}
-
 export function bindPopovers() {
-  $('#btn-ambient').addEventListener('click', (e) => togglePopover($('#pop-ambient'), e.currentTarget, renderAmbientPop));
-  $('#btn-scene').addEventListener('click', (e) => togglePopover($('#pop-scene'), e.currentTarget, renderScenePop));
-  ambient.on('change', () => { const p = popoverOpen(); if (p && p.id === 'pop-ambient') { p._tick(); hydrateIcons(p); } });
-  $('#btn-timer').addEventListener('click', (e) => togglePopover($('#pop-timer'), e.currentTarget, renderTimerPop));
   $('#btn-eq').addEventListener('click', (e) => togglePopover($('#pop-eq'), e.currentTarget, renderEqPop));
-  const tick = () => { const p = popoverOpen(); if (p?._tick) p._tick(); };
-  timers.on('tick', tick);
-  timers.on('change', tick);
-  timers.on('sleep-tick', tick);
-  timers.on('sleep', tick);
-  study.on('change', tick);
   addEventListener('resize', () => { const p = popoverOpen(); if (p) placePop(p, p._anchor); });
 }
-
-export { icon };
