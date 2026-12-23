@@ -90,6 +90,7 @@ svg.i .fill { fill: currentColor; stroke: none; }
 /* 2D 무대 */
 .flat-deck .stage-visual::before, .flat-deck .stage-visual::after { display: none; }
 .flat, .flat canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.flat .flat-disc { inset: auto; border-radius: 50%; will-change: transform; }
 .flat { opacity: 0; transition: opacity .4s; }
 .flat.ready { opacity: 1; }
 /* 앨범 표지 무대 */
@@ -117,8 +118,8 @@ svg.i .fill { fill: currentColor; stroke: none; }
 .bar-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar-sub { font-size: 12px; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .transport { display: flex; align-items: center; gap: 6px; }
-.play-btn { width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--fg); color: var(--bg); display: grid; place-items: center; margin: 0 6px; }
-.play-btn svg.i { width: 24px; height: 24px; }
+.play-btn { position: relative; padding: 0; flex: none; -webkit-appearance: none; appearance: none; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--fg); color: var(--bg); display: grid; place-items: center; margin: 0 6px; }
+.play-btn svg.i { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; }
 .bar-right { display: flex; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; }
 .vol-slider { width: 100px; margin-left: 4px; }
 :root[data-ios="1"] .vol-slider, :root[data-ios="1"] #btn-eq { display: none; }
@@ -220,7 +221,10 @@ input[type=range] { accent-color: var(--accent); min-width: 0; height: 28px; mar
 .row.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
 @media (hover: hover) { .row:hover { background: var(--hover); } .row:hover .play-mini, .row .play-mini:focus-visible { opacity: 1; } .row.sel:hover { background: var(--sel); } .row .fav:not(.on) { opacity: 0; } .row:hover .fav, .row.sel .fav, .row .fav:focus-visible { opacity: 1; } .row .fav:hover, .row .more:hover { color: var(--fg); } }
 .eqbars { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; gap: 3px; padding: 12px 0; background: rgba(0, 0, 0, .6); border-radius: 2px; }
-.has-no .eqbars { background: none; padding: 4px 0; }
+.has-no .no { height: 44px; }
+.has-no .eqbars { inset: auto 0 1px; height: 9px; background: none; padding: 0; gap: 2px; }
+.has-no .eqbars i { width: 2px; }
+.has-no.playing .n { color: var(--accent); font-weight: 700; }
 .eqbars i { width: 3px; height: 30%; background: #f2c14e; }
 .has-no .eqbars i { background: var(--accent); }
 .eqbars.on i { animation: eqb 1.1s infinite alternate ease-in-out; }

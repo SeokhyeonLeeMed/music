@@ -1,6 +1,6 @@
 // 선 아이콘(24×24, 끝이 각진 선). class="fill"은 면으로 칠한다.
 const P = {
-  play: '<path class="fill" d="M7 4.5v15l12.5-7.5z"/>',
+  play: '<path class="fill" d="M7.8 4.5v15l12.6-7.5z"/>',
   pause: '<path class="fill" d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/>',
   prev: '<path class="fill" d="M19 5v14L8.5 12zM5 5h2.4v14H5z"/>',
   next: '<path class="fill" d="M5 5v14l10.5-7zM16.6 5H19v14h-2.4z"/>',

@@ -25,21 +25,34 @@ export const EQ_PRESETS = {
 class Player extends EventTarget {
   constructor() {
     super();
+    // <audio> 둘: 하나가 지금 곡(audio), 하나가 다음 곡(alt). 다음 곡을 미리 받아 두었다가 지금 곡의 소리가 끝나는 순간
+    // 바로 틀고 둘을 맞바꾼다 — 곡과 곡 사이가 비지 않게(handover)
     this.audio = new Audio();
-    this.audio.preload = 'auto';
+    this.alt = new Audio();
+    this.nextId = null;  // alt에 준비해 둔 곡
+    this.rate = 1;       // 턴테이블의 피치(속도)
+    this.lag = 0.06;     // play()를 부르고 소리가 날 때까지 걸리는 시간(잰 값으로 고쳐 나간다)
     this.ctx = null;
     this.playing = false;
     this.cur = null;
     this.errors = 0;
     this.fadeTok = 0;
     this.lastSave = 0;
-    const a = this.audio;
-    // priming: 내 곡을 풀기 전, 누른 순간에 튼 무음(아래 load) — 이 동안의 이벤트는 곡 것이 아니다
-    const priming = () => this.primeSrc && a.src === this.primeSrc;
+    for (const a of [this.audio, this.alt]) this.listen(a);
+    this.mediaSession();
+  }
+
+  listen(a) {
+    a.preload = 'auto';
+    a.preservesPitch = a.webkitPreservesPitch = false; // 피치를 올리면 음도 함께 오른다(턴테이블처럼)
+    // alt(다음 곡, 또는 막 넘겨준 앞 곡)에서 나는 일은 지금 곡의 것이 아니다. priming: 내 곡을 풀기 전, 누른 순간에 튼 무음(아래 load) — 이 동안의 이벤트는 곡 것이 아니다
+    const priming = () => a !== this.audio || (this.primeSrc && a.src === this.primeSrc);
     a.addEventListener('ended', () => { if (!priming()) this.onEnded(); });
-    a.addEventListener('error', () => { if (!priming()) this.onError(a.error); });
+    a.addEventListener('error', () => { if (a === this.alt) { if (this.nextId) { this.badNext = this.nextId; this.nextId = null; } } else if (!priming()) this.onError(a.error); });
     a.addEventListener('playing', () => { if (!priming()) { this.errors = 0; this.missing = 0; } });
     a.addEventListener('loadedmetadata', () => {
+      if (a === this.alt) { const c = this.nextId && store.tracks.get(this.nextId)?.cut; if (c?.[0] > 0.05) a.currentTime = c[0]; return; }
+      if (priming()) return;
       if (this.pendingSeek != null) {
         a.currentTime = clamp(this.pendingSeek, 0, Math.max(0, a.duration - 0.5));
         this.pendingSeek = null;
@@ -49,7 +62,6 @@ class Player extends EventTarget {
     a.addEventListener('timeupdate', () => { if (!priming()) this.onTime(); });
     a.addEventListener('pause', () => { if (!priming() && this.playing && !a.ended && !this.pausingByFade) this.setPlaying(false); });
     a.addEventListener('play', () => { if (!priming() && !this.playing) this.setPlaying(true); });
-    this.mediaSession();
   }
 
   emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
@@ -75,7 +87,6 @@ class Player extends EventTarget {
       return;
     }
     const ctx = (this.ctx = new AudioContext());
-    const src = ctx.createMediaElementSource(this.audio);
     this.pre = ctx.createGain();
     this.filters = EQ_FREQS.map((f, i) => {
       const b = ctx.createBiquadFilter();
@@ -90,7 +101,8 @@ class Player extends EventTarget {
     this.master = ctx.createGain();
     this.post = ctx.createGain(); // 음악과 배경 소리가 함께 지나는 마지막 단(수면 타이머가 줄임)
     this.post.connect(ctx.destination);
-    let node = src.connect(this.pre);
+    for (const a of [this.audio, this.alt]) ctx.createMediaElementSource(a).connect(this.pre);
+    let node = this.pre;
     for (const f of this.filters) node = node.connect(f);
     node.connect(this.fade).connect(this.duck).connect(this.master).connect(this.post);
     const split = ctx.createChannelSplitter(2);
@@ -124,8 +136,10 @@ class Player extends EventTarget {
   applyVolume(instant = false) {
     const v = store.s.muted ? 0 : Math.pow(store.s.volume, 2);
     if (this.direct) {
-      this.audio.muted = !!store.s.muted;
-      try { this.audio.volume = Math.pow(store.s.volume, 2); } catch { /* iOS는 기기 버튼으로만 */ }
+      for (const a of [this.audio, this.alt]) {
+        a.muted = !!store.s.muted;
+        try { a.volume = Math.pow(store.s.volume, 2); } catch { /* iOS는 기기 버튼으로만 */ }
+      }
       return;
     }
     if (!this.ctx) return;
@@ -218,6 +232,9 @@ class Player extends EventTarget {
     return this.spec;
   }
 
+  /** spectrum()의 칸 하나가 차지하는 폭(Hz) */
+  get binHz() { return this.direct ? 22050 / 512 : (this.ctx?.sampleRate || 48000) / 1024; }
+
   // ── 재생·일시정지 ──
   setPlaying(v) {
     this.playing = v;
@@ -234,6 +251,7 @@ class Player extends EventTarget {
     if (this.direct) {
       this.setPlaying(true);
       this.applyVolume();
+      this.openAlt();
       this.audio.play().catch((err) => {
         if (err.name !== 'AbortError') this.logPlay('play-reject', { msg: `${err.name}: ${err.message}`.slice(0, 120) });
         if (err.name === 'NotAllowedError') { this.setPlaying(false); this.emit('needs-gesture'); }
@@ -261,6 +279,8 @@ class Player extends EventTarget {
 
   pause() {
     this.setPlaying(false);
+    clearTimeout(this.handT); this.handT = 0;
+    if (!this.nextId) this.alt.pause(); // 막 넘겨준 앞 곡의 꼬리
     const tok = ++this.fadeTok;
     this.savePos();
     if (this.ctx && store.s.settings.fadeOnPause && !this.audio.paused) {
@@ -279,6 +299,7 @@ class Player extends EventTarget {
     if (!this.cur) return;
     const d = this.duration;
     this.audio.currentTime = clamp(t, 0, d ? d - 0.05 : 0);
+    clearTimeout(this.handT); this.handT = 0;
     this.emit('time');
     this.savePos();
   }
@@ -291,7 +312,9 @@ class Player extends EventTarget {
     this.cur = id;
     this.pb.current = id;
     this.pb.time = startAt;
-    this.pendingSeek = startAt > 0 ? startAt : null;
+    const from = this.nextId === id ? 0 : t?.cut?.[0] || 0;
+    this.pendingSeek = startAt > 0 ? startAt : from > 0.4 ? from : null; // 앞이 비어 있으면 소리가 시작되는 자리부터
+    clearTimeout(this.handT); this.handT = 0;
     this.retries = 0;
     this.resumes = 0;
     if (!t) { // 목록에 있지만 지금 없는 곡(예: 아직 열지 않은 내 폴더 곡): 조용히 건너뛴다
@@ -308,8 +331,11 @@ class Player extends EventTarget {
       this.audio.src = url;
       if (autoplay) this.play();
     };
-    const u = backend.audioUrl(id);
-    if (typeof u === 'string') go(u);
+    const swap = this.swapping && autoplay && this.nextId === id;
+    if (!swap) { this.nextId = null; this.alt.pause(); }
+    const u = swap ? null : backend.audioUrl(id);
+    if (swap) this.swapIn(tok);
+    else if (typeof u === 'string') go(u);
     else {
       // 내 곡은 받아서 풀어야 주소가 생긴다. iOS는 누른 순간이 지난 play()를 막으므로(그 <audio>를 누른 순간에 한 번도
       // 틀지 않았다면) 지금, 누른 순간 안에서 무음을 틀어 이 <audio>를 깨워 둔다 → 풀린 뒤의 play()가 허락된다.
@@ -397,7 +423,7 @@ class Player extends EventTarget {
 
   prev() {
     const pb = this.pb;
-    if (this.time > 3 || !pb.list.length) { this.seek(0); return; }
+    if (this.time - (this.track()?.cut?.[0] || 0) > 3 || !pb.list.length) { this.seek(0); return; }
     if (pb.fromQueue) {
       pb.fromQueue = false;
       if (pb.pos >= 0) { this.load(this.ctxTrack(), { autoplay: this.playing }); return; }
@@ -430,6 +456,79 @@ class Player extends EventTarget {
     this.seek(0);
   }
 
+  // ── 곡 사이 이어 틀기 ──
+  /** iOS: 누른 순간에 한 번 틀어 두어야 나중에 저절로 틀 수 있다 */
+  openAlt() {
+    if (this.altOpen || this.nextId) return;
+    const a = this.alt; a.src = silentUrl();
+    a.play().then(() => { this.altOpen = true; if (a === this.alt && !this.nextId) a.pause(); }, () => {});
+  }
+
+  /** 이 곡이 끝나면 나올 곡(섞어서 전체 반복의 마지막처럼 미리 알 수 없으면 null) */
+  peekNext() {
+    const pb = this.pb;
+    let id = null;
+    if (store.s.repeat === 'one') id = this.cur;
+    else if (pb.queue.length) id = pb.queue[0];
+    else if (pb.pos + 1 < pb.order.length) id = pb.list[pb.order[pb.pos + 1]];
+    else if (store.s.repeat === 'all' && !store.s.shuffle) id = pb.list[pb.order[0]];
+    return id && store.tracks.has(id) ? id : null;
+  }
+
+  /** 지금 곡의 소리가 끝나는 때(초) */
+  get endAt() {
+    const d = this.duration, c = this.track()?.cut;
+    return c?.[1] > 0 && c[1] < d ? c[1] : d;
+  }
+
+  /** 지금 곡이 45초 남으면 다음 곡을 alt에 받아 두고, 끝나는 순간에 맞춰 넘긴다 */
+  lookAhead() {
+    if (!this.playing || this.stopAfterTrack || !this.duration || this.gapFails > 2) return;
+    const left = (this.endAt - this.time) / this.rate, id = this.peekNext();
+    if (left > 45 || !id || id === this.badNext) return;
+    if (this.nextId !== id) {
+      this.nextId = id;
+      const put = (url) => { if (this.nextId !== id) return; const a = this.alt; a.src = url; a.defaultPlaybackRate = a.playbackRate = this.rate; a.load(); };
+      const u = backend.audioUrl(id);
+      if (typeof u === 'string') put(u); else u.then(put, () => { if (this.nextId === id) { this.badNext = id; this.nextId = null; } });
+      return;
+    }
+    if (left < 1.5 && !this.handT) this.handT = setTimeout(() => { this.handT = 0; this.handover(); }, Math.max(0, (left - this.lag) * 1000));
+  }
+
+  handover() {
+    const left = (this.endAt - this.time) / this.rate;
+    if (!this.playing || this.stopAfterTrack || left > 0.8 || !this.nextId || this.nextId !== this.peekNext() || this.alt.readyState < 1) return; // 'ended'가 하던 대로 잇는다
+    this.swapping = true;
+    if (store.s.repeat === 'one') this.load(this.cur, { autoplay: true });
+    else this.next({ auto: true, why: 'gapless' });
+    this.swapping = false;
+  }
+
+  swapIn(tok) {
+    const old = this.audio, a = this.alt, t0 = performance.now();
+    this.audio = a; this.alt = old; this.nextId = null;
+    if (this.ctx) { const g = this.fade.gain; g.cancelScheduledValues(this.ctx.currentTime); g.setValueAtTime(1, this.ctx.currentTime); }
+    a.play().then(() => {
+      this.lag = Math.min(0.4, this.lag * 0.6 + (performance.now() - t0) / 1000 * 0.4);
+      setTimeout(() => { if (this.alt === old && !this.nextId) old.pause(); }, 500);
+    }, (err) => {
+      if (tok !== this.loadTok || err.name === 'AbortError') return;
+      // 틀지 못하게 막히면(화면이 꺼진 iOS 등) 이미 허락된 앞 <audio>에 새 곡을 넣어 튼다
+      this.gapFails = (this.gapFails || 0) + 1;
+      this.logPlay('gapless-fail', { msg: `${err.name}`.slice(0, 40) });
+      const url = a.src; this.audio = old; this.alt = a;
+      old.src = url; this.play();
+    });
+  }
+
+  /** 턴테이블의 피치: 1 = 제 속도 */
+  setRate(r) {
+    this.rate = clamp(r, 0.92, 1.08);
+    for (const a of [this.audio, this.alt]) a.defaultPlaybackRate = a.playbackRate = this.rate;
+    clearTimeout(this.handT); this.handT = 0;
+  }
+
   onEnded() {
     if (this.stopAfterTrack) {
       this.stopAfterTrack = false;
@@ -447,8 +546,12 @@ class Player extends EventTarget {
       this.reloadAt(at);
       return;
     }
-    if (store.s.repeat === 'one') { this.seek(0); this.play(); return; }
-    this.next({ auto: true, why: 'ended' });
+    const ready = this.nextId && this.nextId === this.peekNext() && this.alt.readyState >= 1; // 준비해 둔 다음 곡이 있으면 바로
+    if (store.s.repeat === 'one' && !ready) { this.seek(this.track()?.cut?.[0] || 0); this.play(); return; }
+    this.swapping = ready;
+    if (store.s.repeat === 'one') this.load(this.cur, { autoplay: true });
+    else this.next({ auto: true, why: 'ended' });
+    this.swapping = false;
   }
 
   /** 같은 곡을 t초부터 다시 받아 이어서(잠깐 끊긴 연결·잘린 파일) */
@@ -497,12 +600,13 @@ class Player extends EventTarget {
   }
 
   onTime() {
+    this.lookAhead();
     const now = performance.now();
     if (now - this.lastSave > 4000) { this.lastSave = now; this.savePos(); }
     if ('mediaSession' in navigator && this.duration && now - (this.lastPos || 0) > 1000) {
       this.lastPos = now;
       try {
-        navigator.mediaSession.setPositionState({ duration: this.duration, position: Math.min(this.time, this.duration), playbackRate: 1 });
+        navigator.mediaSession.setPositionState({ duration: this.duration, position: Math.min(this.time, this.duration), playbackRate: this.rate });
       } catch { /* 길이를 아직 모름 */ }
     }
   }

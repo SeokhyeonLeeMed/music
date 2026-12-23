@@ -264,7 +264,7 @@ export class Seoul {
       for (let u = -L / 2; u <= L / 2; u += 34) for (const v of [-12, 12]) { const [x, z] = P(u, v); LAMP.push([x, H + 9.5, z, 3.4, '#ffc27a', 0.9]); }
       if (kind === 'banpo') for (let u = -L / 2 + 60; u < L / 2 - 60; u += 11) { const [x, z] = P(u, 14); LAMP.push([x, H - 3, z, 2.6, new T.Color().setHSL(((u / L + 0.5) * 0.85 + 0.55) % 1, 0.75, 0.55), 0.8]); }
       const A = P(-L / 2), Bp = P(L / 2);
-      for (const v of [-8.5, -4.5, 4.5, 8.5]) this.paths.push({ pts: [P(-L / 2 - 200, v), P(L / 2 + 200, v)], y: () => H + 2.6, dir: v < 0 ? 1 : -1, n: 11, v: 13 });
+      for (const v of [-8.5, -4.5, 4.5, 8.5]) this.paths.push({ pts: [P(-L / 2 + 4, v), P(L / 2 - 4, v)], y: () => H + 2.6, top: H + 1.3, dir: v < 0 ? 1 : -1, n: 11, v: 13 });
       return [A, Bp];
     };
     if (this.east) { bridge(4, 0.42, 'truss'); bridge(3, 0.35, 'girder'); bridge(2, 0.35, 'girder'); bridge(1, 0.75, 'girder'); bridge(1, 0.3, 'girder'); } else { bridge(2, 0.62, 'truss'); bridge(3, 0.55, 'girder'); bridge(4, 0.42, 'banpo'); bridge(5, 0.35, 'girder'); bridge(1, 0.75, 'girder'); }
@@ -273,7 +273,7 @@ export class Seoul {
     for (const side of [-1, 1]) {
       const mid = bank(side, 24);
       for (let i = 0; i < mid.length - 1; i++) { const [ax, az] = mid[i], [bx, bz] = mid[i + 1], L = Math.hypot(bx - ax, bz - az), rot = Math.atan2(bz - az, bx - ax); if (Math.hypot(ax, az) > 6500) continue; add((ax + bx) / 2, 8.4, (az + bz) / 2, L + 8, 1.6, 30, rot, '#55565a', 0.02); for (let u = 0; u < L; u += 42) { const t = u / L; LAMP.push([lerp(ax, bx, t), 19, lerp(az, bz, t), 3.6, '#ffbe72', 0.85]); } }
-      for (const off of [14, 18, 22, 27, 31, 35]) this.paths.push({ pts: bank(side, off), y: () => 10.2, dir: (off < 24 ? 1 : -1) * side, n: 78, v: 19 });
+      for (const off of [14, 18, 22, 27, 31, 35]) this.paths.push({ pts: bank(side, off), y: () => 10.2, top: 9.2, dir: (off < 24 ? 1 : -1) * side, n: 78, v: 19 });
     }
     this.boxes = boxes; this.LAMP = LAMP; if (this.planOnly) return;
     const g = new T.BoxGeometry(1, 1, 1), N = boxes.length, col = new Float32Array(N * 3), em = new Float32Array(N), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
@@ -290,6 +290,11 @@ export class Seoul {
     this.airN = i - this.air; this.car0 = i; this.cars = [];
     for (const p of this.paths) { const len = [0]; for (let k = 1; k < p.pts.length; k++) len.push(len[k - 1] + Math.hypot(p.pts[k][0] - p.pts[k - 1][0], p.pts[k][1] - p.pts[k - 1][1])); p.len = len; const tot = len.at(-1); for (let k = 0; k < p.n && i < L.n; k++, i++) this.cars.push({ p, s: R() * tot, v: p.v * (0.8 + R() * 0.45), i, tot }); }
     for (; i < L.n; i++) L.set(i, 0, -500, 0, 0, C('#000'));
+    // 차 모양: 몸통과 유리창이 있는 지붕. 멀어서 작게 보이므로 실제의 1.7배. 건물에 가리는 것은 깊이 검사가 맡는다
+    { const A = new T.BoxGeometry(1, 0.55, 1).toNonIndexed().translate(0, 0.275, 0), B = new T.BoxGeometry(0.56, 0.45, 0.86).toNonIndexed().translate(-0.05, 0.775, 0), cg = new T.BufferGeometry(), cn = this.cars.length, cc = new Float32Array(cn * 3), PAINT = ['#eceae4', '#eceae4', '#2a2d31', '#b9bdc0', '#8f9498', '#8a2a22', '#2f4f7a', '#d98a2b'].map(C), BUS = ['#2b62b0', '#3f8a4a'].map(C);
+      for (const k of ['position', 'normal']) cg.setAttribute(k, new T.BufferAttribute(Float32Array.of(...A.attributes[k].array, ...B.attributes[k].array), 3)); A.dispose(); B.dispose();
+      this.cars.forEach((k, j) => { const bus = R() < 0.08; k.sz = bus ? [13, 4, 3.6] : [7.8, 2.6, 3.2]; (bus ? BUS[R() * 2 | 0] : PAINT[R() * PAINT.length | 0]).toArray(cc, j * 3); });
+      cg.setAttribute('iC', new T.InstancedBufferAttribute(cc, 3)); const cm = this.carMesh = new T.InstancedMesh(cg, mat(env, { u: { uN: this.night }, decl: 'uniform float uN; varying vec3 vC;', vdecl: 'attribute vec3 iC;', vert: 'vC=iC;', frag: 'vec3 a=vC; if(vL.y>.56&&n.y<.5) a=vec3(.05,.07,.09); col=a*light(n,1.)+a*vec3(1.,.72,.42)*uN*.12;' }), cn); cm.instanceMatrix.setUsage(T.DynamicDrawUsage); cm.frustumCulled = false; S.add(cm); }
     this.W = C('#fff0d2'); this.Rd = C('#ff2412'); this.dayCar = C('#c9d2da');
   }
   buildFront(S, env, R, sea) { // 발밑 비탈: 개나리(봄)·잎·마른 가지, 난간
@@ -338,10 +343,15 @@ export class Seoul {
     c.position.set(Math.sin(time * 0.05) * 0.5, this.eye() + Math.sin(time * 0.07) * 0.2, 0); c.lookAt(c.position.clone().add(d)); c.updateMatrixWorld();
     this.rain.update(c, d); this.snow.update(c, d);
     const L = this.lights, N = this.night.value;
-    if (N > 0.02) {
+    { const im = this.carMesh.instanceMatrix.array; let j = 0;
       for (const k of this.cars) { k.s = (k.s + k.v * dt * k.p.dir + k.tot) % k.tot; const { pts, len } = k.p; let i = k.k || 0; if (len[i] > k.s || len[i + 1] < k.s) { i = 0; while (i < len.length - 2 && len[i + 1] < k.s) i++; k.k = i; } const t = (k.s - len[i]) / (len[i + 1] - len[i]), a = pts[i], b = pts[i + 1], x = lerp(a[0], b[0], t), z = lerp(a[1], b[1], t);
         // 이쪽으로 오면 전조등, 가면 후미등
-        const toward = ((b[0] - a[0]) * -x + (b[1] - a[1]) * -z) * k.p.dir > 0; const o = k.i / L.n; L.set(k.i, x, k.p.y(), z, toward ? 3.2 : 2.6, toward ? this.W : this.Rd, (o * 977 % 1) < this.traffic ? (toward ? 1.15 : 0.95) : 0); }
+        const toward = ((b[0] - a[0]) * -x + (b[1] - a[1]) * -z) * k.p.dir > 0; const o = k.i / L.n, go = (o * 977 % 1) < this.traffic;
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, f = k.p.dir * (go ? clamp(Math.min(k.s, k.tot - k.s) / 14) : 0), ux = (b[0] - a[0]) / l * f, uz = (b[1] - a[1]) / l * f, [sx, sy, sz] = k.sz, q = j++ * 16; im[q] = ux * sx; im[q + 2] = uz * sx; im[q + 5] = sy * Math.abs(f); im[q + 8] = -uz * sz; im[q + 10] = ux * sz; im[q + 12] = x; im[q + 13] = k.p.top; im[q + 14] = z; im[q + 15] = 1;
+        if (N > 0.02) L.set(k.i, x, k.p.y(), z, toward ? 3.2 : 2.6, toward ? this.W : this.Rd, go ? (toward ? 1.15 : 0.95) : 0); }
+      this.carMesh.instanceMatrix.needsUpdate = true;
+    }
+    if (N > 0.02) {
       const bl = Math.sin(time * 2.1) > 0.2 ? 1 : 0.08; for (let i = this.air; i < this.air + this.airN; i++) { L.c[i * 3] = bl; L.c[i * 3 + 1] = 0.1 * bl; L.c[i * 3 + 2] = 0.05 * bl; }
       L.flush();
     }

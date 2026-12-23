@@ -341,11 +341,9 @@ export function markPlaying() {
     const no = row.querySelector('.no');
     const bars = no?.querySelector('.eqbars');
     if (on && !bars) {
-      no.querySelector('.n')?.setAttribute('hidden', '');
       no.append(h('div', { class: `eqbars${player.playing ? ' on' : ''}` }, h('i'), h('i'), h('i')));
     } else if (!on && bars) {
       bars.remove();
-      no.querySelector('.n')?.removeAttribute('hidden');
     } else if (on && bars) bars.classList.toggle('on', player.playing);
   }
 }

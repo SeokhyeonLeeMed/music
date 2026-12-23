@@ -90,14 +90,15 @@ export class FlatStage {
   setTrack(t) { this.art.setTrack?.(t); this.k = null; this.force = true; }
   sceneName() { return ''; }
   frame(dt, st) {
-    this.acc += dt; const A = this.art, deck = A.busy !== undefined; this.still = !!st.reduceMotion;
+    this.acc += Math.max(0, dt); const A = this.art, deck = A.busy !== undefined; this.still = !!st.reduceMotion;
     const key = `${st.playing}|${st.ambient ? st.ambient.active().join() : ''}|${deck ? Math.floor(st.time || 0) : ''}`; if (key !== this.key) { this.key = key; this.wake = deck ? 0.6 : 3; }
     this.wake = (this.wake || 0) - dt;
     if (!this.dirty && !this.force) { if (this.acc < 0.92 / A.fps) return; if ((deck ? !A.busy && !st.playing : this.still) && this.wake <= 0 && this.acc < (deck ? 1e9 : 10)) return; }
-    const d = Math.min(0.12, this.acc); this.acc = 0; this.force = false; if (!this.still) this.time += d;
+    const d = Math.min(0.12, this.acc), must = this.force || this.dirty; this.acc = 0; this.force = false; if (!this.still) this.time += d;
     if (this.dirty) this.resize();
     const k = A.key?.(st) ?? ''; if (k !== this.k) { this.k = k; this.job = this.bake(st); if (!this.shown) this.time0 = performance.now(); }
     if (this.job) { this.force = true; const t0 = performance.now(), lim = this.shown ? 7 : 40; while (performance.now() - t0 < lim) if (this.job.next().done) { this.job = null; if (!this.shown) { this.shown = true; this.el.classList.add('ready'); } break; } if (!this.shown) return; }
+    if (A.step && !A.step(d, st) && !must) return; // 움직임은 CSS로 하고, 그림이 달라졌을 때만 다시 그리는 무대
     const g = this.fx.getContext('2d'); g.setTransform(this.fd, 0, 0, this.fd, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, this.W, this.H); A.tick(g, d, st, this.time);
   }
   *bake(st) {

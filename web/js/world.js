@@ -48,7 +48,7 @@ export class WorldStage {
   setTrack(t) { this.w.setTrack?.(t); this.force = true; }
   sceneName() { return this.w.title?.() || ''; }
   frame(dt, st) {
-    this.acc += dt; const gap = 1 / ((st.playing || this.w.always) ? this.fps : Math.min(this.fps, 30));
+    this.acc += Math.max(0, dt); const gap = 1 / ((st.playing || this.w.always) ? this.fps : Math.min(this.fps, 30));
     // 그릴 것이 없으면 그리지 않는다(배터리): 멈춘 턴테이블·카세트, '움직이는 그림'을 끈 풍경(10초마다 한 장)
     const deck = this.w.busy !== undefined, key = `${st.playing}|${st.ambient ? st.ambient.active().join() : ''}|${deck ? Math.floor(st.time || 0) : ''}`;
     if (key !== this.key) { this.key = key; this.wake = deck ? 0.5 : 9; }

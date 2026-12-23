@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import cuts
 import json
 import re
 import subprocess
@@ -265,6 +266,7 @@ def main() -> None:
                 "license": w["license"], "license_url": w["license_url"],
                 "source_url": page, "source_name": "Wikimedia Commons" if "commons" in m else "Internet Archive",
                 "size": out.stat().st_size if out.exists() else 0,
+                "cut": cuts.measure(out) if out.exists() else None,  # 소리가 시작하고 끝나는 자리(곡 사이 빈 시간 없애기)
             })
         credits.append(w)
 

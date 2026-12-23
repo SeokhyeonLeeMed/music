@@ -6,7 +6,7 @@ import { hydrateIcons, setIcon } from './icons.js';
 import { store } from './store.js';
 import { player } from './player.js';
 import { timers, PHASE_NAME } from './timer.js';
-import { STAGES, STAGE_NAME, makeStage, graphicsKey, normView, stageId, seoulFace } from './stages.js';
+import { STAGES, STAGE_NAME, makeStage, isDeck, normView, stageId, seoulFace } from './stages.js';
 import { ambient } from './ambient.js';
 import { weather, sunTimes, describe } from './weather.js';
 import { thumb } from './cover.js';
@@ -36,8 +36,9 @@ function applyTheme() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
   const id = stageId(st), want = id === 'live' ? `live:${seoulFace(st.scene.face)}` : id;
   root.dataset.stage = id;
-  const mode = st[graphicsKey(id)] === '2d' ? '2d' : '3d';
-  root.classList.toggle('flat-deck', mode === '2d' && graphicsKey(id) === 'deckMode');
+  const mode = st.graphics === '2d' ? '2d' : '3d';
+  root.classList.toggle('flat-deck', mode === '2d' && isDeck(id));
+  if (id !== 'turntable' && player.rate !== 1) player.setRate(1); // 피치 조절은 턴테이블에만 있다
   if (stageKind !== want || (stageMode !== mode && id !== 'cover')) {
     // 새 무대를 짓는 동안(0.5초쯤) 화면이 먼저 답하게: 옛 무대를 걷고 다음 그림 뒤에 짓는다
     stageKind = want; stageMode = mode; stage?.destroy(); stage = null;
@@ -51,6 +52,7 @@ function buildStage() {
     onToggle: () => player.toggle(), onPrev: () => player.prev(), onNext: () => player.next(),
     onSeekFrac: (f, startPlaying) => { if (!player.cur) return; player.seek(f * player.duration); if (startPlaying && !player.playing) player.play(); },
     onSeekHint: seekHint,
+    onRate: (r, e) => { if (r != null) player.setRate(r); hint(r == null ? null : r === 1 ? '제 속도' : `${r > 1 ? '+' : '−'}${Math.abs((r - 1) * 100).toFixed(1)}%`, e); },
   }, stageKind.split(':')[1], stageMode);
   setStageOptions();
   stage.setTrack(player.track());
@@ -59,11 +61,12 @@ function setStageOptions() { stage?.setOptions(stageKind === 'cover' ? store.s.s
 app.saveLook = () => { store.save(); applyTheme(); };
 darkMQ.addEventListener('change', () => applyTheme());
 /** 톤암을 끄는 동안 손가락 위에 시각 */
-function seekHint(f, e) {
+const seekHint = (f, e) => hint(f == null ? null : fmtTime(f * player.duration), e);
+function hint(text, e) {
   let el = $('.seek-hint');
-  if (f == null) { el?.remove(); return; }
+  if (text == null) { el?.remove(); return; }
   if (!el) $('#stage').append((el = h('div.seek-hint')));
-  const r = $('#stage').getBoundingClientRect(); el.style.left = `${e.clientX - r.left}px`; el.style.top = `${e.clientY - r.top}px`; el.textContent = fmtTime(f * player.duration);
+  const r = $('#stage').getBoundingClientRect(); el.style.left = `${e.clientX - r.left}px`; el.style.top = `${e.clientY - r.top}px`; el.textContent = text;
 }
 
 /** 무대 이름은 바뀔 때만 3초쯤 보였다가 사라진다 */
@@ -503,6 +506,8 @@ function loop(now) {
       progress: d ? player.time / d : 0,
       time: player.time,
       duration: d,
+      rate: player.rate,
+      binHz: player.binHz,
       levels: player.levels(stageKind === 'cassette'),
       spectrum: stageKind === 'cover' && store.s.settings.cover.spectrum !== false ? player.spectrum() : null,
       volume: store.s.muted ? 0 : store.s.volume,

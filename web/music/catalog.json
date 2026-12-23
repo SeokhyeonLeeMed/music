@@ -19,7 +19,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Bach_Cello_Suite_1_Prelude_(BWV_1007)_Played_by_Chris.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 2476965
+   "size": 2476965,
+   "cut": [
+    0.28,
+    154.48
+   ]
   },
   {
    "id": "bach-goldberg-variations-bwv-988-01",
@@ -39,7 +43,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Bach,_J_S_-_Goldberg_Variations,_BWV988_-_01._Aria_(Shelley_Katz).flac",
    "source_name": "Wikimedia Commons",
-   "size": 4680426
+   "size": 4680426,
+   "cut": [
+    2.94,
+    292.43
+   ]
   },
   {
    "id": "bach-toccata-and-fugue-in-d-minor-bwv-565-01",
@@ -59,7 +67,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Toccata_et_Fugue_BWV565.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 8218411
+   "size": 8218411,
+   "cut": [
+    0.04,
+    509.9
+   ]
   },
   {
    "id": "haydn-trumpet-concerto-in-e-flat-major-hob-viie-1-03",
@@ -79,7 +91,11 @@
    "license_url": "https://creativecommons.org/licenses/by/3.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Real_Filharmon%C3%ADa_de_Galicia_-_Haydn%27s_Trumpet_Concerto_in_E-flat_major,_Hob.VIIe-1_-_III._Finale_allegro.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 4243743
+   "size": 4243743,
+   "cut": [
+    0.0,
+    265.13
+   ]
   },
   {
    "id": "haydn-string-quartet-in-d-major-op-64-no-5-hob-iii-63-lark-01",
@@ -99,7 +115,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 5948454
+   "size": 5948454,
+   "cut": [
+    0.14,
+    370.5
+   ]
   },
   {
    "id": "haydn-string-quartet-in-d-major-op-64-no-5-hob-iii-63-lark-02",
@@ -119,7 +139,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 4669501
+   "size": 4669501,
+   "cut": [
+    0.24,
+    289.7
+   ]
   },
   {
    "id": "haydn-string-quartet-in-d-major-op-64-no-5-hob-iii-63-lark-03",
@@ -139,7 +163,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 3627532
+   "size": 3627532,
+   "cut": [
+    0.18,
+    225.34
+   ]
   },
   {
    "id": "haydn-string-quartet-in-d-major-op-64-no-5-hob-iii-63-lark-04",
@@ -159,7 +187,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 1465423
+   "size": 1465423,
+   "cut": [
+    0.22,
+    91.0
+   ]
   },
   {
    "id": "mozart-serenade-no-13-in-g-major-k-525-eine-kleine-nachtmusi-01",
@@ -179,7 +211,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Mozart_K525_Serenade_in_G_Major_1_-_Allegro.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 4043063
+   "size": 4043063,
+   "cut": [
+    0.2,
+    250.02
+   ]
   },
   {
    "id": "mozart-symphony-no-40-in-g-minor-k-550-01",
@@ -199,7 +235,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 5742369
+   "size": 5742369,
+   "cut": [
+    0.3,
+    357.68
+   ]
   },
   {
    "id": "mozart-clarinet-concerto-in-a-major-k-622-02",
@@ -219,7 +259,11 @@
    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Wolfgang_Amadeus_Mozart_-_Clarinet_Concerto_-_2._Adagio.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 7246258
+   "size": 7246258,
+   "cut": [
+    0.0,
+    452.79
+   ]
   },
   {
    "id": "mozart-le-nozze-di-figaro-k-492-voi-che-sapete-01",
@@ -239,7 +283,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Mozart_-_Melba_-_Voi_che_sapete_cosa_%C3%A9_amor_(Les_Noces_de_Figaro).ogg",
    "source_name": "Wikimedia Commons",
-   "size": 2448798
+   "size": 2448798,
+   "cut": [
+    0.0,
+    203.42
+   ]
   },
   {
    "id": "mozart-die-zauberflote-k-620-der-holle-rache-kocht-in-meinem-01",
@@ -259,7 +307,11 @@
    "license_url": "https://creativecommons.org/licenses/by/2.5/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Der_Hoelle_Rache.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 3050464
+   "size": 3050464,
+   "cut": [
+    0.0,
+    190.56
+   ]
   },
   {
    "id": "beethoven-bagatelle-no-25-in-a-minor-woo-59-fur-elise-01",
@@ -279,7 +331,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:FurElise.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 2826758
+   "size": 2826758,
+   "cut": [
+    0.0,
+    176.59
+   ]
   },
   {
    "id": "beethoven-piano-sonata-no-8-in-c-minor-op-13-pathetique-01",
@@ -299,7 +355,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Daniel_Veesey_-_01_-_Sonata_8_Pathetique_-_I_Grave_-_Allegro_di_molto_e_con_brio.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 6154367
+   "size": 6154367,
+   "cut": [
+    1.02,
+    384.52
+   ]
   },
   {
    "id": "beethoven-piano-sonata-no-8-in-c-minor-op-13-pathetique-02",
@@ -319,7 +379,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Daniel_Veesey_-_02_-_Sonata_8_Pathetique_-_II_Adagio_cantabile.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 6090347
+   "size": 6090347,
+   "cut": [
+    1.3,
+    378.14
+   ]
   },
   {
    "id": "beethoven-piano-sonata-no-8-in-c-minor-op-13-pathetique-03",
@@ -339,7 +403,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Daniel_Veesey_-_03_-_Sonata_8_Pathetique_-_III_Rondo_Allegro.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 4316522
+   "size": 4316522,
+   "cut": [
+    1.04,
+    267.16
+   ]
   },
   {
    "id": "beethoven-piano-sonata-no-14-in-c-sharp-minor-op-27-no-2-moo-01",
@@ -359,7 +427,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Ludwig_van_Beethoven_-_sonata_no._14_in_c_sharp_minor_%27moonlight%27,_op._27_no._2_-_i._adagio_sostenuto.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 5373978
+   "size": 5373978,
+   "cut": [
+    4.5,
+    335.77
+   ]
   },
   {
    "id": "beethoven-piano-sonata-no-14-in-c-sharp-minor-op-27-no-2-moo-03",
@@ -379,7 +451,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Moonlight_Sonata_Presto.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 7900795
+   "size": 7900795,
+   "cut": [
+    2.48,
+    488.0
+   ]
   },
   {
    "id": "beethoven-symphony-no-3-in-e-flat-major-op-55-eroica-01",
@@ -399,7 +475,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 14586408
+   "size": 14586408,
+   "cut": [
+    0.16,
+    910.22
+   ]
   },
   {
    "id": "beethoven-symphony-no-5-in-c-minor-op-67-01",
@@ -419,7 +499,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Ludwig_van_Beethoven_-_symphony_no._5_in_c_minor,_op._67_-_i._allegro_con_brio.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 8002829
+   "size": 8002829,
+   "cut": [
+    0.0,
+    500.09
+   ]
   },
   {
    "id": "beethoven-symphony-no-5-in-c-minor-op-67-02",
@@ -439,7 +523,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Ludwig_van_Beethoven_-_symphony_no._5_in_c_minor,_op._67_-_ii._andante_con_moto.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 9580628
+   "size": 9580628,
+   "cut": [
+    0.0,
+    598.68
+   ]
   },
   {
    "id": "beethoven-symphony-no-5-in-c-minor-op-67-03",
@@ -459,7 +547,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Ludwig_van_Beethoven_-_symphony_no._5_in_c_minor,_op._67_-_iii._allegro.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 5378024
+   "size": 5378024,
+   "cut": [
+    0.0,
+    336.01
+   ]
   },
   {
    "id": "beethoven-symphony-no-5-in-c-minor-op-67-04",
@@ -479,7 +571,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Ludwig_van_Beethoven_-_symphony_no._5_in_c_minor,_op._67_-_iv._allegro.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 11308444
+   "size": 11308444,
+   "cut": [
+    0.0,
+    706.68
+   ]
   },
   {
    "id": "schubert-erlkonig-d-328-01",
@@ -499,7 +595,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Schubert_-_Erlk%C3%B6nig_(Beal,_Campbell).flac",
    "source_name": "Wikimedia Commons",
-   "size": 2859359
+   "size": 2859359,
+   "cut": [
+    0.14,
+    237.9
+   ]
   },
   {
    "id": "schubert-an-die-musik-d-547-01",
@@ -519,7 +619,11 @@
    "license_url": "https://creativecommons.org/licenses/by/3.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:An_die_Musik_(Schubert_D.547).ogg",
    "source_name": "Wikimedia Commons",
-   "size": 2460923
+   "size": 2460923,
+   "cut": [
+    2.72,
+    146.88
+   ]
   },
   {
    "id": "schubert-piano-sonata-in-a-major-d-664-01",
@@ -539,7 +643,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 7460160
+   "size": 7460160,
+   "cut": [
+    2.22,
+    465.8
+   ]
   },
   {
    "id": "schubert-piano-sonata-in-a-major-d-664-02",
@@ -559,7 +667,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 4654810
+   "size": 4654810,
+   "cut": [
+    2.08,
+    290.5
+   ]
   },
   {
    "id": "schubert-piano-sonata-in-a-major-d-664-03",
@@ -579,7 +691,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 5567216
+   "size": 5567216,
+   "cut": [
+    2.08,
+    347.64
+   ]
   },
   {
    "id": "chopin-nocturnes-op-9-no-2-in-e-flat-major-01",
@@ -599,7 +715,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Chopin_-_Nocturne_No._2_in_E-flat_major,_Op._9_No._2_(Frank_Levy).flac",
    "source_name": "Wikimedia Commons",
-   "size": 4345295
+   "size": 4345295,
+   "cut": [
+    1.08,
+    268.82
+   ]
   },
   {
    "id": "chopin-waltzes-op-64-no-2-in-c-sharp-minor-01",
@@ -619,7 +739,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Chopin_-_Waltz_No._7_in_C-sharp_minor,_Op._64_No._2_(Olga_Gurevich).flac",
    "source_name": "Wikimedia Commons",
-   "size": 3682416
+   "size": 3682416,
+   "cut": [
+    0.1,
+    227.34
+   ]
   },
   {
    "id": "chopin-etudes-op-10-no-5-in-g-flat-major-black-keys-01",
@@ -639,7 +763,11 @@
    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Frederic_Chopin_-_Opus_10_-_Twelve_Grand_Etudes_-_G_Flat_Major.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 1752758
+   "size": 1752758,
+   "cut": [
+    4.42,
+    107.3
+   ]
   },
   {
    "id": "chopin-etudes-op-10-no-12-in-c-minor-revolutionary-01",
@@ -659,7 +787,11 @@
    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Frederic_Chopin_-_Opus_10_-_Twelve_Grand_Etudes_-_c_minor.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 2631295
+   "size": 2631295,
+   "cut": [
+    2.64,
+    162.32
+   ]
   },
   {
    "id": "chopin-mazurkas-op-17-no-4-in-a-minor-01",
@@ -679,7 +811,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Chopin_-_Mazurka_No._13_in_A_minor,_Op._17_No._4_(Edward_Neeman).flac",
    "source_name": "Wikimedia Commons",
-   "size": 4358658
+   "size": 4358658,
+   "cut": [
+    1.46,
+    266.68
+   ]
   },
   {
    "id": "chopin-polonaise-in-a-flat-major-op-53-heroic-01",
@@ -699,7 +835,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Latsabidze_plays_Polonaise_in_A_flat,_Op._53.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 6549158
+   "size": 6549158,
+   "cut": [
+    0.08,
+    409.23
+   ]
   },
   {
    "id": "chopin-piano-concerto-no-1-in-e-minor-op-11-version-for-pian-01",
@@ -719,7 +859,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Chopin_-_Piano_Concerto_no._1,_Op._11_(string_quartet)-1.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 18802516
+   "size": 18802516,
+   "cut": [
+    0.94,
+    1165.56
+   ]
   },
   {
    "id": "chopin-ballade-no-1-in-g-minor-op-23-01",
@@ -739,7 +883,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://archive.org/details/musopen-chopin",
    "source_name": "Internet Archive",
-   "size": 9818673
+   "size": 9818673,
+   "cut": [
+    1.22,
+    611.74
+   ]
   },
   {
    "id": "chopin-fantaisie-impromptu-in-c-sharp-minor-op-66-01",
@@ -759,7 +907,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://archive.org/details/musopen-chopin",
    "source_name": "Internet Archive",
-   "size": 5231595
+   "size": 5231595,
+   "cut": [
+    0.94,
+    323.48
+   ]
   },
   {
    "id": "chopin-preludes-op-28-no-15-in-d-flat-major-raindrop-01",
@@ -779,7 +931,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://archive.org/details/musopen-chopin",
    "source_name": "Internet Archive",
-   "size": 4725460
+   "size": 4725460,
+   "cut": [
+    0.98,
+    292.62
+   ]
   },
   {
    "id": "chopin-nocturnes-op-27-no-2-in-d-flat-major-01",
@@ -799,7 +955,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://archive.org/details/musopen-chopin",
    "source_name": "Internet Archive",
-   "size": 6045771
+   "size": 6045771,
+   "cut": [
+    0.72,
+    371.06
+   ]
   },
   {
    "id": "chopin-etudes-op-10-no-4-in-c-sharp-minor-01",
@@ -819,7 +979,11 @@
    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Frederic_Chopin_-_Opus_10_-_Twelve_Grand_Etudes_-_c_sharp_minor.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 2205362
+   "size": 2205362,
+   "cut": [
+    3.38,
+    134.72
+   ]
   },
   {
    "id": "chopin-etudes-op-25-no-11-in-a-minor-winter-wind-01",
@@ -839,7 +1003,11 @@
    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Chopin,_Fr%C3%A9d%C3%A9ric_-_Opus_25_-_Twelve_Grand_Etudes_-_a_minor_(2).ogg",
    "source_name": "Wikimedia Commons",
-   "size": 3532437
+   "size": 3532437,
+   "cut": [
+    3.36,
+    220.66
+   ]
   },
   {
    "id": "chopin-nocturnes-op-9-no-1-in-b-flat-minor-01",
@@ -859,7 +1027,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://archive.org/details/musopen-chopin",
    "source_name": "Internet Archive",
-   "size": 5394171
+   "size": 5394171,
+   "cut": [
+    0.68,
+    335.8
+   ]
   },
   {
    "id": "chopin-nocturnes-op-9-no-3-in-b-major-01",
@@ -879,7 +1051,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://archive.org/details/musopen-chopin",
    "source_name": "Internet Archive",
-   "size": 6681475
+   "size": 6681475,
+   "cut": [
+    0.58,
+    417.5
+   ]
   },
   {
    "id": "chopin-nocturnes-op-15-no-1-in-f-major-01",
@@ -899,7 +1075,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://archive.org/details/musopen-chopin",
    "source_name": "Internet Archive",
-   "size": 4889268
+   "size": 4889268,
+   "cut": [
+    3.18,
+    297.08
+   ]
   },
   {
    "id": "chopin-nocturnes-op-27-no-1-in-c-sharp-minor-01",
@@ -919,7 +1099,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://archive.org/details/musopen-chopin",
    "source_name": "Internet Archive",
-   "size": 5633247
+   "size": 5633247,
+   "cut": [
+    1.62,
+    346.74
+   ]
   },
   {
    "id": "chopin-nocturnes-op-32-no-1-in-b-major-01",
@@ -939,7 +1123,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://archive.org/details/musopen-chopin",
    "source_name": "Internet Archive",
-   "size": 4818215
+   "size": 4818215,
+   "cut": [
+    1.02,
+    298.62
+   ]
   },
   {
    "id": "chopin-nocturnes-op-48-no-1-in-c-minor-01",
@@ -959,7 +1147,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://archive.org/details/musopen-chopin",
    "source_name": "Internet Archive",
-   "size": 6069585
+   "size": 6069585,
+   "cut": [
+    4.6,
+    371.16
+   ]
   },
   {
    "id": "chopin-nocturnes-op-55-no-1-in-f-minor-01",
@@ -979,7 +1171,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://archive.org/details/musopen-chopin",
    "source_name": "Internet Archive",
-   "size": 5067319
+   "size": 5067319,
+   "cut": [
+    2.54,
+    312.5
+   ]
   },
   {
    "id": "chopin-nocturnes-op-55-no-2-in-e-flat-major-01",
@@ -999,7 +1195,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://archive.org/details/musopen-chopin",
    "source_name": "Internet Archive",
-   "size": 4960749
+   "size": 4960749,
+   "cut": [
+    1.28,
+    308.08
+   ]
   },
   {
    "id": "chopin-nocturne-in-e-minor-op-72-no-1-01",
@@ -1019,7 +1219,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://archive.org/details/musopen-chopin",
    "source_name": "Internet Archive",
-   "size": 4363889
+   "size": 4363889,
+   "cut": [
+    1.32,
+    270.32
+   ]
   },
   {
    "id": "chopin-nocturne-in-c-sharp-minor-b-49-lento-con-gran-espress-01",
@@ -1039,7 +1243,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://archive.org/details/musopen-chopin",
    "source_name": "Internet Archive",
-   "size": 3824360
+   "size": 3824360,
+   "cut": [
+    0.8,
+    235.3
+   ]
   },
   {
    "id": "chopin-tarantelle-in-a-flat-major-op-43-01",
@@ -1059,7 +1267,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://archive.org/details/musopen-chopin",
    "source_name": "Internet Archive",
-   "size": 3156407
+   "size": 3156407,
+   "cut": [
+    0.1,
+    194.28
+   ]
   },
   {
    "id": "liszt-grandes-etudes-de-paganini-s-141-no-3-in-g-sharp-minor-01",
@@ -1079,7 +1291,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Liszt-La_Campanella-Greiss.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 5956630
+   "size": 5956630,
+   "cut": [
+    1.76,
+    372.02
+   ]
   },
   {
    "id": "liszt-piano-concerto-no-1-in-e-flat-major-s-124-01",
@@ -1099,7 +1315,11 @@
    "license_url": "https://creativecommons.org/licenses/by-sa/2.5/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Liszt_Piano_Concerto_1_-_mvt_1.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 5533830
+   "size": 5533830,
+   "cut": [
+    1.92,
+    340.08
+   ]
   },
   {
    "id": "liszt-piano-concerto-no-1-in-e-flat-major-s-124-02",
@@ -1119,7 +1339,11 @@
    "license_url": "https://creativecommons.org/licenses/by-sa/2.5/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Liszt_Piano_Concerto_1_-_mvt_2.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 4985465
+   "size": 4985465,
+   "cut": [
+    1.14,
+    311.02
+   ]
   },
   {
    "id": "liszt-piano-concerto-no-1-in-e-flat-major-s-124-03",
@@ -1139,7 +1363,11 @@
    "license_url": "https://creativecommons.org/licenses/by-sa/2.5/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Liszt_Piano_Concerto_1_-_mvt_3.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 4080171
+   "size": 4080171,
+   "cut": [
+    2.06,
+    254.91
+   ]
   },
   {
    "id": "liszt-piano-concerto-no-1-in-e-flat-major-s-124-04",
@@ -1159,7 +1387,11 @@
    "license_url": "https://creativecommons.org/licenses/by-sa/2.5/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Liszt_Piano_Concerto_1_-_mvt_4.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 4181741
+   "size": 4181741,
+   "cut": [
+    0.02,
+    261.27
+   ]
   },
   {
    "id": "mendelssohn-the-hebrides-op-26-fingal-s-cave-01",
@@ -1179,7 +1411,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 10922947
+   "size": 10922947,
+   "cut": [
+    0.66,
+    682.22
+   ]
   },
   {
    "id": "brahms-hungarian-dances-woo-1-no-5-orchestral-version-01",
@@ -1199,7 +1435,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Brahms_nikisch_hd5.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 2098861
+   "size": 2098861,
+   "cut": [
+    0.12,
+    171.98
+   ]
   },
   {
    "id": "brahms-academic-festival-overture-op-80-01",
@@ -1219,7 +1459,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Johannes_Brahms_-_academic_festival_overture,_op._80.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 9973844
+   "size": 9973844,
+   "cut": [
+    0.0,
+    623.26
+   ]
   },
   {
    "id": "brahms-symphony-no-3-in-f-major-op-90-01",
@@ -1239,7 +1483,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 9684545
+   "size": 9684545,
+   "cut": [
+    0.28,
+    605.06
+   ]
   },
   {
    "id": "brahms-symphony-no-3-in-f-major-op-90-02",
@@ -1259,7 +1507,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 8469947
+   "size": 8469947,
+   "cut": [
+    0.42,
+    527.42
+   ]
   },
   {
    "id": "brahms-symphony-no-3-in-f-major-op-90-03",
@@ -1279,7 +1531,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 5922913
+   "size": 5922913,
+   "cut": [
+    0.34,
+    367.88
+   ]
   },
   {
    "id": "brahms-symphony-no-3-in-f-major-op-90-04",
@@ -1299,7 +1555,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 9382770
+   "size": 9382770,
+   "cut": [
+    0.3,
+    585.38
+   ]
   },
   {
    "id": "tchaikovsky-the-year-1812-festival-overture-in-e-flat-major--01",
@@ -1319,7 +1579,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Pyotr_Ilyich_Tchaikovsky_-_1812_overture.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 15987896
+   "size": 15987896,
+   "cut": [
+    0.0,
+    997.64
+   ]
   },
   {
    "id": "dvorak-string-quartet-no-12-in-f-major-op-96-american-01",
@@ -1339,7 +1603,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 7611958
+   "size": 7611958,
+   "cut": [
+    0.22,
+    473.82
+   ]
   },
   {
    "id": "dvorak-string-quartet-no-12-in-f-major-op-96-american-02",
@@ -1359,7 +1627,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 7545070
+   "size": 7545070,
+   "cut": [
+    0.28,
+    468.88
+   ]
   },
   {
    "id": "dvorak-string-quartet-no-12-in-f-major-op-96-american-03",
@@ -1379,7 +1651,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 4002038
+   "size": 4002038,
+   "cut": [
+    0.22,
+    247.82
+   ]
   },
   {
    "id": "dvorak-string-quartet-no-12-in-f-major-op-96-american-04",
@@ -1399,7 +1675,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 5627078
+   "size": 5627078,
+   "cut": [
+    0.14,
+    350.2
+   ]
   },
   {
    "id": "grieg-peer-gynt-suite-no-1-op-46-01",
@@ -1419,7 +1699,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 3668422
+   "size": 3668422,
+   "cut": [
+    0.1,
+    227.22
+   ]
   },
   {
    "id": "grieg-peer-gynt-suite-no-1-op-46-02",
@@ -1439,7 +1723,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 4382356
+   "size": 4382356,
+   "cut": [
+    1.0,
+    269.3
+   ]
   },
   {
    "id": "grieg-peer-gynt-suite-no-1-op-46-03",
@@ -1459,7 +1747,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 3836028
+   "size": 3836028,
+   "cut": [
+    0.24,
+    237.26
+   ]
   },
   {
    "id": "grieg-peer-gynt-suite-no-1-op-46-04",
@@ -1479,7 +1771,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://archive.org/details/MusopenCollectionAsFlac",
    "source_name": "Internet Archive",
-   "size": 2466811
+   "size": 2466811,
+   "cut": [
+    0.56,
+    152.02
+   ]
   },
   {
    "id": "debussy-suite-bergamasque-l-75-iii-clair-de-lune-01",
@@ -1499,7 +1795,11 @@
    "license_url": "https://creativecommons.org/licenses/by/3.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Clair_de_lune_(Claude_Debussy)_Suite_bergamasque.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 4866782
+   "size": 4866782,
+   "cut": [
+    1.14,
+    303.08
+   ]
   },
   {
    "id": "rachmaninoff-piano-concerto-no-2-in-c-minor-op-18-01",
@@ -1519,7 +1819,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Sergei_Rachmaninoff_-_piano_concerto_no._2_in_c_minor,_op._18_-_i._moderato.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 10472128
+   "size": 10472128,
+   "cut": [
+    0.0,
+    654.41
+   ]
   },
   {
    "id": "gershwin-rhapsody-in-blue-1924-jazz-band-version-orch-ferde--01",
@@ -1539,7 +1843,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:US_Marine_Band_Rhapsody_in_Blue.oga",
    "source_name": "Wikimedia Commons",
-   "size": 17437081
+   "size": 17437081,
+   "cut": [
+    0.0,
+    1089.72
+   ]
   },
   {
    "id": "traditional-good-king-wenceslas-and-his-merry-band-arr-mike--01",
@@ -1559,7 +1867,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Good_King_Wenceslas_and_His_Merry_Band_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
    "source_name": "Wikimedia Commons",
-   "size": 3929864
+   "size": 3929864,
+   "cut": [
+    3.06,
+    239.6
+   ]
   },
   {
    "id": "murray-away-in-a-manger-arr-alan-baylock-01",
@@ -1579,7 +1891,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Away_in_a_Manger_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
    "source_name": "Wikimedia Commons",
-   "size": 5446560
+   "size": 5446560,
+   "cut": [
+    1.74,
+    335.66
+   ]
   },
   {
    "id": "mendelssohn-hark-the-herald-angels-sing-arr-ben-patterson-01",
@@ -1599,7 +1915,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Hark,_the_Herald_Angels_Sing_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
    "source_name": "Wikimedia Commons",
-   "size": 7645915
+   "size": 7645915,
+   "cut": [
+    0.64,
+    473.64
+   ]
   },
   {
    "id": "traditional-o-christmas-tree-arr-rich-sigler-01",
@@ -1619,7 +1939,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:O_Christmas_Tree_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
    "source_name": "Wikimedia Commons",
-   "size": 5559817
+   "size": 5559817,
+   "cut": [
+    0.66,
+    344.0
+   ]
   },
   {
    "id": "hopkins-we-three-kings-arr-jeff-martin-01",
@@ -1639,7 +1963,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:We_Three_Kings_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
    "source_name": "Wikimedia Commons",
-   "size": 5770900
+   "size": 5770900,
+   "cut": [
+    0.5,
+    356.82
+   ]
   },
   {
    "id": "traditional-go-tell-it-on-the-mountain-arr-alan-baylock-01",
@@ -1659,7 +1987,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Go_Tell_It_on_the_Mountain_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
    "source_name": "Wikimedia Commons",
-   "size": 7246742
+   "size": 7246742,
+   "cut": [
+    0.12,
+    449.72
+   ]
   },
   {
    "id": "willis-it-came-upon-the-midnight-clear-arr-frank-pappajohn-01",
@@ -1679,7 +2011,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:It_Came_Upon_the_Midnight_Clear_-_Diplomats_-_United_States_Air_Force_Band.mp3",
    "source_name": "Wikimedia Commons",
-   "size": 5754246
+   "size": 5754246,
+   "cut": [
+    0.5,
+    353.78
+   ]
   },
   {
    "id": "mason-joy-to-the-world-arr-dennis-hoffmann-frank-pappajohn-01",
@@ -1699,7 +2035,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Joy_to_the_World_-_Diplomats_-_United_States_Air_Force_Band.mp3",
    "source_name": "Wikimedia Commons",
-   "size": 4293434
+   "size": 4293434,
+   "cut": [
+    0.48,
+    265.62
+   ]
   },
   {
    "id": "carmichael-stardust-01",
@@ -1719,7 +2059,11 @@
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:US_Army_Blues_-_05_-_Stardust.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 5032629
+   "size": 5032629,
+   "cut": [
+    0.0,
+    314.45
+   ]
   },
   {
    "id": "pinkard-sweet-georgia-brown-01",
@@ -1739,7 +2083,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:US_Army_Jazz_Ambassadors_Sweet_Georgia_Brown.opus",
    "source_name": "Wikimedia Commons",
-   "size": 9399979
+   "size": 9399979,
+   "cut": [
+    0.3,
+    587.4
+   ]
   },
   {
    "id": "traditional-arirang-arr-ben-patterson-01",
@@ -1759,7 +2107,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Arirang_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
    "source_name": "Wikimedia Commons",
-   "size": 7327747
+   "size": 7327747,
+   "cut": [
+    0.56,
+    454.24
+   ]
   },
   {
    "id": "traditional-sakura-arr-jeff-martin-01",
@@ -1779,7 +2131,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Sakura_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
    "source_name": "Wikimedia Commons",
-   "size": 5663008
+   "size": 5663008,
+   "cut": [
+    0.6,
+    351.28
+   ]
   },
   {
    "id": "cerovich-sheridan-square-01",
@@ -1799,7 +2155,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Sheridan_Square_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
    "source_name": "Wikimedia Commons",
-   "size": 3958992
+   "size": 3958992,
+   "cut": [
+    0.48,
+    244.2
+   ]
   },
   {
    "id": "martin-eagle-eyes-01",
@@ -1819,7 +2179,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Eagle_Eyes_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
    "source_name": "Wikimedia Commons",
-   "size": 5404269
+   "size": 5404269,
+   "cut": [
+    0.34,
+    333.64
+   ]
   },
   {
    "id": "baylock-skyscrapers-01",
@@ -1839,7 +2203,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Skyscrapers_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
    "source_name": "Wikimedia Commons",
-   "size": 7642028
+   "size": 7642028,
+   "cut": [
+    0.5,
+    474.32
+   ]
   },
   {
    "id": "patterson-little-dreamer-big-dreams-01",
@@ -1859,7 +2227,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Little_Dreamer,_Big_Dreams_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
    "source_name": "Wikimedia Commons",
-   "size": 5685205
+   "size": 5685205,
+   "cut": [
+    0.52,
+    348.46
+   ]
   },
   {
    "id": "baylock-hickory-and-twine-01",
@@ -1879,7 +2251,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Hickory_and_Twine_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
    "source_name": "Wikimedia Commons",
-   "size": 5714007
+   "size": 5714007,
+   "cut": [
+    0.36,
+    351.42
+   ]
   },
   {
    "id": "satie-gymnopedies-no-1-lent-et-douloureux-01",
@@ -1899,7 +2275,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 2938841
+   "size": 2938841,
+   "cut": [
+    2.16,
+    181.98
+   ]
   },
   {
    "id": "debussy-deux-arabesques-l-66-no-1-in-e-major-01",
@@ -1919,7 +2299,11 @@
    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Claude_Debussy_-_Premi%C3%A8re_Arabesque_-_Patrizia_Prati.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 4689584
+   "size": 4689584,
+   "cut": [
+    2.32,
+    290.72
+   ]
   },
   {
    "id": "debussy-preludes-book-1-l-117-no-8-la-fille-aux-cheveux-de-l-01",
@@ -1939,7 +2323,11 @@
    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Claude_Debussy_-_I_Livre_Prelude_VIII..._(...La_fille_aux_cheveux_de_lin)_-_Patrizia_Prati.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 2710779
+   "size": 2710779,
+   "cut": [
+    0.94,
+    166.24
+   ]
   },
   {
    "id": "ravel-pavane-pour-une-infante-defunte-m-19-01",
@@ -1959,7 +2347,11 @@
    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Maurice_Ravel_-_Th%C3%A9r%C3%A8se_Dussaut_-_Pavane_pour_une_infante_d%C3%A9funte.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 4934630
+   "size": 4934630,
+   "cut": [
+    1.76,
+    307.54
+   ]
   },
   {
    "id": "schumann-kinderszenen-op-15-no-7-traumerei-01",
@@ -1979,7 +2371,11 @@
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Robert_Schumann_-_scenes_from_childhood,_op._15_-_vii._dreaming.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 3249410
+   "size": 3249410,
+   "cut": [
+    0.0,
+    201.02
+   ]
   },
   {
    "id": "elgar-salut-d-amour-op-12-01",
@@ -1999,7 +2395,11 @@
    "license_url": "https://creativecommons.org/licenses/by/3.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Edward_Elgar_-_Salut_d%27amour,_Op._12_-_Emanuel_Salvador_and_Pau_Casan_(2011).ogg",
    "source_name": "Wikimedia Commons",
-   "size": 2489441
+   "size": 2489441,
+   "cut": [
+    2.98,
+    154.86
+   ]
   },
   {
    "id": "massenet-thais-meditation-01",
@@ -2019,7 +2419,11 @@
    "license_url": "https://creativecommons.org/licenses/by/3.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Meditation_from_Thais_-_Bomsori_Kim.opus",
    "source_name": "Wikimedia Commons",
-   "size": 4579606
+   "size": 4579606,
+   "cut": [
+    0.0,
+    286.13
+   ]
   },
   {
    "id": "saint-saens-le-carnaval-des-animaux-no-13-le-cygne-01",
@@ -2039,7 +2443,11 @@
    "license_url": "https://creativecommons.org/licenses/by/4.0/",
    "source_url": "https://commons.wikimedia.org/wiki/File:Camille_Saint-Sa%C3%ABns_-_Le_Cygne_(No._13)_-_Matilda_Colliard_and_Stefano_Ligoratti.ogg",
    "source_name": "Wikimedia Commons",
-   "size": 2530930
+   "size": 2530930,
+   "cut": [
+    0.56,
+    155.22
+   ]
   }
  ]
 }

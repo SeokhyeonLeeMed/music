@@ -5,7 +5,7 @@ import { store } from './store.js';
 import { timers, PHASE_NAME } from './timer.js';
 import { ambient, SOUNDS } from './ambient.js';
 import { study, today, hm, hmText } from './study.js';
-import { STAGES, stageId, isScene, graphicsKey } from './stages.js';
+import { STAGES, stageId, isScene } from './stages.js';
 import { askPermission, notifyState } from './notify.js';
 import { app, toast, openDialog, seg, switchBtn } from './ui.js';
 
@@ -106,8 +106,8 @@ export function buildLook() {
   const pane = $('#pane-look'), st = S(), cur = stageId(st), hud = st.scene.hud;
   const sw = (label, get, set, small) => opt(small ? h('span', label, h('small', small)) : label, named(switchBtn(get, (v) => { set(v); app.saveLook(); }), label));
   pane.replaceChildren(
-    h('div.sec', cur === 'cover' ? null : h('div', { id: 'look-mode' }, opt('그림', seg([['3d', '3D'], ['2d', '2D']], st[graphicsKey(cur)] === '2d' ? '2d' : '3d', (v) => { st[graphicsKey(cur)] = v; app.saveLook(); buildLook(); }))),
-      h('div.st-grid', STAGES.map(([id, name]) => h('button.st-tile', { type: 'button', class: `st-tile${cur === id ? ' on' : ''}`, dataset: { stage: id }, 'aria-pressed': String(cur === id), onclick: () => pickStage(id) }, h('img', { src: `img/stages/${st[graphicsKey(id)] === '2d' && id !== 'cover' ? '2d-' : ''}${id}.webp`, alt: '', loading: 'lazy', width: 320, height: 200 }), h('span', name))))),
+    h('div.sec', cur === 'cover' ? null : h('div', { id: 'look-mode' }, opt('그림', seg([['3d', '3D'], ['2d', '2D']], st.graphics === '2d' ? '2d' : '3d', (v) => { st.graphics = v; app.saveLook(); buildLook(); }))),
+      h('div.st-grid', STAGES.map(([id, name]) => h('button.st-tile', { type: 'button', class: `st-tile${cur === id ? ' on' : ''}`, dataset: { stage: id }, 'aria-pressed': String(cur === id), onclick: () => pickStage(id) }, h('img', { src: `img/stages/${st.graphics === '2d' && id !== 'cover' ? '2d-' : ''}${id}.webp`, alt: '', loading: 'lazy', width: 320, height: 200 }), h('span', name))))),
     h('div.sec', { id: 'look-opts' },
       cur === 'live' ? opt('보는 쪽', seg([['auto', '번갈아'], ['west', '남산'], ['east', '잠실']], st.scene.face || 'auto', (v) => { st.scene.face = v; app.saveLook(); })) : null,
       cur === 'live' ? [['clock', '시계'], ['date', '날짜'], ['weather', '날씨'], ['sun', '일출과 일몰']].map(([k, n]) => sw(n, hud[k] !== false, (v) => { hud[k] = v; })) : null,

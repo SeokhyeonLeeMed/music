@@ -146,7 +146,6 @@ const browser = {
   tracks: [],
   pending: [],       // 다시 허락이 필요한 폴더
   session: [],       // 이번 방문에만 쓰는 파일(폴더 열기를 못 쓰는 브라우저, 끌어 놓은 파일)
-  lastUrl: null,
   arts: new Map(),
 
   async loadState() {
@@ -270,9 +269,10 @@ const browser = {
       const e = browser.entries.get(id);
       if (!e) throw new Error('없는 곡');
       const file = e.file || (await e.handle.getFile());
-      if (browser.lastUrl) URL.revokeObjectURL(browser.lastUrl);
-      browser.lastUrl = URL.createObjectURL(file);
-      return browser.lastUrl;
+      // 지금 곡과 미리 받는 다음 곡이 함께 열려 있으므로 최근 셋은 남긴다
+      const u = URL.createObjectURL(file), old = (browser.urls ||= []);
+      old.push(u); if (old.length > 3) URL.revokeObjectURL(old.shift());
+      return u;
     })();
   },
   artUrl: (id) => (catalog.has(id) ? catalogArt(id) : browser.arts.get(id) || null),

@@ -34,6 +34,8 @@ import sys
 import urllib.request
 from pathlib import Path
 
+from cuts import measure
+
 ROOT = Path(__file__).resolve().parent.parent
 PRIV = ROOT / "private"
 SONGS = PRIV / "songs.json"
@@ -190,6 +192,9 @@ def main() -> None:
             size[s["shard"]] += out.stat().st_size + 28
     tracks, total, changed_songs = [], 0, False
     arts_done = {}
+    # 소리가 시작하고 끝나는 자리(곡 사이 빈 시간 없애기): 한 번 잰 것은 .build/cuts.json에 둔다
+    cut_file = BUILD / "cuts.json"
+    cut = json.loads(cut_file.read_text(encoding="utf-8")) if cut_file.exists() else {}
     for n, (s, tid) in enumerate(zip(songs, tids)):
         out = BUILD / f"{tid}.m4a"
         if not out.exists():
@@ -202,6 +207,8 @@ def main() -> None:
                 print(f"  만들지 못함(건너뜀): {s['title']} — {e}")
                 continue
             print(f"  {s.get('artist', '')} — {s['title']} · {note}")
+        if tid not in cut:
+            cut[tid] = measure(out)
         nbytes = out.stat().st_size + 28
         if "shard" not in s:
             s["shard"] = next(i for i, mb in enumerate(SHARD_MB) if (size[i] + nbytes) / 1e6 <= mb or i == len(SHARDS) - 1)
@@ -227,9 +234,10 @@ def main() -> None:
             "composer": s.get("artist", ""), "performer": s.get("performer", ""), "album": s.get("album", ""),
             "albumArtist": s.get("albumartist", s.get("artist", "")), "disc": s.get("disc"), "trackNo": s.get("no") or 0,
             "genre": s.get("genre", ""), "songwriter": s.get("composer", ""),
-            "category": s["category"], "year": s.get("year"), "duration": round(duration(out), 2), "order": n,
+            "category": s["category"], "year": s.get("year"), "duration": round(duration(out), 2), "cut": cut[tid], "order": n,
             "note": s.get("note", ""), "yt": s.get("yt"), "group": s.get("group", ""),
         })
+    cut_file.write_text(json.dumps(cut), encoding="utf-8")
     if changed_songs:
         SONGS.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
     cat = seal(key, gzip.compress(json.dumps({"tracks": tracks, "playlists": doc.get("playlists", [])}, ensure_ascii=False).encode(), mtime=0))
@@ -237,7 +245,7 @@ def main() -> None:
     write_if_changed(SHARDS[0] / "k.json", json.dumps({"salt": base64.b64encode(salt).decode(), "iter": ITER}).encode())
     for i, d in enumerate(SHARDS):  # 목록에서 뺀 곡
         for p in d.glob("*.bin"):
-            if p.name != "c.bin" and p.name not in used[i]:
+            if p.name not in ("c.bin", "s.bin") and p.name not in used[i]:  # s.bin = 순공 기록(study), 이 도구의 것이 아니다
                 p.unlink()
                 print(f"  지움 {d.name}/{p.name}")
     for i, d in enumerate(SHARDS):

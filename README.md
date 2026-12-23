@@ -86,9 +86,13 @@ GitHub: `SeokhyeonLeeMed/music` (`web/`을 Actions로 Pages에 게시).
 
 사용자 요구(2026-12-23): 디자인은 아이디어만 남기고 **아예 새로 그린다**, 특히 서울. 남산타워와 롯데월드타워는 **실물과 거의 같게**(함께 나올 필요 없음), **해·달의 자리와 모양은 현실과 같게**, 3D와 2D를 **둘 다** 만들어 고르게. 2D도 "성의 있게": **평면적인 것은 그림 방식이지 구도가 아니다**. 단, 턴테이블과 카세트의 2D는 "옛날 버전처럼 평면으로, 3D 느낌을 없애" — 그림자·옆면·원근을 넣지 않는다.
 
-- 고르기: 화면 탭 맨 위의 "그림: 3D / 2D"(턴테이블·카세트도 **3D가 기본이고 2D는 선택** — 2D를 기본으로 두었다가 "왜 고정했냐"는 지적을 받았다). 풍경은 `settings.graphics`(기본 3D), 턴테이블·카세트는 `settings.deckMode`(기본 3D)로 따로 기억한다. WebGL을 못 쓰는 기기는 저절로 2D(`stages.js` `makeStage`).
+- 고르기: 화면 탭 맨 위의 "그림: 3D / 2D". 설정은 **하나**(`settings.graphics`, 기본 3D)이고 풍경, 턴테이블, 카세트에 함께 적용된다(따로 기억하던 `deckMode`는 "따로 논다"는 지적으로 2026-12-23 없앰). WebGL을 못 쓰는 기기는 저절로 2D(`stages.js` `makeStage`).
 - **3D**(`world.js` 무대 틀, three.js 하나를 함께 씀): `world-seoul.js` 서울, `world-nature.js` 호숫가 넷 + 소리 풍경 `Cove`, `world-decks.js` 턴테이블·카세트, `world-kit.js` 빛·하늘·물·나무·비·눈. 초당 30장, 화소 170만으로 묶고, 느린 기기는 화소를 더 줄인다. three.js 묶음은 `tools/three`.
 - **2D**(`flat.js` 무대 틀, 캔버스 두 장): `flat-seoul.js`, `flat-nature.js`, `flat-decks.js`, 그림 도구 `flat-land.js`(원근 투영·땅·물·나무). 바탕은 몇 프레임에 나눠 굽고(프레임당 7 ms) 움직이는 것만 매번 그린다. 서울 2D는 3D와 같은 배치표(`seoulPlan`)를 쓴다.
+- **턴테이블·카세트**: 치수와 단추 자리는 3D·2D가 `deck-layout.js` 하나를 함께 쓴다(한쪽만 고치지 말 것). LED는 플래터 반지름 밖에 있어야 보인다. 카메라는 기계 가운데 정면, 기울인 구도 금지("근본 없음" 지적). 2D는 원근만 없고 나뭇결, 쇠, 홈의 빛, 그림자까지 그린다(완전 평면으로 두었다가 "성의가 없다"는 지적). 2D 음반은 별도 캔버스를 CSS로 돌려 초당 60장, 톤암과 단추는 달라졌을 때만 다시 그린다.
+- **턴테이블 오른쪽 조절 막대 = 피치(재생 속도 ±8%)**: 가운데 0에서 초록 램프, 앞으로 당기면 빨라지고 음도 오른다(`preservesPitch=false`), 음반 도는 속도도 따라간다. 두 번 누르면 제 속도, 다른 무대로 가면 제 속도로 돌아간다.
+- **서울 자동차**: 강변도로와 다리 위만 달린다. 3D는 낮에도 차체가 있고(`carMesh`, 깊이 검사로 건물 뒤에 가림), 2D는 가리는 토막을 미리 계산해 그리지 않는다. 잘 보이게 실제의 1.7배.
+- **앨범 표지 막대 48개**: 60 Hz~9 kHz를 로그로 나누고 막대마다 최근 큰 값에 맞춘다(`CoverStage.bands`). 예전에는 막대가 16 kHz까지 봤는데 iPad용 분석은 11 kHz까지라 오른쪽 9개가 늘 0이었다.
 - **구름**(`flat-cloud.js`, 2D·3D 함께): 뭉게구름은 큰 봉우리를 서로 겹치게 세우고 겉에 작은 봉우리를 두 번 더 붙인 **바닥이 평평한 한 덩어리**다. 작은 공을 흩뿌리면 솜 부스러기처럼 보인다(2026-12-23 사용자 지적). 3D는 이 그림을 밝기·흐림·가림으로 구워 하늘에 편다(`Sky.step`, 해가 5도쯤 움직이거나 구름 양이 바뀌면 다시).
 - **서울**: 남산 쪽(`west`)과 잠실 쪽(`east`)을 번갈아(또는 고정). 해·달·밝은 별·행성은 `sky-real.js`로 계산한 실제 방위·고도, 달은 실제 모양과 기울기. 보는 방향 안에 있을 때만 보인다. 달은 3D에서 약 1.9배, 2D에서 약 1.7배 크게 그린다. 롯데월드타워는 5.4 km로 당겨 놓았다(실제 약 7.6 km). 날씨는 Open-Meteo(서울 시청 좌표만 보냄, 15분마다).
 - **소리 풍경**: 켠 소리의 것만 나온다. 조합마다 따로 만들지 않는다. 2D에서 시냇물과 파도를 함께 켜면 시내는 왼쪽 산에서 내려온다(바다와 같은 소실점으로 모이면 바다에서 흘러나오는 것처럼 보인다).
@@ -134,6 +138,7 @@ GitHub: `SeokhyeonLeeMed/music` (`web/`을 Actions로 Pages에 게시).
 - **Casual에는 가사 있는 곡만**(2026-12-10 사용자: "Casual에는 가사가 없는 곡은 포함하지 말 것"): `to_songs.py`가 `library.json`에 가사가 없는 곡을 연주곡으로 보고 `group`을 비운다(`inst: true`). 가사를 못 받아 왔을 뿐인 노래는 설정 `to_songs.lyrics_yes`, 가사가 있어도 연주곡으로 칠 곡은 `lyrics_no`(Album 기준 경로)에 적는다. 지금 빠진 곡 103(영화 음악 앨범의 극중 음악 72 + 앨범 속 연주 곡 31). 가사 유무는 멜론·Uta-Net에서 받은 것이고, 가사를 못 받았을 뿐인 노래가 섞였는지 htdemucs 보컬 줄기로 확인했다(곡마다 4곳 × 12초, 0.1초 창에서 보컬이 전체 소리의 −6 dB를 넘는 비율 — 가사 있는 비교 곡 0.13~0.47, 후보 31곡 중 25곡 0~0.01, 6곡 0.05~0.12). 애매한 6곡은 공식 표기(Inst)·가사 없음을 확인해 가사 없는 곡으로 두었다. 곡 이름과 수치는 `private/lyrics_check.md`(곡 목록이라 git 밖). 노래로 보이면 `lyrics_yes`에 넣고 `to_songs.py` → `build_private.py`.
 - 화면(`web/js/private.js`): 시작할 때 `music/p/k.json`이 있으면 잠금 화면 → 비밀번호로 `c.bin`이 풀리면 열림("이 기기에서 기억하기" = 열쇠를 localStorage `sp-key`에). 설정 → 재생 → **잠그기**로 지운다. 내 곡 아이디 `pv-…`, `source: 'private'`, 곡 정보 창은 아티스트·앨범·연도·YouTube 링크.
 - **iPad·iPhone은 서비스 워커로(2026-12-09)**: 사용자 iPad에서 내 곡(blob 주소)이 재생되지 않았다(PC는 됨, 원인은 기기에서 확인 못 함 — Playwright WebKit(Windows)은 blob 곡을 아예 못 틀어 재현 불가). 그래서 iOS에서는 `web/sw.js`가 `pv/<파일>?s=<저장소>` 주소를 가로채 암호문을 받아 풀고 Range(206)로 돌려준다(최근 3곡 메모리, 다음 곡은 `warm` 메시지로 미리). 열쇠는 IndexedDB `sp-sw`(잠그기로 지움). 주소가 바로 문자열이라 누른 순간 재생된다. 다른 기기는 blob 그대로, PC에서 시험하려면 localStorage `sp-sw=1` + 설정 audioMode element. 사용자가 "암호를 없애자"고 했으나 공개 저장소에 평문 곡 = 공개 배포(DMCA로 계정 전체가 막힐 수 있음)라 하지 않았다.
+- **곡 사이 빈 시간 없애기**(2026-12-23): 곡마다 소리가 시작하고 끝나는 자리 `cut: [초, 초]`를 재 두고(`tools/cuts.py`, 기본 곡은 catalog.json, 내 곡은 c.bin 안), `<audio>` 둘을 번갈아 쓴다. 45초 전에 다음 곡을 `alt`에 받아 두고 소리가 끝나는 순간 넘긴다(`player.js` lookAhead, handover, swapIn). iOS가 막으면 앞 `<audio>`로 되돌아가고 재생 기록에 `gapless-fail`이 남는다. 시험 `tools/test/gapless.cjs [direct]`.
 - 재생: 곡 암호문을 받아 풀어 blob 주소로 튼다. 곡이 바뀔 때마다 **다음 곡을 미리 풀어 두어**(`player.warmNext`) 누르거나 곡이 끝난 순간 문자열 주소로 바로 바뀐다(iOS 화면이 꺼진 상태에서도 이어지게). 지금·다음 곡 말고는 blob을 놓는다(10초 뒤).
 - 지키는 것은 내 곡뿐이다. 코드와 기본 곡은 공개 파일이라 잠금 화면은 화면을 가릴 뿐이다.
 - 넣은 곡(2026-12-05): RADWIMPS 10(前前前世·スパークル·なんでもないや·夢灯籠·かたわれ時·グランドエスケープ·愛にできることはまだあるかい·大丈夫·すずめ·カナタハルカ), 메이플스토리 공식 「Jazz of Maple」 5, lo-fi 9(Nujabes 3·Jinsang·Kupla·idealism·Tomppabeats·potsu·Philanthrope×Kupla), 재즈 12(Bill Evans 3·Miles Davis 2·Brubeck·Coltrane·Ellington&Coltrane·Guaraldi·Chet Baker·Getz/Gilberto·Oscar Peterson).
@@ -248,7 +253,7 @@ music/
 │  ├─ split_mix.py         긴 믹스 → 곡별 mp3(draft / split / retag)
 │  ├─ tracklists/*.json    로컬 믹스 곡 목록(정식 명칭·연주자·확인 근거·분류)
 │  ├─ three/               three.js 묶음 만들기
-│  └─ test/                serve.py 시험 서버, stage_modes.cjs 2D/3D 무대, null_text.cjs 화면의 null·undefined 글자, world.html·flat.html 무대 하나만 보기, sky_check.py 해·달 자리, e2e.cjs 기능 점검(Playwright), album_view.cjs 앨범 보기·Casual, scene_mix_shots.cjs 통합 풍경 사진,
+│  └─ test/                serve.py 시험 서버, stage_modes.cjs 2D/3D 무대와 피치, gapless.cjs 곡 사이 간격·표지 막대, null_text.cjs 화면의 null·undefined 글자, world.html·flat.html 무대 하나만 보기, sky_check.py 해·달 자리, e2e.cjs 기능 점검(Playwright), album_view.cjs 앨범 보기·Casual, scene_mix_shots.cjs 통합 풍경 사진,
 │                          amb_direct.cjs + amb_direct_check.py iOS 배경 소리 A·B 흉내·되감기 교차 세기,
 │                          amb_stream.cjs iOS 이어 틀기, amb_audit.cjs 전수 조사, study.cjs 순공 시간
 ├─ web/                    화면(그대로 Pages에 게시)
@@ -363,6 +368,8 @@ node tools\test\amb_direct.cjs rain 60 <폴더>
 node tools\test\amb_stream.cjs rain 75
 :: 2D/3D 무대: 전환, 누르기, 톤암, L/R, WebGL 없음(--load는 사용률)
 node tools\test\stage_modes.cjs
+node tools\test\gapless.cjs
+node tools\test\gapless.cjs direct
 node tools\test\null_text.cjs
 :: 순공 시간: 타이머 → 구간, 5시 경계, 합치기, 무대 표시, 공부 기록(일·주·월), 과목, 두 기기 서버 맞추기(시험용 줄)
 node tools\test\study.cjs

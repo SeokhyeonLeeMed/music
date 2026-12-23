@@ -114,9 +114,9 @@ export class FlatSeoul {
     };
     for (const p of plan.paths) {
       const len = [0]; for (let k = 1; k < p.pts.length; k++) len.push(len[k - 1] + Math.hypot(p.pts[k][0] - p.pts[k - 1][0], p.pts[k][1] - p.pts[k - 1][1]));
-      const tot = len.at(-1), num = Math.max(1, Math.ceil(tot / 8)), P = [], y = p.y() + 1.5; let j = 1, any = false;
-      for (let i = 0; i <= num; i++) { const s = i / num * tot; while (j < len.length - 1 && len[j] < s) j++; const t = clamp((s - len[j - 1]) / (len[j] - len[j - 1] || 1)), x = lerp(p.pts[j - 1][0], p.pts[j][0], t), z = lerp(p.pts[j - 1][1], p.pts[j][1], t), q = vis(x, z, 0) ? V.p(x, y, z) : null, ok = q && (p.pts.length > 2 || (s > 215 && s < tot - 215)) && seen(x, y, z, q); P.push(ok ? q : null); any ||= ok; if (++n % 300 === 0) yield; }
-      const cnt = Math.round(p.n * 0.5); for (let i = 0; i < cnt; i++) { const c = { P, num, tot, s: R() * tot, v: p.v * (0.8 + R() * 0.4) * p.dir, w: R(), d: p.dir }; if (any) cars.push(c); }
+      const tot = len.at(-1), num = Math.max(1, Math.ceil(tot / 8)), P = [], y = p.top; let j = 1, any = false;
+      for (let i = 0; i <= num; i++) { const s = i / num * tot; while (j < len.length - 1 && len[j] < s) j++; const t = clamp((s - len[j - 1]) / (len[j] - len[j - 1] || 1)), x = lerp(p.pts[j - 1][0], p.pts[j][0], t), z = lerp(p.pts[j - 1][1], p.pts[j][1], t), q = vis(x, z, 0) ? V.p(x, y, z) : null, ok = q && (p.pts.length > 2 || (s > 10 && s < tot - 10)) && seen(x, y, z, q); P.push(ok ? q : null); any ||= ok; if (++n % 300 === 0) yield; }
+      const cnt = Math.round(p.n * 0.8); for (let i = 0; i < cnt; i++) { const c = { P, num, tot, s: R() * tot, v: p.v * (0.8 + R() * 0.4) * p.dir, w: R(), d: p.dir }; if (any) cars.push(c); }
     }
   }
   /** 남산서울타워(앞모습): k = 1m의 화소 */
@@ -170,7 +170,10 @@ export class FlatSeoul {
       const c = this.cars[i], q = ((((c.s + time * c.v) % c.tot) + c.tot) % c.tot) / c.tot * c.num, k = Math.min(c.num - 1, Math.floor(q)), a = c.P[k], b = c.P[k + 1]; if (!a || !b) continue;
       const x = lerp(a[0], b[0], q - k), y = lerp(a[1], b[1], q - k), m = f / a[2];
       if (N > 0.3) { const z = clamp(m * 2.4, 0.9, 2.6); g.fillStyle = (this.west ? c.d > 0 : c.d < 0) ? `rgba(255,238,200,${(0.9 * N).toFixed(2)})` : `rgba(255,70,48,${(0.85 * N).toFixed(2)})`; g.fillRect(x, y - z, z, z); }
-      else if (m > 0.35) { const h = Math.max(1, 1.7 * m); g.fillStyle = shade(S, ['#f2f2ee', '#3a3e44', '#c3c7ca', '#8a3028', '#35587c'][Math.floor(c.w * 5)], 0.1); g.fillRect(x, y - h, Math.max(1.2, 4.6 * m), h); }
+      else if (m > 0.16) { // 낮: 실제보다 1.7배 크게. 몸통, 유리창, 바퀴 그림자
+        const h = Math.max(1.5, 2.6 * m), w = Math.max(2.4, 7.8 * m), z = clamp(0.3 - m * 0.3, 0.04, 0.3); g.fillStyle = shade(S, ['#f4f3ee', '#f4f3ee', '#2a2d31', '#c3c7ca', '#a3342a', '#2f5688', '#df8f2c'][Math.floor(c.w * 7)], z);
+        if (h < 3) g.fillRect(x, y - h, w, h); else { g.fillRect(x, y - h * 0.62, w, h * 0.62); g.fillStyle = shade(S, '#1d242b', z); g.fillRect(x + w * 0.2, y - h, w * 0.56, h * 0.42); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x, y - h * 0.1, w, h * 0.14); }
+      }
     }
     if (N > 0.2) { const bl = Math.pow(0.5 + 0.5 * Math.sin(time * 2.6), 4); for (const [x, y] of this.lights) { glow(g, x, y, 8 * u + 3, '#ff3a2a', 0.75 * bl * N); g.fillStyle = `rgba(255,90,70,${((0.35 + 0.65 * bl) * N).toFixed(2)})`; g.beginPath(); g.arc(x, y, 1.5, 0, TAU); g.fill(); } }
     if (this.storm) { const p2 = time % 17; if (p2 < 0.5) { g.fillStyle = `rgba(226,232,255,${(0.4 * Math.exp(-p2 * 7)).toFixed(3)})`; g.fillRect(0, 0, W, H); } }
