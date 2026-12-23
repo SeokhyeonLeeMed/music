@@ -76,7 +76,7 @@ GitHub: `SeokhyeonLeeMed/music` (`web/`을 Actions로 Pages에 게시).
   - 시냇물: "Snowmelt flowing into lake at Okanagan Mountain Provincial Park"(Extemporalist, CC0, 32분) 30~90초, 60초 반복, −27 LUFS(원본이 −58.6 LUFS로 아주 작아 +31.6 dB). 후보 중 가장 고른 것(jackthemurray는 낮은 웅웅거림, Grgar는 새소리, Boekenhoutspruit는 거센 강, Salt Creek은 밴드 연주). 예전 합성 시냇물(민나르트 거품)은 지웠다.
   - 파일은 [앞 여유 0.5초][반복][겹칠 끝 3초][뒤 여유 0.5초]. 재생기(`ambient.js`의 `loadRecording`)가 받아 풀고 끝 3초를 앞에 같은 세기(sin/cos)로 겹쳐 이음매 없는 반복을 만든다 — mp3 디코더마다 앞 무음이 달라도 이음매가 맞는다. 세기 곡선(`env`)도 이때 계산한다. 음량은 빗소리 −27, 천둥 −26, 파도 −25 LUFS, 가까운 빗방울 같은 봉우리는 제한기로 −1 dBFS 아래.
   - 녹음을 바꾸려면 `build_ambient.py`의 `SOURCES`(Commons 파일 이름, 시작 초, 반복 길이)를 고치고 다시 돌린다. 반복 길이는 **120초의 약수**여야 한다(직접 재생이 120초 안에서 섞는다). 원본은 `tools/.cache/ambient/`(git 제외).
-- **모닥불·바람·풀벌레도 실제 녹음**(2026-12-23 사용자: "asmr 자체도 손좀 봐줘. 특히 모닥불"): 모닥불은 야영지 녹음 둘(고른 불 소리 + 타닥임), 바람은 솔숲, 풀벌레는 여름밤. 모두 퍼블릭 도메인, 출처는 `web/ambient/CREDITS.md`. 귀로 들은 것이 아니라 스펙트로그램과 통계(고르기, 튀는 소리, 사람 소리·차 소리 대역)로 골랐다.
+- **모닥불·바람·풀벌레도 실제 녹음**(2026-12-23 사용자: "asmr 자체도 손좀 봐줘. 특히 모닥불"): 모닥불은 야영지 녹음 둘(고른 불 소리 + 타닥임), 바람은 솔숲, 풀벌레는 프로방스 밤 귀뚜라미(처음 쓴 오리건 녹음은 2 kHz의 긴 음 둘이 번갈아 울려 "귀신 소리 같다"는 지적으로 바꿈 — 풀벌레는 4 kHz 위의 짧게 끊기는 울음, 1.5 kHz 아래는 거의 없는 것으로 고른다). 모두 퍼블릭 도메인, 출처는 `web/ambient/CREDITS.md`. 귀로 들은 것이 아니라 스펙트로그램과 통계(고르기, 튀는 소리, 사람 소리·차 소리 대역)로 골랐다.
 - **소음 셋만 합성**한다(`web/js/ambient-dsp.js`, Web Worker).
   - 소음: 백색(고른 잡음), 분홍(Paul Kellet 필터), 갈색(적분). **세 소음의 크기는 빗소리와 같게**(2026-12-10 사용자: "백색소음, 분홍소음, 갈색소음의 소리 크기가 균일하지 않음"): 예전 진폭(0.22·0.6·0.55)은 백색 −11.8·분홍 −16.2·갈색 −17.9 LUFS로 서로 6 dB 달랐고 녹음 소리(−25~−27 LUFS)보다 9~15 dB 컸다. 소음은 스펙트럼이 달라 LUFS로 맞추면 귀에는 여전히 다르게 들리므로 Zwicker 크기(ISO 532-1, mosqito)로 쟀다 — −27 LUFS를 60 dB SPL로 놓고 빗소리 10.6 sone에 셋 다 맞춤(진폭 0.079·0.208·0.2576, `ambient-dsp.js` `noiseColor`). 크기 막대 100%끼리 비교한 것이고, 소리마다 크기는 섞기 창에서 따로 정한다.
 - **켜면 소리 풍경으로**(`ambient.autoScene`, 기본 켬): 소리가 없다가 켜지면 소리 풍경, 모두 끄면 원래 무대. 소리를 켠 채 다른 무대를 고르면 그대로 둔다. "소음 색 안개"(`settings.scene.noiseColor`)는 백색·분홍·갈색 소음의 색 안개.
@@ -86,12 +86,17 @@ GitHub: `SeokhyeonLeeMed/music` (`web/`을 Actions로 Pages에 게시).
 
 사용자 요구(2026-12-23): 디자인은 아이디어만 남기고 **아예 새로 그린다**, 특히 서울. 남산타워와 롯데월드타워는 **실물과 거의 같게**(함께 나올 필요 없음), **해·달의 자리와 모양은 현실과 같게**, 3D와 2D를 **둘 다** 만들어 고르게. 2D도 "성의 있게": **평면적인 것은 그림 방식이지 구도가 아니다**. 단, 턴테이블과 카세트의 2D는 "옛날 버전처럼 평면으로, 3D 느낌을 없애" — 그림자·옆면·원근을 넣지 않는다.
 
-- 고르기: 화면 탭의 "그림: 3D / 2D". 풍경은 `settings.graphics`(기본 3D), 턴테이블·카세트는 `settings.deckGraphics`(기본 2D)로 따로 기억한다. WebGL을 못 쓰는 기기는 저절로 2D(`stages.js` `makeStage`).
+- 고르기: 화면 탭 맨 위의 "그림: 3D / 2D"(턴테이블·카세트도 **3D가 기본이고 2D는 선택** — 2D를 기본으로 두었다가 "왜 고정했냐"는 지적을 받았다). 풍경은 `settings.graphics`(기본 3D), 턴테이블·카세트는 `settings.deckMode`(기본 3D)로 따로 기억한다. WebGL을 못 쓰는 기기는 저절로 2D(`stages.js` `makeStage`).
 - **3D**(`world.js` 무대 틀, three.js 하나를 함께 씀): `world-seoul.js` 서울, `world-nature.js` 호숫가 넷 + 소리 풍경 `Cove`, `world-decks.js` 턴테이블·카세트, `world-kit.js` 빛·하늘·물·나무·비·눈. 초당 30장, 화소 170만으로 묶고, 느린 기기는 화소를 더 줄인다. three.js 묶음은 `tools/three`.
 - **2D**(`flat.js` 무대 틀, 캔버스 두 장): `flat-seoul.js`, `flat-nature.js`, `flat-decks.js`, 그림 도구 `flat-land.js`(원근 투영·땅·물·나무). 바탕은 몇 프레임에 나눠 굽고(프레임당 7 ms) 움직이는 것만 매번 그린다. 서울 2D는 3D와 같은 배치표(`seoulPlan`)를 쓴다.
 - **구름**(`flat-cloud.js`, 2D·3D 함께): 뭉게구름은 큰 봉우리를 서로 겹치게 세우고 겉에 작은 봉우리를 두 번 더 붙인 **바닥이 평평한 한 덩어리**다. 작은 공을 흩뿌리면 솜 부스러기처럼 보인다(2026-12-23 사용자 지적). 3D는 이 그림을 밝기·흐림·가림으로 구워 하늘에 편다(`Sky.step`, 해가 5도쯤 움직이거나 구름 양이 바뀌면 다시).
 - **서울**: 남산 쪽(`west`)과 잠실 쪽(`east`)을 번갈아(또는 고정). 해·달·밝은 별·행성은 `sky-real.js`로 계산한 실제 방위·고도, 달은 실제 모양과 기울기. 보는 방향 안에 있을 때만 보인다. 달은 3D에서 약 1.9배, 2D에서 약 1.7배 크게 그린다. 롯데월드타워는 5.4 km로 당겨 놓았다(실제 약 7.6 km). 날씨는 Open-Meteo(서울 시청 좌표만 보냄, 15분마다).
-- **소리 풍경**: 켠 소리의 것만 나온다. 조합마다 따로 만들지 않는다.
+- **소리 풍경**: 켠 소리의 것만 나온다. 조합마다 따로 만들지 않는다. 2D에서 시냇물과 파도를 함께 켜면 시내는 왼쪽 산에서 내려온다(바다와 같은 소실점으로 모이면 바다에서 흘러나오는 것처럼 보인다).
+- **파도**(`wave-clock.js`): 물결 줄·거품·해안선은 모두 녹음에서 파도가 부서지는 시각(`sounds.json`의 `waves.events`, `build_ambient.py`의 `wave_events`) 하나로 움직인다. 따로 주기를 두지 않는다. 파도 녹음을 바꾸면 이 시각도 다시 뽑힌다.
+- **서울 2D의 차**: 다 그린 그림 위에 얹히므로 길을 8 m마다 끊어 앞 건물·나무·언덕에 가린 토막을 미리 빼 둔다(`FlatSeoul.roads`).
+- **3D 나무**(`world-kit.js` `branchGeo`): 가지마다 휘어지는 관 하나, 갈래 중 하나는 어미의 굵기와 방향을 물려받는다. 마디마다 원기둥을 세우면 이음새가 벌어진다.
+- **바람**: 셰이더에서 시간에 바람 세기를 곱하지 않는다(세기가 바뀔 때 무늬가 건너뛰어 잔디가 떨린다). 세기는 휘는 폭에만 쓴다.
+- DOM의 `append`·`replaceChildren`에 `null`을 바로 넘기면 화면에 "null"이 찍힌다(`h()`는 걸러 준다). `.filter(Boolean)`을 거친다. 검사: `tools/test/null_text.cjs`.
 - 규칙: 무대를 눌러도 재생·멈춤이 되지 않는다(재생 단추만). 톤암은 8px 넘게 끌면 탐색. 카세트 L/R은 `player.levels()`의 실제 왼쪽·오른쪽 세기.
 - "움직이는 그림"을 끄면 10초에 한 장만 그린다.
 - 사용량(2026-12-23, 이 PC, 1180×820 2배 화면, 음악 재생 중, GPU 3D 엔진): 서울 3D 35% / 2D 3% / 3D에서 움직임 끔 0.4%, 턴테이블 3D 23% / 2D 5%. CPU는 34~46%(코어 하나 기준)로 차이가 작다. **iPad 배터리는 재지 못했다.**
@@ -243,7 +248,7 @@ music/
 │  ├─ split_mix.py         긴 믹스 → 곡별 mp3(draft / split / retag)
 │  ├─ tracklists/*.json    로컬 믹스 곡 목록(정식 명칭·연주자·확인 근거·분류)
 │  ├─ three/               three.js 묶음 만들기
-│  └─ test/                serve.py 시험 서버, stage_modes.cjs 2D/3D 무대, world.html·flat.html 무대 하나만 보기, sky_check.py 해·달 자리, e2e.cjs 기능 점검(Playwright), album_view.cjs 앨범 보기·Casual, scene_mix_shots.cjs 통합 풍경 사진,
+│  └─ test/                serve.py 시험 서버, stage_modes.cjs 2D/3D 무대, null_text.cjs 화면의 null·undefined 글자, world.html·flat.html 무대 하나만 보기, sky_check.py 해·달 자리, e2e.cjs 기능 점검(Playwright), album_view.cjs 앨범 보기·Casual, scene_mix_shots.cjs 통합 풍경 사진,
 │                          amb_direct.cjs + amb_direct_check.py iOS 배경 소리 A·B 흉내·되감기 교차 세기,
 │                          amb_stream.cjs iOS 이어 틀기, amb_audit.cjs 전수 조사, study.cjs 순공 시간
 ├─ web/                    화면(그대로 Pages에 게시)
@@ -358,6 +363,7 @@ node tools\test\amb_direct.cjs rain 60 <폴더>
 node tools\test\amb_stream.cjs rain 75
 :: 2D/3D 무대: 전환, 누르기, 톤암, L/R, WebGL 없음(--load는 사용률)
 node tools\test\stage_modes.cjs
+node tools\test\null_text.cjs
 :: 순공 시간: 타이머 → 구간, 5시 경계, 합치기, 무대 표시, 공부 기록(일·주·월), 과목, 두 기기 서버 맞추기(시험용 줄)
 node tools\test\study.cjs
 :: 배경 소리 전수 조사(소리 10가지 + 묶음 4개): 보통 재생 이음매 + 직접 재생 A·B WAV → 틈 0~0.3초·어긋남 ±1초·B 멈춤·메아리

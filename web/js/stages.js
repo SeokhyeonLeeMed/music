@@ -41,7 +41,7 @@ class CoverStage {
 }
 
 /** 무대마다 3D·2D 선택이 담긴 설정 이름. 턴테이블과 카세트는 풍경과 따로 기억한다 */
-export const graphicsKey = (id) => (id === 'turntable' || id === 'cassette' ? 'deckGraphics' : 'graphics');
+export const graphicsKey = (id) => (id === 'turntable' || id === 'cassette' ? 'deckMode' : 'graphics');
 /** 무대 하나를 만든다. mode: '3d' | '2d'. 3D를 못 쓰는 기기에서는 2D로 */
 export function makeStage(id, root, cb, face, mode) {
   if (id === 'cover') return new CoverStage(root);

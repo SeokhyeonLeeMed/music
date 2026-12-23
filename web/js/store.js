@@ -35,7 +35,7 @@ export const DEFAULT_STATE = {
   settings: {
     theme: 'scene', // 'scene'(풍경) | 'turntable' | 'cassette' | 'cover'
     graphics: '3d', // 풍경 그림: '3d' | '2d'
-    deckGraphics: '2d', // 턴테이블과 카세트 그림: '3d' | '2d'
+    deckMode: '3d', // 턴테이블과 카세트 그림: '3d' | '2d'
     appearance: 'dark', // 'dark' | 'light' | 'system'
     cover: { spectrum: true },
     font: 'plex',

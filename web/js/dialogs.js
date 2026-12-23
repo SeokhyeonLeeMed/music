@@ -18,7 +18,7 @@ export function openSettings(tab = 'play') {
   const TABS = [['play', '재생'], ['timer', '타이머'], ['study', '공부'], ['library', '보관함'], ['keys', '단축키']];
   const show = (k) => {
     for (const b of tabs.children) b.classList.toggle('on', b.dataset.k === k);
-    body.replaceChildren(...{ play: playTab, timer: timerTab, study: studyTab, library: libraryTab, keys: keysTab }[k]());
+    body.replaceChildren(...{ play: playTab, timer: timerTab, study: studyTab, library: libraryTab, keys: keysTab }[k]().filter(Boolean));
     hydrateIcons(body);
   };
   for (const [k, l] of TABS) tabs.append(h('button', { dataset: { k }, onclick: () => show(k) }, l));
@@ -193,7 +193,7 @@ function libraryTab() {
         (lib.pending || []).length ? h('button.btn.primary', { onclick: async () => { apply(await backend.grant()); draw(); } }, '다시 허락') : null)
       : h('div', { style: { display: 'flex', gap: '6px', marginTop: '8px' } }, pickBtn, manual,
         h('button.btn', { onclick: () => addPath(manual.value.trim()) }, '추가'));
-    box.replaceChildren(
+    box.replaceChildren(...[
       row('보관함 폴더', h('div', { style: { width: '100%' } }, list, controls)),
       browserMode
         ? hint(`사이트 판은 고른 폴더를 이 브라우저가 직접 읽습니다. 음악 파일은 어디에도 올라가지 않고, 플레이리스트·설정은 이 브라우저에만 저장됩니다. ${backend.supported ? '다음에 열 때 브라우저가 폴더를 다시 읽어도 되는지 한 번 묻습니다.' : '이 브라우저는 폴더를 기억하지 못해 방문할 때마다 다시 골라야 합니다(Chrome·Edge 데스크톱은 기억합니다).'}`)
@@ -201,7 +201,7 @@ function libraryTab() {
       browserMode ? null : row('가져온 파일 위치', h('span', { style: { fontFamily: 'var(--font-num)', fontSize: '12px', wordBreak: 'break-all' } }, lib.importFolder || '')),
       browserMode ? null : hint('창에 끌어 놓거나 "파일 가져오기"로 넣은 파일은 이 폴더에 복사됩니다.'),
       row('지금 보관함', h('span', `${lib.tracks.length}곡`), h('button.btn', { 'data-icon': 'refresh', onclick: async () => { await app.rescan(); draw(); } }, h('span', '다시 읽기'))),
-    );
+    ].filter(Boolean));
     hydrateIcons(box);
   };
   draw();

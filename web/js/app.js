@@ -37,7 +37,7 @@ function applyTheme() {
   const id = stageId(st), want = id === 'live' ? `live:${seoulFace(st.scene.face)}` : id;
   root.dataset.stage = id;
   const mode = st[graphicsKey(id)] === '2d' ? '2d' : '3d';
-  root.classList.toggle('flat-deck', mode === '2d' && graphicsKey(id) === 'deckGraphics');
+  root.classList.toggle('flat-deck', mode === '2d' && graphicsKey(id) === 'deckMode');
   if (stageKind !== want || (stageMode !== mode && id !== 'cover')) {
     // 새 무대를 짓는 동안(0.5초쯤) 화면이 먼저 답하게: 옛 무대를 걷고 다음 그림 뒤에 짓는다
     stageKind = want; stageMode = mode; stage?.destroy(); stage = null;

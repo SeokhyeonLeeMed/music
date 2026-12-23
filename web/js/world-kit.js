@@ -238,33 +238,54 @@ function leafTex(kind) {
   });
 }
 const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler();
-/** 가지치기: 줄기부터 갈라져 나가는 마디 목록과 잎 자리 */
+/** 가지치기: 가지(이어진 점과 굵기) 목록과 잎 자리. 갈래 가운데 가장 곧게 뻗은 것은 어미 가지를 그대로 잇는다(main) */
 function grow(seed, { h = 9, spread = 0.62, levels = 6, r0 = 0.32, trunk = 0.26, droop = 0, up = 0.12 }) {
-  const R = rng(seed), seg = [], tips = [];
-  const go = (p, d, L, r, k) => {
-    const n = k === 0 ? 3 : 2; let q = p.clone(), dir = d.clone();
-    for (let i = 0; i < n; i++) { const e = q.clone().addScaledVector(dir, L / n); seg.push([q.clone(), e.clone(), r * (1 - 0.28 * i / n), r * (1 - 0.28 * (i + 1) / n)]); q = e; dir.add(V3((R() - 0.5) * 0.3, up * 0.4 - droop * k * 0.05, (R() - 0.5) * 0.3)).normalize(); if (k >= levels - 3) tips.push([q.clone(), k]); }
-    if (k >= levels) return;
-    const m = k === 0 ? 4 : R() < 0.45 ? 3 : 2, a0 = R() * 6.283;
-    for (let i = 0; i < m; i++) { const a = a0 + i * 6.283 / m + R() * 0.7, s = spread * (0.65 + R() * 0.6), ax = Math.abs(dir.y) < 0.9 ? V3(0, 1, 0) : V3(1, 0, 0); const u = ax.cross(dir).normalize(), v = dir.clone().cross(u); go(q, dir.clone().addScaledVector(u, Math.cos(a) * s).addScaledVector(v, Math.sin(a) * s).add(V3(0, up - droop * k * 0.08, 0)).normalize(), L * (0.7 + R() * 0.14), r * 0.62, k + 1); }
+  const R = rng(seed), limbs = [], tips = [];
+  const go = (p, d, L, r, k, from) => {
+    const n = k === 0 ? 3 : 2, me = { p: [p.clone()], r: [r], from, d: d.clone(), last: k >= levels }; let q = p.clone(), dir = d.clone(); limbs.push(me);
+    for (let i = 0; i < n; i++) { const e = q.clone().addScaledVector(dir, L / n); me.p.push(e.clone()); me.r.push(r * (1 - 0.28 * (i + 1) / n)); q = e; dir.add(V3((R() - 0.5) * 0.3, up * 0.4 - droop * k * 0.05, (R() - 0.5) * 0.3)).normalize(); if (k >= levels - 3) tips.push([q.clone(), k]); }
+    if (k >= levels) return me;
+    const m = k === 0 ? 4 : R() < 0.45 ? 3 : 2, a0 = R() * 6.283, kids = [];
+    for (let i = 0; i < m; i++) { const a = a0 + i * 6.283 / m + R() * 0.7, s = spread * (0.65 + R() * 0.6), ax = Math.abs(dir.y) < 0.9 ? V3(0, 1, 0) : V3(1, 0, 0); const u = ax.cross(dir).normalize(), v = dir.clone().cross(u); kids.push(go(q, dir.clone().addScaledVector(u, Math.cos(a) * s).addScaledVector(v, Math.sin(a) * s).add(V3(0, up - droop * k * 0.08, 0)).normalize(), L * (0.7 + R() * 0.14), r * 0.62, k + 1, me)); }
+    kids.reduce((a, b) => (b.d.dot(dir) > a.d.dot(dir) ? b : a)).main = true;
+    return me;
   };
-  go(V3(0, 0, 0), V3((R() - 0.5) * 0.16, 1, (R() - 0.5) * 0.16).normalize(), h * trunk, r0, 0);
-  return { seg, tips };
+  go(V3(0, 0, 0), V3((R() - 0.5) * 0.16, 1, (R() - 0.5) * 0.16).normalize(), h * trunk, r0, 0, null);
+  return { limbs, tips };
 }
-function branchGeo(seg, minR = 0) {
-  const pos = [], nor = [], idx = [], uv = [];
-  for (const [a, b, r, s] of seg) {
-    if (r < minR) continue;
-    const n = r > 0.12 ? 7 : r > 0.04 ? 5 : 3, d = b.clone().sub(a).normalize(), u = (Math.abs(d.y) < 0.9 ? V3(0, 1, 0) : V3(1, 0, 0)).cross(d).normalize(), v = d.clone().cross(u), o = pos.length / 3;
-    for (let i = 0; i <= n; i++) { const t = i / n * 6.283, c = Math.cos(t), w = Math.sin(t), N = u.clone().multiplyScalar(c).addScaledVector(v, w); for (const [p, q, k] of [[a, r, 0], [b, s, 1]]) { pos.push(p.x + N.x * q, p.y + N.y * q, p.z + N.z * q); nor.push(N.x, N.y, N.z); uv.push(i / n, k); } }
-    for (let i = 0; i < n; i++) { const k = o + i * 2; idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
+/**
+ * 가지마다 휘어지는 관 하나. 마디에서 끊기지 않게 고리를 이웃과 함께 쓰고, 갈래는 이렇게 잇는다:
+ * main은 어미 끝의 고리(방향·굵기·결)를 그대로 물려받고, 곁가지는 어미 속에서 굵게 시작해 제 굵기로 가늘어진다.
+ */
+function branchGeo(limbs, minR = 0) {
+  const pos = [], nor = [], idx = [], uv = [], H = V3(), N = V3();
+  for (const b of limbs) {
+    if (b.r[0] < minR) continue;
+    const f = b.from, P = b.p.map((x) => x.clone()), rr = [...b.r], m = P.length; let u = null, t0 = P[1].clone().sub(P[0]).normalize();
+    if (f?.end) { t0 = f.end.t.clone(); if (b.main) { rr[0] = f.end.r; u = f.end.u.clone(); } else { P[0].addScaledVector(t0, -f.end.r * 0.7); t0.lerp(b.d, 0.55).normalize(); rr[0] = Math.min(f.end.r * 0.92, b.r[0] * 1.3); } }
+    if (b.last) rr[m - 1] *= 0.4;
+    const tan = P.map((x, i) => (i === 0 ? t0 : i === m - 1 ? x.clone().sub(P[i - 1]).normalize() : P[i + 1].clone().sub(P[i - 1]).normalize()));
+    const n = b.main && f.n && b.r[0] > 0.03 ? f.n : b.r[0] > 0.12 ? 12 : b.r[0] > 0.04 ? 7 : b.r[0] > 0.012 ? 5 : 3, sub = b.r[0] > 0.12 ? 6 : b.r[0] > 0.03 ? 4 : 2; b.n = n;
+    if (!u) u = (Math.abs(t0.y) < 0.9 ? V3(0, 1, 0) : V3(1, 0, 0)).cross(t0).normalize();
+    const o = pos.length / 3; let rows = 0, T1 = t0, rad = rr[0];
+    for (let i = 0; i < m - 1; i++) for (let s = i ? 1 : 0; s <= sub; s++) {
+      const x = s / sub, x2 = x * x, x3 = x2 * x, L = P[i].distanceTo(P[i + 1]), a = P[i], c = P[i + 1], ta = tan[i], tc = tan[i + 1];
+      H.copy(a).multiplyScalar(2 * x3 - 3 * x2 + 1).addScaledVector(ta, (x3 - 2 * x2 + x) * L).addScaledVector(c, 3 * x2 - 2 * x3).addScaledVector(tc, (x3 - x2) * L);
+      T1 = a.clone().multiplyScalar(6 * x2 - 6 * x).addScaledVector(ta, (3 * x2 - 4 * x + 1) * L).addScaledVector(c, 6 * x - 6 * x2).addScaledVector(tc, (3 * x2 - 2 * x) * L).normalize();
+      u.addScaledVector(T1, -u.dot(T1)).normalize(); const v = T1.clone().cross(u);
+      rad = lerp(rr[i], rr[i + 1], i ? x : f ? 1 - (1 - x) * (1 - x) : x); const q = !f && i === 0 ? rad * (1 + 0.45 * (1 - x) * (1 - x)) : rad; // 밑동은 땅에서 조금 벌어진다
+      for (let k = 0; k <= n; k++) { const w = k / n * 6.28319; N.copy(u).multiplyScalar(Math.cos(w)).addScaledVector(v, Math.sin(w)); pos.push(H.x + N.x * q, H.y + N.y * q, H.z + N.z * q); nor.push(N.x, N.y, N.z); uv.push(k / n, x); }
+      rows++;
+    }
+    b.end = { t: T1.clone(), u: u.clone(), r: rad };
+    for (let i = 0; i < rows - 1; i++) for (let k = 0; k < n; k++) { const e = o + i * (n + 1) + k, g = e + n + 1; idx.push(e, g, e + 1, e + 1, g, g + 1); }
   }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   return g;
 }
 export function barkMat(env, color = '#4a3a30', frost = 0) {
   return mat(env, { side: T.DoubleSide, u: { bark: { value: C(color) }, frost: { value: frost } }, decl: 'uniform vec3 bark; uniform float frost;',
-    frag: 'float t=fbm3(vec2(vU.x*9.,vP.y*3.)); vec3 b=bark*(.55+.9*t); b=mix(b,vec3(.86,.9,.96),smoothstep(.25,.8,n.y+t*.3)*max(frost,uSnow)); col=b*light(n,1.);' });
+    frag: 'float bu=abs(vU.x*2.-1.); float t=fbm3(vec2(bu*4.5,vP.y*3.))*.65+vn(vec2(bu*17.,vP.y*2.6+bu*3.))*.35; vec3 b=bark*(.55+.9*t); b=mix(b,vec3(.86,.9,.96),smoothstep(.25,.8,n.y+t*.3)*max(frost,uSnow)); col=b*light(n,1.);' });
 }
 export function leafMat(env, kind, { sway = 1, cut = 0.42 } = {}) {
   return mat(env, { side: T.DoubleSide, u: { tL: { value: leafTex(kind) }, sway: { value: sway }, uWind: { value: 1 } }, decl: `#define AO ${kind === 'needle' ? 'mix(1.15,.34,vU.y)' : '1.'}\n#define SNOW ${kind === 'needle' ? 'smoothstep(.50,.78,cl*.7+t.r*.22+cn.y*.24)*(1.-.75*vU.y)*.95' : kind === 'bare' ? 't.r*.42' : 'smoothstep(.0,.7,cn.y+t.r*.3)*.9'}\n uniform sampler2D tL; uniform float sway,uWind; varying vec3 vC,vCN;`, vdecl: 'attribute vec3 iCol,iNor;',
@@ -283,8 +304,8 @@ export function leafMesh(list, material) {
 }
 /** 활엽수 한 그루: 가지 + 잎(cols 중에서). leaves=0이면 잎 진 나무 */
 export function tree(env, { seed = 1, kind = 'broad', cols = ['#4c7a34'], leaves = 1, size = 1.3, bark = '#4a3a30', frost = 0, minR = 0, material = null, ...o }) {
-  const { seg, tips } = grow(seed, o), R = rng(seed + 9), G = new T.Group();
-  G.add(new T.Mesh(branchGeo(seg, minR), barkMat(env, bark, frost)));
+  const { limbs, tips } = grow(seed, o), R = rng(seed + 9), G = new T.Group();
+  G.add(new T.Mesh(branchGeo(limbs, minR), barkMat(env, bark, frost)));
   if (leaves > 0) {
     const cs = cols.map(C), ctr = V3(); tips.forEach(([p]) => ctr.add(p)); ctr.multiplyScalar(1 / tips.length); ctr.y -= (o.h || 9) * 0.12;
     const list = [];
@@ -322,7 +343,7 @@ export function grass(env, spots, { seed = 5, cols = ['#4f7a35', '#6b8f45'], tip
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.setAttribute('normal', new T.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   const cs = cols.map(C), col = new Float32Array(spots.length * 3);
   const m = mat(env, { side: T.DoubleSide, u: { tipC: { value: C(tip) }, uWind: { value: wind } }, decl: 'uniform vec3 tipC; uniform float uWind; varying vec3 vC;', vdecl: 'attribute vec3 iCol;',
-    vert: 'vC=iCol; vec3 c0=(M*vec4(0.,0.,0.,1.)).xyz; float gu=vn(c0.xz*.13-vec2(uTime*.9,uTime*.35)*uWind); float b=(gu*1.3+.18*sin(uTime*2.6+c0.x*3.+c0.z*2.))*uWind*.42*uv.y*uv.y; p.x+=b; p.y-=b*b*.5;',
+    vert: 'vC=iCol; vec3 c0=(M*vec4(0.,0.,0.,1.)).xyz; float gu=vn(c0.xz*.13-vec2(uTime*.5,uTime*.2)); float b=(.2+gu*.75+.09*sin(uTime*1.6+c0.x*2.+c0.z*1.4))*uWind*.36*uv.y*uv.y; p.x+=b; p.y-=b*b*.5;',
     frag: 'vec3 al=mix(vC*.38,mix(vC,tipC,vU.y*.7),vU.y); al=mix(al,vec3(.9,.93,1.),uSnow*smoothstep(.3,1.,vU.y)*.7); vec3 V=normalize(cameraPosition-vP); col=al*(light(vec3(0,1,0),1.)*(.35+.65*vU.y)+uSunCol*pow(max(dot(-V,uSun),0.),4.)*.6*vU.y);' });
   const mesh = new T.InstancedMesh(g, m, spots.length);
   spots.forEach(([x, y, z, s], i) => { mesh.setMatrixAt(i, _m.compose(V3(x, y, z), _q.setFromEuler(_e.set(0, R() * 6.283, 0)), V3(s, s * (0.75 + R() * 0.5), s))); cs[R() * cs.length | 0].clone().multiplyScalar(0.75 + R() * 0.5).toArray(col, i * 3); });

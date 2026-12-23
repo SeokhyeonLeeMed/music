@@ -61,8 +61,10 @@ SOURCES = {
         "why": "슬로베니아 미렌의 솔숲에 부는 바람. 세졌다 잦아들기를 되풀이하는 120초를 골랐다",
     },
     "night": {
-        "ia": "aporee_65348_75468", "start": 104.0, "loop": 60, "lufs": -31.0, "smooth": 0.3, "hp": 160,
-        "why": "미국 오리건주 코밸리스 주택가의 여름밤 풀벌레. 차가 지나가지 않는 104~168초를 썼다",
+        "ia": "aporee_70552_82256", "start": 202.0, "loop": 60, "lufs": -33.0, "smooth": 0.3, "hp": 900,
+        "layer": {"ia": "aporee_45692_51884", "start": 12.0, "hp": 1800, "db": -14.0},
+        "why": "프랑스 프로방스의 밤 귀뚜라미 한 마리(4.8 kHz, 또렷한 울음)에 크로아티아 스플리트의 귀뚜라미 합창을 아주 작게 깔았다. "
+               "먼저 쓴 오리건 녹음은 2 kHz의 긴 음 둘이 번갈아 울려 귀신 소리 같다고 해서 뺐다(2026-12-23)",
     },
 }
 
@@ -206,6 +208,32 @@ def thunder_events(loop: np.ndarray) -> list[dict]:
     return ev
 
 
+def wave_events(loop: np.ndarray) -> list[dict]:
+    """파도가 부서지는 순간 = 세기 곡선의 봉우리(2.2초 안의 것은 큰 쪽만). 화면의 물결·해안선이 이 시각에 맞춰 움직인다.
+    t = 가장 큰 순간(초), k = 세기(0.15~1, 물이 올라오는 거리와 거품에 씀)"""
+    hop = SR // 10
+    n = len(loop) // hop
+    e = 10 * np.log10((loop[: n * hop].reshape(n, -1) ** 2).mean(axis=1) + 1e-12)
+    w = np.exp(-0.5 * (np.arange(-12, 13) / 3) ** 2)
+    s = np.convolve(np.pad(e, 12, mode="wrap"), w / w.sum(), mode="valid")
+    top = sorted((i for i in range(n) if s[i] > s[i - 1] and s[i] >= s[(i + 1) % n]), key=lambda i: -s[i])
+    keep = []
+    for i in top:
+        if all(min((i - k) % n, (k - i) % n) >= 22 for k in keep):
+            keep.append(i)
+
+    def side(i: int, q: int) -> float:  # 더 높은 곳을 만날 때까지의 가장 낮은 골
+        lo = s[i]
+        for d in range(1, n):
+            v = s[(i + q * d) % n]
+            if v > s[i]:
+                break
+            lo = min(lo, v)
+        return lo
+    return [{"t": round(i / 10 + 0.05, 2), "k": round(float(np.clip((s[i] + 37) / 14, 0.15, 1)), 2)}
+            for i in sorted(keep) if s[i] - max(side(i, -1), side(i, 1)) >= 2.5]
+
+
 def limit(x: np.ndarray, ceiling_db: float = -1.0) -> np.ndarray:
     """가까이 떨어진 빗방울 같은 짧은 봉우리만 눌러 주는 제한기(1 ms 단위, 2 ms 미리 보기, 80 ms 풀림)"""
     c = 10 ** (ceiling_db / 20)
@@ -279,9 +307,9 @@ def build(id_: str, spec: dict) -> dict:
     x = limit(x * 10 ** (gain / 20))
     i2, pk2 = lufs(x[int(PRE * SR): int((PRE + loop) * SR)])
     print(f"  {start:.1f}초부터 {loop:.0f}초, 좌우 상관 {corr:+.2f}, {i:.1f} LUFS → {gain:+.1f} dB → {i2:.1f} LUFS, 최대 {pk2:.1f} dBFS", flush=True)
-    events = thunder_events(body) if spec.get("events") else []
+    events = thunder_events(body) if spec.get("events") else wave_events(body) if id_ == "waves" else []
     if events:
-        print(f"  천둥: {events}", flush=True)
+        print(f"  일 시각: {events}", flush=True)
     OUT.mkdir(parents=True, exist_ok=True)
     out = OUT / f"{id_}.mp3"
     p = subprocess.run([ffmpeg(), "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-",

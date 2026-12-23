@@ -64,7 +64,7 @@ export class FlatSeoul {
     wo.over = (q) => { if (sun && sp.alt > -1 && clear > 0.2) { const r = rng(6), c = mix('#ff9a4a', '#fff3cf', smooth(0, 9, sp.alt)); for (let i = 0; i < 420; i++) { const t = Math.pow(r(), 1.3), y = lerp(hz + 2, H, t), s = (8 + t * 110) * u; q.fillStyle = alpha(c, (0.75 - t * 0.5) * clear * (0.4 + r() * 0.6)); const x = sun[0] + (r() + r() - 1) * s, m = (2 + t * 15) * u; q.fillRect(x - m, y, m * 2, 0.7 + t * 1.6); } } };
     yield* stack(g0, V, { field: P.river, h: P.ground, paint, d0: 215, d1: 42000, rings: 230, cuts: [13000, 7600, 5450, 4200, 3010, 2300, 1700, 1250, 950, 640] }, (b) => { g = b; }, function* (near) { while (k < items.length && items[k][0] >= near) { draw(items[k++]); if (k % 60 === 0) yield; } }, wo); g = g0;
     if (fog) { g.fillStyle = vgrad(g, hz * 0.4, H, [[0, alpha(S.hor, 0.1)], [0.4, alpha(S.hor, 0.55)], [1, alpha(S.hor, 0.12)]]); g.fillRect(0, 0, W, H); }
-    yield* this.front(g, V, W, H, u, sea, lam, sn, side); this.roads(next, V, vis); this.next = next;
+    yield* this.front(g, V, W, H, u, sea, lam, sn, side); yield* this.roads(next, V, vis, items); this.next = next;
   }
   baked() { Object.assign(this, this.next); }
   /** 상자(다리·길): 보이는 두 옆면과 윗면 */
@@ -83,13 +83,42 @@ export class FlatSeoul {
   }
   /** 발밑 비탈의 덤불(봄 개나리, 여름 잎, 가을 단풍, 겨울 마른 가지) */
   *front(g, V, W, H, u, sea, lam, sn, side) {
-    const R = rng(88), C3 = FRONT[sea].map(RGB), top = (x) => H - (34 + 74 * n2(x / (W + 200 * u) * 5 + 2, 3) + 46 * n2(x / (120 * u), 9)) * u * (0.55 + 0.75 * Math.pow(Math.abs(x / W - 0.46) * 2, 1.6)), S = [];
+    const R = rng(88), C3 = FRONT[sea].map(RGB), top = this.brow(W, H, u), S = [];
     for (let i = 0; i < 2900 * clamp(W / 900, 0.5, 1.4); i++) { const x = R() * (W + 40) - 20, t = Math.pow(R(), 0.8), y0 = top(x), y = lerp(y0, H + 16, t); S.push([x, y, t, R(), R()]); } S.sort((a, b) => a[2] - b[2]);
     if (sea === 'winter') { g.lineCap = 'round'; for (let i = 0; i < 260; i++) { const x = R() * W, y = H + 8, L = (H - top(x)) * (1 + R() * 0.55), a = -Math.PI / 2 + (R() - 0.5) * 0.9; g.strokeStyle = css(lam(mx(C3[1], C3[2], R()), 0, 0.8, 0, 0, 0.03)); g.lineWidth = (0.8 + R() * 1.6) * u + 0.3; g.beginPath(); g.moveTo(x, y); const ex = x + Math.cos(a) * L * 0.5, ey = y + Math.sin(a) * L; g.quadraticCurveTo(x + Math.cos(a) * L * 0.12, y + Math.sin(a) * L * 0.6, ex, ey); for (let k = 1; k < 4; k++) { const t = 0.4 + k * 0.17, bx = lerp(x, ex, t * t), by = lerp(y, ey, t), q = (k % 2 ? 1 : -1) * L * 0.17; g.moveTo(bx, by); g.lineTo(bx + q, by - Math.abs(q) * 1.1); } g.stroke(); } yield; }
     let n = 0; for (const [x, y, t, a, b] of S) { const li = clamp(0.95 - t * 1.25 + (a - 0.5) * 0.5), c = li < 0.5 ? mx(C3[2], C3[1], li * 2) : mx(C3[1], C3[0], li * 2 - 1), s = (3 + a * 4.6) * u * (sea === 'winter' ? 0.62 : 1) + 1; g.fillStyle = css(lam(sn > 0.3 && b < 0.4 ? [236, 241, 248] : c, side * 0.3, 0.8, 0, 0, 0.03)); g.save(); g.translate(x, y); g.rotate(b * 6.3); g.beginPath(); g.moveTo(-s, 0); g.quadraticCurveTo(0, -s * 0.62, s, 0); g.quadraticCurveTo(0, s * 0.62, -s, 0); g.fill(); g.restore(); if (++n % 250 === 0) yield; }
   }
-  /** 길마다 화면 자리를 미리 구해 둔다(차가 다닐 곳) */
-  roads(o, V, vis) { const R = rng(3), cars = o.cars = []; for (const p of this.plan.paths) { const P = p.pts.map(([x, z]) => (vis(x, z, 40) ? V.p(x, p.y() + 1.5, z) : null)), len = [0]; for (let k = 1; k < p.pts.length; k++) len.push(len[k - 1] + Math.hypot(p.pts[k][0] - p.pts[k - 1][0], p.pts[k][1] - p.pts[k - 1][1])); const tot = len.at(-1), n = Math.round(p.n * 0.5); if (P.some(Boolean)) for (let i = 0; i < n; i++) cars.push({ P, len, tot, s: R() * tot, v: p.v * (0.8 + R() * 0.4) * p.dir, w: R(), d: p.dir }); } }
+  /** 발밑 덤불의 윗선 */
+  brow(W, H, u) { return (x) => H - (34 + 74 * n2(x / (W + 200 * u) * 5 + 2, 3) + 46 * n2(x / (120 * u), 9)) * u * (0.55 + 0.75 * Math.pow(Math.abs(x / W - 0.46) * 2, 1.6)); }
+  /**
+   * 차가 다닐 길을 8m마다 끊어 화면 자리와 보이는지를 미리 구한다. 차는 다 그린 그림 위에 얹히므로,
+   * 다리(점 둘짜리 길)는 상판 끝에서 200m 더 뻗어 있어 그만큼 뺀다(동네 지붕 위에 떠 보인다).
+   * 앞에 선 건물·나무·타워(거리 지도 Z), 언덕(눈과 차를 잇는 선), 발밑 덤불에 가린 토막에서는 그리지 않아야 한다.
+   */
+  *roads(o, V, vis, items) {
+    const { W, H, u, plan } = this, C = 2, gw = Math.ceil(W / C), gh = Math.ceil(H / C), Z = new Float32Array(gw * gh).fill(1e9), top = this.brow(W, H, u), R = rng(3), cars = o.cars = [];
+    const mark = (x0, y0, x1, y1, D) => { const a = Math.max(0, Math.floor(x0 / C)), b = Math.min(gw - 1, Math.floor(x1 / C)), c = Math.max(0, Math.floor(y0 / C)), d = Math.min(gh - 1, Math.floor(y1 / C)); for (let y = c; y <= d; y++) for (let x = a, i = y * gw + a; x <= b; x++, i++) if (D < Z[i]) Z[i] = D; };
+    let n = 0;
+    for (const [D, kind, b] of items) {
+      if (D > 6500) continue; const m = V.f / D;
+      if (kind === 0) { const [x, z, w, h, d, rot, , , gy] = b, co = Math.cos(rot), si = Math.sin(rot); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const e of [-0.5, 0.5]) for (const q of [-0.5, 0.5]) for (const k of [gy - 4, gy + h]) { const p = V.p(x + e * w * co - q * d * si, k, z + e * w * si + q * d * co); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } mark(x0 - 1, y0 - 1, x1 + 1, y1, D); }
+      else if (kind === 1 && !b[9]) { const [x, y, z, w, h, d, rot] = b, co = Math.cos(rot), si = Math.sin(rot); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const e of [-0.5, 0.5]) for (const q of [-0.5, 0.5]) for (const k of [-0.5, 0.5]) { const p = V.p(x + e * w * co - q * d * si, y + k * h, z + e * w * si + q * d * co); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } mark(x0, y0, x1, y1, D + 70); } // 앞쪽 다른 다리만(자기가 달리는 상판은 70m 안)
+      else if (kind === 2) { const q = b[3] * m; if (q < 1.6) continue; const p = V.p(b[0], b[1] - 1, b[2]); mark(p[0] - q * 0.6, p[1] - q * 1.1, p[0] + q * 0.6, p[1], D); }
+      else if (kind === 3) { const [tx, tz] = plan.tower, p = V.p(tx, plan.ground(tx, tz), tz), r = (this.west ? 18 : 46) * m; mark(p[0] - r, p[1] - (this.west ? 290 : 600) * m, p[0] + r, p[1], D); }
+      if (++n % 1500 === 0) yield;
+    }
+    const seen = (x, y, z, q) => {
+      const D = q[2]; if (D > 6500 || q[0] < 0 || q[0] >= W - 6 || q[1] < 2 || q[1] >= H || q[1] > top(q[0]) - 5 * u) return false;
+      const i = Math.floor((q[1] - 1) / C) * gw, m = V.f / D; for (const e of [0, Math.max(1.5, 4.6 * m)]) if (Z[i + Math.min(gw - 1, Math.floor((q[0] + e) / C))] < D - 12) return false;
+      for (let k = 1; k < 28; k++) { const t = 0.05 + k * 0.0335; if (plan.ground(lerp(V.x, x, t), lerp(V.z, z, t)) > lerp(V.eye, y, t)) return false; } return true;
+    };
+    for (const p of plan.paths) {
+      const len = [0]; for (let k = 1; k < p.pts.length; k++) len.push(len[k - 1] + Math.hypot(p.pts[k][0] - p.pts[k - 1][0], p.pts[k][1] - p.pts[k - 1][1]));
+      const tot = len.at(-1), num = Math.max(1, Math.ceil(tot / 8)), P = [], y = p.y() + 1.5; let j = 1, any = false;
+      for (let i = 0; i <= num; i++) { const s = i / num * tot; while (j < len.length - 1 && len[j] < s) j++; const t = clamp((s - len[j - 1]) / (len[j] - len[j - 1] || 1)), x = lerp(p.pts[j - 1][0], p.pts[j][0], t), z = lerp(p.pts[j - 1][1], p.pts[j][1], t), q = vis(x, z, 0) ? V.p(x, y, z) : null, ok = q && (p.pts.length > 2 || (s > 215 && s < tot - 215)) && seen(x, y, z, q); P.push(ok ? q : null); any ||= ok; if (++n % 300 === 0) yield; }
+      const cnt = Math.round(p.n * 0.5); for (let i = 0; i < cnt; i++) { const c = { P, num, tot, s: R() * tot, v: p.v * (0.8 + R() * 0.4) * p.dir, w: R(), d: p.dir }; if (any) cars.push(c); }
+    }
+  }
   /** 남산서울타워(앞모습): k = 1m의 화소 */
   tower(g, S, x, y, k, haze) {
     const N = S.night, tw = '#7fb4ff', col = (c, a = 0.5) => mix(shade(S, c, haze), tw, N * a), dirL = this.west ? (S.alt > 0 ? 1 : 0) : 0;
@@ -137,7 +166,12 @@ export class FlatSeoul {
   }
   tick(g, dt, st, time) {
     const { W, H, S, u, V } = this; if (!S) return; const N = S.night, f = V.f; g.lineCap = 'butt';
-    if (this.cars) for (let i = 0; i < this.cars.length * this.traffic; i++) { const c = this.cars[i], s = (((c.s + time * c.v) % c.tot) + c.tot) % c.tot; let k = 1; while (k < c.len.length - 1 && c.len[k] < s) k++; const a = c.P[k - 1], b = c.P[k]; if (!a || !b) continue; const t = (s - c.len[k - 1]) / (c.len[k] - c.len[k - 1]), D = 1 / lerp(1 / a[2], 1 / b[2], t), kk = clamp(t * D / b[2]), x = lerp(a[0], b[0], kk), y = lerp(a[1], b[1], kk); if (D > 6500 || x < 0 || x > W) continue; const m = f / D; if (N > 0.3) { const q = clamp(m * 2.4, 0.9, 2.6); g.fillStyle = (this.west ? c.d > 0 : c.d < 0) ? `rgba(255,238,200,${(0.9 * N).toFixed(2)})` : `rgba(255,70,48,${(0.85 * N).toFixed(2)})`; g.fillRect(x, y, q, q); } else if (m > 0.35) { g.fillStyle = shade(S, ['#f2f2ee', '#3a3e44', '#c3c7ca', '#8a3028', '#35587c'][Math.floor(c.w * 5)], 0.1); g.fillRect(x, y, Math.max(1.2, 4.6 * m), Math.max(1, 1.7 * m)); } }
+    if (this.cars) for (let i = 0; i < this.cars.length * this.traffic; i++) {
+      const c = this.cars[i], q = ((((c.s + time * c.v) % c.tot) + c.tot) % c.tot) / c.tot * c.num, k = Math.min(c.num - 1, Math.floor(q)), a = c.P[k], b = c.P[k + 1]; if (!a || !b) continue;
+      const x = lerp(a[0], b[0], q - k), y = lerp(a[1], b[1], q - k), m = f / a[2];
+      if (N > 0.3) { const z = clamp(m * 2.4, 0.9, 2.6); g.fillStyle = (this.west ? c.d > 0 : c.d < 0) ? `rgba(255,238,200,${(0.9 * N).toFixed(2)})` : `rgba(255,70,48,${(0.85 * N).toFixed(2)})`; g.fillRect(x, y - z, z, z); }
+      else if (m > 0.35) { const h = Math.max(1, 1.7 * m); g.fillStyle = shade(S, ['#f2f2ee', '#3a3e44', '#c3c7ca', '#8a3028', '#35587c'][Math.floor(c.w * 5)], 0.1); g.fillRect(x, y - h, Math.max(1.2, 4.6 * m), h); }
+    }
     if (N > 0.2) { const bl = Math.pow(0.5 + 0.5 * Math.sin(time * 2.6), 4); for (const [x, y] of this.lights) { glow(g, x, y, 8 * u + 3, '#ff3a2a', 0.75 * bl * N); g.fillStyle = `rgba(255,90,70,${((0.35 + 0.65 * bl) * N).toFixed(2)})`; g.beginPath(); g.arc(x, y, 1.5, 0, TAU); g.fill(); } }
     if (this.storm) { const p2 = time % 17; if (p2 < 0.5) { g.fillStyle = `rgba(226,232,255,${(0.4 * Math.exp(-p2 * 7)).toFixed(3)})`; g.fillRect(0, 0, W, H); } }
     if (this.wet) this.bits.rain(g, W, H, time, this.wet, this.wind * 0.5); if (this.sn) this.bits.snow(g, W, H, time, this.sn, this.wind * 2);

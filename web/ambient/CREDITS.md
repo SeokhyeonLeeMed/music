@@ -16,5 +16,6 @@ CC BY·CC BY-SA 녹음은 아래처럼 녹음한 사람과 라이선스를 밝�
   - 호주 로열 국립공원 늪가의 작은 모닥불(바탕)에, 미국 버라이어넥 휴양지 캠핑장의 모닥불(타닥거림)을 겹쳤다. 낮은 웅웅거림과 지나치게 튀는 소리는 눌렀다
 - **wind.mp3** — [Unnamed Road, 5291 Miren, Slovenia - Pine forest in the wind](https://archive.org/details/aporee_51715_59066) · 녹음 Bojan Marusic · [퍼블릭 도메인](https://creativecommons.org/publicdomain/mark/1.0/) · 214.0초부터 120초를 잘라 반복하게 이음, 음량 조정
   - 슬로베니아 미렌의 솔숲에 부는 바람. 세졌다 잦아들기를 되풀이하는 120초를 골랐다
-- **night.mp3** — [2951 NW Hayes Ave, Corvallis, OR 97330, USA - Night insects in quiet Corvallis suburb](https://archive.org/details/aporee_65348_75468) · 녹음 Peter Cusack · [퍼블릭 도메인](https://creativecommons.org/publicdomain/mark/1.0/) · 104.0초부터 60초를 잘라 반복하게 이음, 음량 조정
-  - 미국 오리건주 코밸리스 주택가의 여름밤 풀벌레. 차가 지나가지 않는 104~168초를 썼다
+- **night.mp3** — [Buis-les-Baronnies, Auvergne-Rhône-Alpes, Frankrijk - Crickets at night near Le Derboux](https://archive.org/details/aporee_70552_82256) · 녹음 Jillis Molenaar · [퍼블릭 도메인](https://creativecommons.org/publicdomain/mark/1.0/) · 202.0초부터 60초를 잘라 반복하게 이음, 음량 조정, 두 녹음을 겹침
+  - 겹친 녹음: [Marangunićevo šetalište 5, 21000, Split, Croatie - Crickets in Split](https://archive.org/details/aporee_45692_51884) · 녹음 Nicolas Germain · [퍼블릭 도메인](http://creativecommons.org/publicdomain/mark/1.0/)
+  - 프랑스 프로방스의 밤 귀뚜라미 한 마리(4.8 kHz, 또렷한 울음)에 크로아티아 스플리트의 귀뚜라미 합창을 아주 작게 깔았다. 먼저 쓴 오리건 녹음은 2 kHz의 긴 음 둘이 번갈아 울려 귀신 소리 같다고 해서 뺐다(2026-12-23)

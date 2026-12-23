@@ -85,7 +85,72 @@
   "pre": 0.5,
   "xfade": 3.0,
   "smooth": 0.35,
-  "events": [],
+  "events": [
+   {
+    "t": 4.65,
+    "k": 0.7
+   },
+   {
+    "t": 7.05,
+    "k": 0.3
+   },
+   {
+    "t": 10.95,
+    "k": 0.37
+   },
+   {
+    "t": 13.85,
+    "k": 0.8
+   },
+   {
+    "t": 19.35,
+    "k": 0.72
+   },
+   {
+    "t": 21.85,
+    "k": 0.51
+   },
+   {
+    "t": 27.55,
+    "k": 0.48
+   },
+   {
+    "t": 31.35,
+    "k": 0.58
+   },
+   {
+    "t": 33.55,
+    "k": 0.84
+   },
+   {
+    "t": 36.85,
+    "k": 0.57
+   },
+   {
+    "t": 40.25,
+    "k": 0.38
+   },
+   {
+    "t": 44.75,
+    "k": 0.68
+   },
+   {
+    "t": 48.45,
+    "k": 1.0
+   },
+   {
+    "t": 50.75,
+    "k": 0.96
+   },
+   {
+    "t": 54.75,
+    "k": 1.0
+   },
+   {
+    "t": 57.35,
+    "k": 0.26
+   }
+  ],
   "edit": "39.1초부터 60초를 잘라 반복하게 이음, 음량 조정",
   "source": {
    "title": "Oceanwavescrushing.ogg",
@@ -147,15 +212,23 @@
   "xfade": 3.0,
   "smooth": 0.3,
   "events": [],
-  "edit": "104.0초부터 60초를 잘라 반복하게 이음, 음량 조정",
-  "more": [],
+  "edit": "202.0초부터 60초를 잘라 반복하게 이음, 음량 조정, 두 녹음을 겹침",
+  "more": [
+   {
+    "title": "Marangunićevo šetalište 5, 21000, Split, Croatie - Crickets in Split",
+    "url": "https://archive.org/details/aporee_45692_51884",
+    "author": "Nicolas Germain",
+    "license": "퍼블릭 도메인",
+    "license_url": "http://creativecommons.org/publicdomain/mark/1.0/"
+   }
+  ],
   "source": {
-   "title": "2951 NW Hayes Ave, Corvallis, OR 97330, USA - Night insects in quiet Corvallis suburb",
-   "url": "https://archive.org/details/aporee_65348_75468",
-   "author": "Peter Cusack",
+   "title": "Buis-les-Baronnies, Auvergne-Rhône-Alpes, Frankrijk - Crickets at night near Le Derboux",
+   "url": "https://archive.org/details/aporee_70552_82256",
+   "author": "Jillis Molenaar",
    "license": "퍼블릭 도메인",
    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/"
   },
-  "note": "미국 오리건주 코밸리스 주택가의 여름밤 풀벌레. 차가 지나가지 않는 104~168초를 썼다"
+  "note": "프랑스 프로방스의 밤 귀뚜라미 한 마리(4.8 kHz, 또렷한 울음)에 크로아티아 스플리트의 귀뚜라미 합창을 아주 작게 깔았다. 먼저 쓴 오리건 녹음은 2 kHz의 긴 음 둘이 번갈아 울려 귀신 소리 같다고 해서 뺐다(2026-12-23)"
  }
 }

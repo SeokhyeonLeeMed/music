@@ -12,15 +12,15 @@ async function open(browser, init) {
   await page.route('**/music/p/s.bin*', (r) => r.abort()); await page.goto(SITE); await page.waitForSelector('.lock input[type=password]'); await page.fill('.lock input[type=password]', fs.readFileSync(PWFILE, 'utf8').trim()); // 출력 금지
   await page.click('.lock-btn'); await page.waitForFunction(() => window.__sp?.list, null, { timeout: 60000 }); return page;
 }
-const pick = async (page, id, mode) => { await page.evaluate(([id, mode]) => { const s = window.__sp.store.s.settings; if (mode) s[id === 'turntable' || id === 'cassette' ? 'deckGraphics' : 'graphics'] = mode; window.__sp.setTab(null); window.__sp.pickStage(id); window.__sp.applyTheme(); }, [id, mode]); await page.waitForFunction(() => document.querySelector('.flat.ready, .world-canvas.ready'), null, { timeout: 30000 }); await wait(400); };
+const pick = async (page, id, mode) => { await page.evaluate(([id, mode]) => { const s = window.__sp.store.s.settings; if (mode) s[id === 'turntable' || id === 'cassette' ? 'deckMode' : 'graphics'] = mode; window.__sp.setTab(null); window.__sp.pickStage(id); window.__sp.applyTheme(); }, [id, mode]); await page.waitForFunction(() => document.querySelector('.flat.ready, .world-canvas.ready'), null, { timeout: 30000 }); await wait(400); };
 const kind = (page) => page.evaluate(() => (document.querySelector('.flat') ? '2d' : document.querySelector('.world-canvas') ? '3d' : '?'));
 const S = (page) => page.evaluate(() => ({ playing: window.__sp.player.playing, f: window.__sp.player.time / window.__sp.player.duration }));
 (async () => {
   const args = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'], b = await chromium.launch({ channel: 'chrome', args });
   const page = await open(b);
-  await pick(page, 'live'); ok(await kind(page) === '3d', '풍경 기본은 3D'); await pick(page, 'turntable'); ok(await kind(page) === '2d', '턴테이블 기본은 2D');
-  await page.evaluate(() => window.__sp.setTab('look')); const seg = page.locator('#look-opts .opt', { hasText: '그림' }).first(); await seg.getByText('3D', { exact: true }).click(); await wait(1500); ok(await kind(page) === '3d', '화면 탭에서 3D로');
-  await page.locator('#look-opts .opt', { hasText: '그림' }).first().getByText('2D', { exact: true }).click(); await wait(800); ok(await kind(page) === '2d', '다시 2D로');
+  await pick(page, 'live'); ok(await kind(page) === '3d', '풍경 기본은 3D'); await pick(page, 'turntable'); ok(await kind(page) === '3d', '턴테이블 기본은 3D');
+  await page.evaluate(() => window.__sp.setTab('look')); const seg = page.locator('#look-mode .opt', { hasText: '그림' }).first(); await seg.getByText('3D', { exact: true }).click(); await wait(1500); ok(await kind(page) === '3d', '화면 탭에서 3D로');
+  await page.locator('#look-mode .opt', { hasText: '그림' }).first().getByText('2D', { exact: true }).click(); await wait(800); ok(await kind(page) === '2d', '다시 2D로');
   // 2D 턴테이블
   await pick(page, 'turntable'); await page.evaluate(async () => { const { store, player } = window.__sp, t = [...store.tracks.values()].find((x) => x.group === 'classical' || x.builtin) || [...store.tracks.values()][0]; await player.playList?.([t.id], 0); if (!player.track()) await player.play(t.id); }).catch(() => {});
   if (!(await page.evaluate(() => !!window.__sp.player.track()))) { await page.click('#btn-play'); }
